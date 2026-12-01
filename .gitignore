@@ -1,0 +1,54 @@
+# Окружение и кэш
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+build/
+
+# Секреты и локальные БД (152-ФЗ / безопасность)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# Внутренняя документация, журналы агентов и офисные файлы
+docs/
+AGENTS.md
+AGENT_CHAT.md
+CHANGELOG.md
+TASKS.md
+*.pdf
+*.docx
+*.doc
+*.xlsx
+*.xls
+*.pptx
+*.odt
+*.rtf
+
+# Датасеты, архивы, временные папки и мусор ОС
+dataset/
+_archive/
+tmp/
+tmp*/
+working files/
+*.log
+.DS_Store
+Thumbs.db
+
+# Собранные бинарники и релизы (публикуются в GitHub Releases, не в Git!)
+JuggleHub.exe
+JuggleHub_Setup.exe
+release/
+*.bak
+src/juggle_hub.bak/

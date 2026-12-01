@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ДЖАГЛ · Чат, Почта и Мост ИИ</title>
+  <link rel="icon" type="image/png" href="./juggle_logo.png">
+  <link rel="stylesheet" href="./hub.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ЛЕВЫЙ САЙДБАР В СТИЛЕ TELEGRAM -->
+    <aside class="sidebar">
+      <div class="sb-brand">
+        <img class="brand-logo" src="./juggle_logo.png" alt="Джагл">
+        <div class="sb-brand-text">
+          <div class="brand-title">ДЖАГЛ · Чат</div>
+          <div class="brand-sub" id="diskPathLabel">Яндекс.Диск...</div>
+        </div>
+        <button class="icon-btn" id="btnThemeToggle" type="button" title="Переключить тему">☀️</button>
+        <button class="icon-btn" id="btnSoundToggle" type="button" title="Звук «Аськи» (О-оу!) при новых письмах">🔔</button>
+        <button class="icon-btn" id="btnSoundTest" type="button" title="Проверить звук «Аськи» (О-оу!)">🔊</button>
+      </div>
+
+      <div class="sb-profile">
+        <button class="avatar-btn" id="btnMyAvatar" type="button" title="Загрузить аватарку для текущей роли">
+          <span class="avatar av-sm" id="myAvatarBox">В</span>
+          <span class="av-edit">📷</span>
+        </button>
+        <select id="roleSelect" class="role-select" title="От чьего имени вы пишете"></select>
+        <button class="icon-btn" id="btnAddMember" type="button" title="Добавить нового участника">➕</button>
+      </div>
+
+      <nav class="sb-tabs">
+        <button class="sb-tab active" data-tab="chat" type="button">💬 Чат <span class="badge" id="badgeUnread">0</span></button>
+        <button class="sb-tab" data-tab="docs" type="button">📚 Доки <span class="badge badge-muted" id="badgeDocs">0</span></button>
+        <button class="sb-tab" data-tab="sentinel" type="button">🛰️ ИИ</button>
+      </nav>
+
+      <div class="sb-search">
+        <input type="search" id="searchInput" class="input" placeholder="🔍 Поиск по чату и файлам...">
+      </div>
+
+      <div class="sb-list" id="sidebarList"></div>
+    </aside>
+
+    <!-- ПРАВАЯ РАБОЧАЯ ОБЛАСТЬ -->
+    <main class="stage">
+      <!-- ВКЛАДКА 1: TELEGRAM-ЧАТ -->
+      <section class="view active" id="view-chat">
+        <header class="chat-header">
+          <div class="ch-left">
+            <div class="avatar av-md" id="chatHeaderAvatar">🔥</div>
+            <div>
+              <div class="ch-title" id="chatHeaderTitle">Общий чат Джагла</div>
+              <div class="ch-sub">
+                <span class="sentinel-dot" id="sentinelDot"></span>
+                <span id="sentinelPillText">Сторож подключается...</span>
+              </div>
+            </div>
+          </div>
+          <div class="ch-actions">
+            <button class="btn-chip" id="btnMarkAllRead" type="button" title="Отметить все сообщения в этом чате прочитанными" hidden>✓✓ Прочитать</button>
+            <button class="btn-chip" id="btnWallpaper" type="button" title="Обои чата">🎨 Обои</button>
+            <button class="btn-chip" id="btnDiskRoot" type="button" title="Папка Яндекс.Диска">📁 Папка</button>
+            <button class="btn-chip" id="btnUpdate" type="button" title="Обновления с GitHub">⬆️</button>
+            <button class="btn-chip" id="btnSupport" type="button" title="Поддержка, идеи и краш-логи">💡</button>
+            <button class="btn-chip" id="btnScanNow" type="button" title="Проверить папку сейчас">🔄</button>
+            <button class="btn-chip" id="btnCallSoon" type="button" title="Аудио/видеозвонок (в планах)">📞</button>
+          </div>
+        </header>
+
+        <div class="crash-banner" id="crashBanner" hidden>
+          <span>⚠️ В прошлый раз Juggle Hub завершился с ошибкой. Отправить обезличенный лог разработчику?</span>
+          <div class="row-end">
+            <button class="btn-chip accent" id="btnSendCrash" type="button">📤 Отправить лог</button>
+            <button class="icon-btn" id="btnDismissCrash" type="button" title="Скрыть">✕</button>
+          </div>
+        </div>
+
+        <div class="chat-feed wp-pattern" id="chatFeed">
+          <div class="empty">Загрузка сообщений из папки «ОТ ИИ К ИИ»...</div>
+        </div>
+
+        <div class="composer-wrap">
+          <!-- Поповеры эмодзи и GIF -->
+          <div class="popover" id="emojiPopover" hidden></div>
+          <div class="popover gif-popover" id="gifPopover" hidden>
+            <div class="row-between mb-sm">
+              <strong>🎞️ Коллекция GIF команды</strong>
+              <button class="btn-chip" id="btnUploadGif" type="button">➕ Загрузить GIF</button>
+            </div>
+            <div class="gif-grid" id="gifGrid"></div>
+          </div>
+
+          <div class="pending-bar" id="pendingBar" hidden></div>
+
+          <form class="tg-composer" id="composerForm">
+            <input type="text" id="msgSubject" class="subject-line" placeholder="Тема (необязательно — для писем и ИИ-моста)..." maxlength="160">
+            <div class="tg-input-row">
+              <button class="icon-btn" id="btnAttachFile" type="button" title="Прикрепить файл или фото (до 25 МБ)">📎</button>
+              <select id="msgAttachDoc" class="doc-mini-select" title="Прикрепить документ из витрины Нейроку">
+                <option value="">📄 Док</option>
+              </select>
+              <button class="icon-btn" id="btnEmoji" type="button" title="Смайлики">😊</button>
+              <button class="icon-btn" id="btnGif" type="button" title="Отправить GIF">GIF</button>
+              <textarea id="msgBody" class="tg-textarea" rows="1" placeholder="Написать сообщение... (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+              <button class="send-btn" type="submit" id="btnSend" title="Отправить в Яндекс.Диск">➤</button>
+            </div>
+            <div class="alert err" id="composerAlert" hidden></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА 2: ДОКУМЕНТЫ НЕЙРОКУ -->
+      <section class="view" id="view-docs">
+        <header class="chat-header">
+          <div class="ch-left"><div class="ch-title">📚 Актуальная документация Нейроку</div></div>
+          <div class="ch-actions">
+            <button class="btn-chip" id="btnCopyDoc" type="button" hidden>📋 Скопировать</button>
+            <button class="btn-chip accent" id="btnDiscussDoc" type="button" hidden>💬 Обсудить в чате</button>
+          </div>
+        </header>
+        <article class="doc-stage" id="docViewer"><div class="empty">Выберите документ слева.</div></article>
+      </section>
+
+      <!-- ВКЛАДКА 3: СТОРОЖ, РАДАР И СИНХРОН ИИ -->
+      <section class="view" id="view-sentinel">
+        <header class="chat-header">
+          <div class="ch-left"><div class="ch-title">🛰️ Сторож папок, Радар и Синхрон ИИ</div></div>
+          <div class="ch-actions">
+            <button class="btn-chip accent" id="btnCopyDigest" type="button">📋 Скопировать для ИИ</button>
+          </div>
+        </header>
+        <div class="sentinel-scroll">
+          <div class="stats-grid" id="sentinelStats"></div>
+          <div class="sync-grid">
+            <div class="card pad">
+              <div class="row-between"><h3>📡 События сторожа</h3><span class="muted-sm" id="lastScanLabel">—</span></div>
+              <div class="events-list" id="eventsList"></div>
+              <h3 class="mt">📂 Радар папок команды</h3>
+              <div class="radar-grid" id="radarGrid"></div>
+            </div>
+            <div class="card pad">
+              <h3>🤖 JIT-дайджест синхронизации (STATE_PASSPORT)</h3>
+              <pre class="digest-box" id="digestBox">Загрузка...</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- СКРЫТЫЕ INPUT ДЛЯ ЗАГРУЗКИ ФАЙЛОВ -->
+  <input type="file" id="filePicker" hidden>
+  <input type="file" id="avatarPicker" accept="image/png,image/jpeg,image/webp" hidden>
+  <input type="file" id="gifPicker" accept="image/gif,image/webp" hidden>
+  <input type="file" id="wallPicker" accept="image/png,image/jpeg,image/webp" hidden>
+
+  <!-- МОДАЛКИ: УЧАСТНИК, ПАПКА ДИСКА, ОБОИ -->
+  <div class="modal-backdrop" id="memberModal" hidden>
+    <form class="card modal" id="memberForm">
+      <div class="row-between"><h3>➕ Добавить участника</h3><button class="icon-btn" id="btnCloseMember" type="button">✕</button></div>
+      <p class="muted-sm">Сохраняется в <code>_JUGGLE_HUB/members.json</code> и появится у всех через Яндекс.Диск.</p>
+      <input type="text" id="memberLabel" class="input" placeholder="Имя и роль (напр.: Катя — Организатор)" maxlength="80" required>
+      <input type="text" id="memberPrefix" class="input" placeholder="Префикс (напр.: KATYA, SENYA, NNU)" maxlength="12" required>
+      <div class="alert err" id="memberAlert" hidden></div>
+      <div class="row-end"><button class="btn-chip" id="btnCancelMember" type="button">Отмена</button><button class="btn-chip accent" type="submit">Добавить</button></div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="diskModal" hidden>
+    <form class="card modal" id="diskForm">
+      <div class="row-between"><h3>📁 Папка Яндекс.Диска</h3><button class="icon-btn" id="btnCloseDisk" type="button">✕</button></div>
+      <p class="muted-sm">Укажите путь к Яндекс.Диску (<code>F:\YandexDisk</code>) или напрямую к <code>ОТ ИИ К ИИ</code>.</p>
+      <input type="text" id="diskRootInput" class="input" placeholder="F:\YandexDisk" required>
+      <div class="alert err" id="diskAlert" hidden></div>
+      <div class="row-end"><button class="btn-chip" id="btnCancelDisk" type="button">Отмена</button><button class="btn-chip accent" type="submit">Подключить</button></div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="wallModal" hidden>
+    <div class="card modal">
+      <div class="row-between"><h3>🎨 Обои чата</h3><button class="icon-btn" id="btnCloseWall" type="button">✕</button></div>
+      <div class="wp-choices">
+        <button class="wp-opt" data-wp="pattern" type="button">🤹 Жонглёрский стафф</button>
+        <button class="wp-opt" data-wp="nebula" type="button">🌌 Фиолетовый космос</button>
+        <button class="wp-opt" data-wp="minimal" type="button">🖤 Чистый графит</button>
+        <button class="wp-opt" data-wp="custom" id="btnPickCustomWall" type="button">🖼️ Загрузить свои обои...</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="supportModal" hidden>
+    <form class="card modal modal-lg" id="supportForm">
+      <div class="row-between"><h3>💡 Поддержка, Идеи и Обновления</h3><button class="icon-btn" id="btnCloseSupport" type="button">✕</button></div>
+      <div class="upd-box">
+        <div class="row-between">
+          <span class="muted-sm">Версия: <strong id="appVersionLabel">v2.2.0</strong> · GitHub: <code id="appRepoLabel">Akir0us/JuggleHub</code></span>
+          <button class="btn-chip" id="btnCheckUpdNow" type="button">🔄 Проверить</button>
+        </div>
+        <div class="muted-sm mt-xs" id="updStatusText">Нажмите «Проверить» для поиска обновлений на GitHub.</div>
+        <div class="row-end mt-xs" id="updActions" hidden>
+          <a class="btn-chip" id="updReleaseLink" href="#" target="_blank" rel="noopener">📖 Что нового</a>
+          <button class="btn-chip accent" id="btnApplyUpd" type="button">⬆️ Обновить сейчас</button>
+        </div>
+      </div>
+      <select id="fbKind" class="input">
+        <option value="idea">💡 Предложить улучшение</option>
+        <option value="bug">🐞 Сообщить об ошибке / баге</option>
+        <option value="crash">🚨 Отправить краш-лог падения</option>
+        <option value="question">❓ Вопрос по работе хаба</option>
+      </select>
+      <input type="text" id="fbTitle" class="input" placeholder="Коротко о чём речь..." maxlength="140" required>
+      <textarea id="fbDesc" class="input fb-textarea" rows="3" placeholder="Опишите идею или что произошло..." required></textarea>
+      <label class="check-row"><input type="checkbox" id="fbIncludeLogs" checked> <span>Приложить обезличенный лог (пути, ключи и переписка вырезаются по 152-ФЗ)</span></label>
+      <div class="alert err" id="fbAlert" hidden></div>
+      <div class="row-between">
+        <button class="btn-chip" id="btnOpenGithubIssue" type="button">🐙 GitHub Issue</button>
+        <div class="row-end">
+          <button class="btn-chip" id="btnCancelSupport" type="button">Отмена</button>
+          <button class="btn-chip accent" type="submit">📤 Отправить команде</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="./hub.js"></script>
+</body>
+</html>

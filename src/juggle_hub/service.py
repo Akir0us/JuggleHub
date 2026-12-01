@@ -1,0 +1,248 @@
+"""Единый фасад JuggleHubService (объединяет транспорт, сторож, дайджест и поток SSE)."""
+from __future__ import annotations
+
+import queue
+import sys
+import threading
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from .config import HubConfig, ROLE_PRESETS
+from .diagnostics import DiagnosticsManager
+from .media_store import MediaStore
+from .models import SentinelEvent
+from .sentinel import FolderSentinel
+from .storage import BridgeStorage
+from .sync_digest import build_sync_digest
+from .updater import apply_github_update, check_github_update
+from .version import APP_VERSION, get_github_repo
+
+
+class JuggleHubService:
+    """Ядро надстройки над Яндекс.Диском — переиспользуется в автономном сервере и FastAPI."""
+
+    def __init__(self, config: HubConfig, auto_start_sentinel: bool = False) -> None:
+        self.config = config
+        self.diagnostics = DiagnosticsManager(config)
+        self.storage = BridgeStorage(config)
+        self.media = MediaStore(config)
+        self._sub_lock = threading.Lock()
+        self._subscribers: List[queue.Queue[Dict[str, Any]]] = []
+        self.sentinel = FolderSentinel(
+            config,
+            on_events=self._handle_sentinel_events,
+            on_receipts_changed=lambda: self._broadcast("read_updated", {}),
+        )
+        if auto_start_sentinel:
+            self.start()
+
+    def start(self) -> None:
+        self.sentinel.start()
+
+    def stop(self) -> None:
+        self.sentinel.stop()
+
+    def subscribe(self) -> queue.Queue[Dict[str, Any]]:
+        q: queue.Queue[Dict[str, Any]] = queue.Queue(maxsize=64)
+        with self._sub_lock:
+            self._subscribers.append(q)
+        return q
+
+    def unsubscribe(self, q: queue.Queue[Dict[str, Any]]) -> None:
+        with self._sub_lock:
+            if q in self._subscribers:
+                self._subscribers.remove(q)
+
+    def _broadcast(self, event_type: str, payload: Dict[str, Any]) -> None:
+        pkt = {"type": event_type, "payload": payload}
+        with self._sub_lock:
+            dead: List[queue.Queue[Dict[str, Any]]] = []
+            for q in self._subscribers:
+                try:
+                    q.put_nowait(pkt)
+                except queue.Full:
+                    dead.append(q)
+            for d in dead:
+                self._subscribers.remove(d)
+
+    def _handle_sentinel_events(self, events: List[SentinelEvent]) -> None:
+        self._broadcast("sentinel_events", {"events": [e.to_dict() for e in events]})
+        if self.config.inbox_digest_export and any(e.channel == "bridge" and not e.is_own for e in events):
+            try:
+                digest = self.get_sync_digest()
+                self.storage._atomic_write_text(self.config.inbox_digest_export, digest["markdown"])
+            except Exception:
+                pass
+
+    def health(self) -> Dict[str, Any]:
+        return {
+            "ok": True,
+            "service": "Juggle Hub",
+            "version": APP_VERSION,
+            "github_repo": get_github_repo(),
+            "mode": "data_only",
+            "no_auto_exec": True,
+            "disk_root": str(self.config.disk_root),
+            "bridge_dir_exists": self.config.bridge_dir.exists(),
+            "docs_dir_exists": self.config.docs_dir.exists(),
+            "default_role": self.config.default_role,
+            "roles": self.storage.list_members(),
+            "avatars": self.media.avatar_map(),
+            "has_custom_wallpaper": self.media.get_local_wallpaper() is not None,
+            "pending_crash": self.diagnostics.get_pending_crash(),
+            "sentinel": self.sentinel.status(),
+        }
+
+    def check_updates(self) -> Dict[str, Any]:
+        return check_github_update()
+
+    def apply_update(self) -> Dict[str, Any]:
+        res = apply_github_update(Path(__file__).resolve().parent)
+        self.diagnostics.log("INFO", f"Обновление Juggle Hub применено до {res.get('updated_to')}")
+        return res
+
+    def get_diagnostics(self) -> Dict[str, Any]:
+        return {
+            "ok": True,
+            "version": APP_VERSION,
+            "github_repo": get_github_repo(),
+            "pending_crash": self.diagnostics.get_pending_crash(),
+            "log": self.diagnostics.tail_log(80),
+        }
+
+    def record_client_error(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        msg = str(data.get("message") or "JS error")
+        stack = str(data.get("stack") or "")
+        self.diagnostics.log("UI_ERR", msg, stack)
+        return {"ok": True}
+
+    def dismiss_crash(self) -> Dict[str, Any]:
+        self.diagnostics.clear_pending_crash()
+        return {"ok": True}
+
+    def submit_feedback(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        return self.diagnostics.save_feedback(
+            kind=str(data.get("kind") or "idea"),
+            title=str(data.get("title") or ""),
+            description=str(data.get("description") or ""),
+            role_id=str(data.get("role_id") or self.config.default_role),
+            include_logs=bool(data.get("include_logs", True)),
+            sentinel_stats=self.sentinel.status(),
+        )
+
+    def list_gifs(self) -> Dict[str, Any]:
+        gifs = self.media.list_gifs()
+        return {"count": len(gifs), "gifs": gifs}
+
+    def upload_media(self, kind: str, raw_name: str, data: bytes, role_id: str = "") -> Dict[str, Any]:
+        k = (kind or "file").lower()
+        if k == "avatar":
+            res = self.media.save_avatar(role_id, raw_name, data)
+            self._broadcast("avatars_updated", {"avatars": self.media.avatar_map()})
+            return res
+        if k == "gif":
+            res = self.media.save_gif(raw_name, data)
+            self._broadcast("gifs_updated", {"gifs": self.media.list_gifs()})
+            return res
+        if k == "wallpaper":
+            return self.media.save_local_wallpaper(raw_name, data)
+        return {"ok": True, "attachment": self.media.save_chat_file(raw_name, data)}
+
+    def list_members(self) -> Dict[str, Any]:
+        members = self.storage.list_members()
+        return {"count": len(members), "members": members}
+
+    def add_member(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        res = self.storage.add_member(
+            label=str(data.get("label") or ""),
+            prefix=str(data.get("prefix") or ""),
+            from_name=data.get("from_name"),
+        )
+        self._broadcast("members_updated", {"members": res["members"]})
+        return res
+
+    def set_disk_root(self, raw_path: str) -> Dict[str, Any]:
+        """Меняет путь к папке Яндекс.Диска на лету и сохраняет его локально вне Диска."""
+        import json as _json
+
+        p = Path(str(raw_path or "").strip()).expanduser().resolve()
+        if p.name.upper() == "ОТ ИИ К ИИ":
+            p = p.parent
+        if not p.exists() or not p.is_dir():
+            raise ValueError(f"Папка не найдена: {p}")
+        self.config.disk_root = p
+        self.config.state_dir.mkdir(parents=True, exist_ok=True)
+        self.storage._atomic_write_text(
+            self.config.state_dir / "settings.json",
+            _json.dumps({"disk_root": str(p)}, ensure_ascii=False, indent=2) + "\n",
+        )
+        # Сбрасываем снимок сторожа на новую папку и делаем чистый скан
+        self.sentinel._initialized = False
+        self.sentinel._known.clear()
+        self.sentinel._pending.clear()
+        self.sentinel.scan_once(force_immediate=True)
+        h = self.health()
+        self._broadcast("disk_changed", {"disk_root": str(p)})
+        return h
+
+    def list_messages(
+        self,
+        sender_filter: Optional[str] = None,
+        query: Optional[str] = None,
+        viewer_role: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        msgs = self.storage.list_messages(sender_filter=sender_filter, query=query, viewer_role=viewer_role)
+        return {
+            "count": len(msgs),
+            "unread": sum(1 for m in msgs if not m.is_read),
+            "messages": [m.to_dict() for m in msgs],
+        }
+
+    def send_message(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        res = self.storage.send_message(
+            role_id=str(data.get("role_id") or self.config.default_role),
+            subject=str(data.get("subject") or ""),
+            body=str(data.get("body") or ""),
+            recipients=data.get("recipients"),
+            msg_type=str(data.get("msg_type") or "juggle_chat_message"),
+            in_reply_to=data.get("in_reply_to"),
+            attachments=data.get("attachments"),
+            allow_sensitive=bool(data.get("allow_sensitive", False)),
+        )
+        # Обновляем снимок сторожа сразу, чтобы собственное письмо не вызывало лишнего алерта
+        self.sentinel.scan_once(force_immediate=True, role_id=str(data.get("role_id") or self.config.default_role))
+        self._broadcast("message_sent", {"message": res["message"]})
+        return res
+
+    def mark_read(self, msg_ids: Any, role_id: Optional[str] = None) -> Dict[str, Any]:
+        markers = self.storage.mark_read(msg_ids, role_id=role_id)
+        self._broadcast("read_updated", {"role_id": role_id or self.config.default_role})
+        return {"ok": True, "read_count": len(markers)}
+
+    def list_docs(self) -> Dict[str, Any]:
+        docs = self.storage.list_docs()
+        return {"count": len(docs), "docs": [d.to_dict() for d in docs]}
+
+    def read_doc(self, rel_path: str) -> Dict[str, Any]:
+        return self.storage.read_doc(rel_path)
+
+    def radar(self) -> Dict[str, Any]:
+        return {"channels": self.storage.list_radar_files()}
+
+    def scan_now(self, role_id: Optional[str] = None) -> Dict[str, Any]:
+        evts = self.sentinel.scan_once(force_immediate=True, role_id=role_id)
+        return {"ok": True, "new_events": [e.to_dict() for e in evts], "sentinel": self.sentinel.status()}
+
+    def get_sync_digest(self) -> Dict[str, Any]:
+        msgs = self.storage.list_messages()
+        docs = self.storage.list_docs()
+        return build_sync_digest(msgs, docs, self.sentinel.status(), str(self.config.disk_root))
+
+    @staticmethod
+    def ui_dir() -> Path:
+        local_ui = Path(__file__).resolve().parent / "ui"
+        if local_ui.is_dir():
+            return local_ui
+        if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+            return Path(getattr(sys, "_MEIPASS")) / "juggle_hub_ui"
+        return local_ui
