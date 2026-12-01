@@ -40,7 +40,7 @@ def _http_get(url: str, timeout: float = 5.0, max_bytes: int = MAX_RELEASE_ZIP_B
         return data
 
 
-def check_github_update(repo: Optional[str] = None, timeout: float = 4.0) -> Dict[str, Any]:
+def check_github_update(repo: Optional[str] = None, timeout: float = 12.0) -> Dict[str, Any]:
     """Read-only проверка последнего релиза на GitHub (никогда не вешает старт)."""
     target_repo = repo or get_github_repo()
     api_url = f"https://api.github.com/repos/{target_repo}/releases/latest"
@@ -116,7 +116,7 @@ def _expected_sha256(sha_url: str, zip_url: str) -> Optional[str]:
 
 def apply_github_update(package_dir: Path, repo: Optional[str] = None) -> Dict[str, Any]:
     """Скачивает релиз, проверяет SHA-256, делает .bak и обновляет src/juggle_hub/."""
-    info = check_github_update(repo=repo, timeout=6.0)
+    info = check_github_update(repo=repo, timeout=14.0)
     if not info.get("zip_url"):
         raise ValueError("В релизе на GitHub не найден архив обновления.")
     data = _http_get(info["zip_url"], timeout=20.0, max_bytes=MAX_RELEASE_ZIP_BYTES)

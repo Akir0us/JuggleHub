@@ -8,6 +8,34 @@
   <link rel="stylesheet" href="./hub.css">
 </head>
 <body>
+  <!-- ФИРМЕННАЯ ЗАСТАВКА С ВРАЩАЮЩИМИСЯ ШАРИКАМИ ДЖАГЛА -->
+  <div class="splash-screen" id="appSplash">
+    <div class="juggle-spinner">
+      <svg viewBox="0 0 180 100" class="juggle-inf-svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="jGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#9d5ce5"/>
+            <stop offset="50%" stop-color="#f08a1a"/>
+            <stop offset="100%" stop-color="#2dd4a0"/>
+          </linearGradient>
+        </defs>
+        <path id="jOrbit" d="M 90 50 C 122 10, 165 18, 165 50 C 165 82, 122 90, 90 50 C 58 10, 15 18, 15 50 C 15 82, 58 90, 90 50 Z"
+              fill="none" stroke="url(#jGrad)" stroke-width="4" stroke-opacity="0.32" stroke-linecap="round"/>
+        <circle r="9.5" fill="#f08a1a">
+          <animateMotion dur="1.65s" repeatCount="indefinite" begin="0s"><mpath href="#jOrbit"/></animateMotion>
+        </circle>
+        <circle r="9.5" fill="#9d5ce5">
+          <animateMotion dur="1.65s" repeatCount="indefinite" begin="-0.55s"><mpath href="#jOrbit"/></animateMotion>
+        </circle>
+        <circle r="9.5" fill="#2dd4a0">
+          <animateMotion dur="1.65s" repeatCount="indefinite" begin="-1.10s"><mpath href="#jOrbit"/></animateMotion>
+        </circle>
+      </svg>
+    </div>
+    <div class="splash-title">ДЖАГЛ · Чат и Мост</div>
+    <div class="splash-sub">Подключаем Яндекс.Диск и сторож папок...</div>
+  </div>
+
   <div class="app-shell">
     <!-- ЛЕВЫЙ САЙДБАР В СТИЛЕ TELEGRAM -->
     <aside class="sidebar">

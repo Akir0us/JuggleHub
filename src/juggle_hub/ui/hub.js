@@ -574,8 +574,10 @@ async function loadAll(scrollBottom = false) {
     renderMessages(scrollBottom);
     renderGifs();
     renderPendingBar();
+    $("appSplash")?.classList.add("done");
     if (state.tab === "sentinel") loadSentinelView();
   } catch (e) {
+    $("appSplash")?.classList.add("done");
     toast(`Ошибка подключения: ${e.message}`);
   }
 }

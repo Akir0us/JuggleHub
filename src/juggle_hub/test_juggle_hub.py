@@ -15,6 +15,7 @@ from src.juggle_hub.http_server import create_http_server
 from src.juggle_hub.sentinel import FolderSentinel
 from src.juggle_hub.service import JuggleHubService
 from src.juggle_hub.updater import parse_semver
+from src.juggle_hub.version import APP_VERSION
 
 
 def _http_json(url: str, method: str = "GET", payload: dict | None = None) -> tuple[int, dict]:
@@ -119,7 +120,7 @@ class TestJuggleHub(unittest.TestCase):
 
             code, health = _http_json(base + "api/hub/health")
             self.assertEqual(code, 200)
-            self.assertEqual(health["version"], "2.2.0")
+            self.assertEqual(health["version"], APP_VERSION)
 
             code, added = _http_json(
                 base + "api/hub/members",
