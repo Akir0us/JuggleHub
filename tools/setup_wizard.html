@@ -5,45 +5,42 @@
   <title>Установка Juggle Hub</title>
   <link rel="icon" type="image/png" href="./juggle_logo.png">
   <style>
-    :root { --bg:#0c1018; --card:#141b29; --in:#1c2538; --border:#2a3752; --ink:#eef3fc; --muted:#93a2be; --accent:#f08a1a; --accent2:#ff9e32; --ok:#2dd4a0; --err:#f87171; }
+    :root { --bg:#0b0d1b; --card:#15172e; --in:#1f2242; --border:#363366; --ink:#f2f4ff; --muted:#9ea7cc; --purple:#470b7c; --crimson:#eb412b; --accent:#f3921e; --err:#ff6b6b; }
     * { box-sizing:border-box; }
     html,body { margin:0; height:100%; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink);
-      background: radial-gradient(circle at 20% 18%, rgba(157,92,229,0.24), transparent 46%),
-                  radial-gradient(circle at 82% 84%, rgba(240,138,26,0.18), transparent 48%), var(--bg);
+      background: radial-gradient(circle at 22% 18%, rgba(71,11,124,0.48), transparent 50%),
+                  radial-gradient(circle at 82% 84%, rgba(235,65,43,0.22), transparent 46%),
+                  radial-gradient(circle at 50% 95%, rgba(243,146,30,0.16), transparent 48%), var(--bg);
       display:grid; place-items:center; padding:18px; user-select:none; }
-    .wizard { width:min(500px,100%); background:rgba(20,27,41,0.92); border:1px solid var(--border);
-      border-radius:20px; padding:24px 24px 20px; box-shadow:0 20px 50px rgba(0,0,0,0.5); }
-    .hero { display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; margin-bottom:18px; }
-    .logo-stage { position:relative; width:196px; height:106px; display:grid; place-items:center;
-      filter:drop-shadow(0 0 18px rgba(240,138,26,0.34)); }
-    .logo-stage img { width:58px; height:58px; object-fit:contain; border-radius:50%; z-index:2;
-      background:rgba(12,16,24,0.85); padding:4px; border:1px solid rgba(240,138,26,0.35); }
-    .orbit-svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; z-index:3; pointer-events:none; }
-    h1 { margin:2px 0 0; font-size:21px; font-weight:700; letter-spacing:0.02em; }
+    .wizard { width:min(500px,100%); background:rgba(21,23,46,0.94); border:1px solid var(--border);
+      border-radius:20px; padding:22px 24px 20px; box-shadow:0 22px 54px rgba(0,0,0,0.58); }
+    .hero { display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; margin-bottom:16px; }
+    .logo-canvas { width:132px; height:132px; filter:drop-shadow(0 0 22px rgba(243,146,30,0.38)); }
+    h1 { margin:2px 0 0; font-size:21px; font-weight:800; letter-spacing:0.02em; }
     .sub { font-size:12.5px; color:var(--muted); }
     .pill { display:inline-block; margin-top:4px; padding:3px 10px; border-radius:999px; font-size:11.5px;
-      background:rgba(240,138,26,0.16); color:var(--accent); border:1px solid rgba(240,138,26,0.32); font-weight:600; }
+      background:rgba(243,146,30,0.16); color:var(--accent); border:1px solid rgba(243,146,30,0.36); font-weight:600; }
     .field-lbl { font-size:12px; color:var(--muted); margin:0 0 6px; display:block; font-weight:600; }
     .path-row { display:flex; gap:8px; margin-bottom:14px; }
     .input { flex:1; min-width:0; background:var(--in); color:var(--ink); border:1px solid var(--border);
       border-radius:10px; padding:9px 11px; font:inherit; font-size:13px; }
-    .input:focus { outline:2px solid rgba(240,138,26,0.28); border-color:var(--accent); }
+    .input:focus { outline:2px solid rgba(243,146,30,0.32); border-color:var(--accent); }
     .btn { border:1px solid var(--border); background:var(--in); color:var(--ink); border-radius:10px;
       padding:9px 13px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
     .btn:hover { border-color:var(--accent); }
-    .btn-primary { width:100%; background:linear-gradient(135deg,#f08a1a,#ff9f33); color:#111318; border:none;
-      padding:12px 16px; font-size:14.5px; font-weight:700; border-radius:12px; cursor:pointer; margin-top:14px; }
-    .btn-primary:hover { filter:brightness(1.06); }
+    .btn-primary { width:100%; background:linear-gradient(135deg,#eb412b,#f3921e); color:#fff; border:none;
+      padding:12px 16px; font-size:14.5px; font-weight:700; border-radius:12px; cursor:pointer; margin-top:14px; text-shadow:0 1px 4px rgba(0,0,0,0.35); }
+    .btn-primary:hover { filter:brightness(1.08); }
     .btn-primary:disabled { opacity:0.55; cursor:default; }
-    .opts { display:flex; flex-direction:column; gap:8px; background:rgba(255,255,255,0.025);
+    .opts { display:flex; flex-direction:column; gap:8px; background:rgba(71,11,124,0.16);
       border:1px solid var(--border); border-radius:12px; padding:11px 12px; }
     .chk { display:flex; align-items:center; gap:9px; font-size:13px; cursor:pointer; }
     .chk input { accent-color:var(--accent); width:15px; height:15px; }
     .prog-wrap { margin-top:14px; }
     .prog-track { height:10px; border-radius:999px; background:var(--in); border:1px solid var(--border); overflow:hidden; }
-    .prog-bar { height:100%; width:0%; background:linear-gradient(90deg,#9d5ce5,#f08a1a,#2dd4a0); transition:width 0.35s ease; }
+    .prog-bar { height:100%; width:0%; background:linear-gradient(90deg,#470b7c,#eb412b,#f3921e); transition:width 0.35s ease; }
     .prog-text { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:6px; }
-    .err { margin-top:10px; padding:9px 11px; border-radius:10px; background:rgba(248,113,113,0.14); color:var(--err); font-size:12.5px; }
+    .err { margin-top:10px; padding:9px 11px; border-radius:10px; background:rgba(235,65,43,0.18); color:var(--err); font-size:12.5px; }
     .done-row { display:flex; gap:8px; margin-top:14px; }
     .done-row .btn-primary { margin-top:0; }
     [hidden] { display:none !important; }
@@ -52,23 +49,9 @@
 <body>
   <div class="wizard">
     <div class="hero">
-      <div class="logo-stage" id="logoStage">
-        <img src="./juggle_logo.png" alt="Джагл">
-        <svg viewBox="0 0 196 106" class="orbit-svg" aria-hidden="true">
-          <defs>
-            <linearGradient id="gInf" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#9d5ce5"/><stop offset="50%" stop-color="#f08a1a"/><stop offset="100%" stop-color="#2dd4a0"/>
-            </linearGradient>
-          </defs>
-          <path id="infPath" d="M 98 53 C 134 10, 180 18, 180 53 C 180 88, 134 96, 98 53 C 62 10, 16 18, 16 53 C 16 88, 62 96, 98 53 Z"
-                fill="none" stroke="url(#gInf)" stroke-width="3.2" stroke-opacity="0.38" stroke-linecap="round"/>
-          <circle r="8.5" fill="#f08a1a"><animateMotion dur="1.7s" repeatCount="indefinite" begin="0s"><mpath href="#infPath"/></animateMotion></circle>
-          <circle r="8.5" fill="#9d5ce5"><animateMotion dur="1.7s" repeatCount="indefinite" begin="-0.56s"><mpath href="#infPath"/></animateMotion></circle>
-          <circle r="8.5" fill="#2dd4a0"><animateMotion dur="1.7s" repeatCount="indefinite" begin="-1.13s"><mpath href="#infPath"/></animateMotion></circle>
-        </svg>
-      </div>
+      <canvas id="brandCanvas" width="240" height="240" class="logo-canvas"></canvas>
       <h1>Установка Juggle Hub</h1>
-      <div class="sub">Мессенджер, витрина документов и ИИ-мост поверх Яндекс.Диска</div>
+      <div class="sub">3D Джагл-Сити · Мессенджер, Документы и ИИ-мост поверх Яндекс.Диска</div>
       <span class="pill" id="relPill">GitHub: Akir0us/JuggleHub · проверка релиза...</span>
     </div>
 
@@ -90,16 +73,49 @@
       <div class="prog-track"><div class="prog-bar" id="progBar"></div></div>
       <div class="prog-text"><span id="progMsg">Подготовка...</span><strong id="progPct">0%</strong></div>
     </div>
-
     <div class="err" id="errBox" hidden></div>
-
     <div class="done-row" id="stepDone" hidden>
-      <button class="btn-primary" id="btnLaunchNow" type="button">🎉 Открыть Juggle Hub</button>
+      <button class="btn-primary" id="btnLaunchNow" type="button">🎉 Открыть Джагл-Сити</button>
       <button class="btn" id="btnClose" type="button">Закрыть</button>
     </div>
   </div>
   <script>
     const $ = (id) => document.getElementById(id);
+    // Анимация 3 белых шариков строго внутри фирменного герба «Джагл», скорость привязана к % полоски загрузки!
+    let installPct = 0, isInstalling = false, phase = 0, lastTs = performance.now();
+    const g = $("brandCanvas").getContext("2d");
+    function drawBrandLogo(ts) {
+      const dt = Math.min((ts - lastTs) / 1000, 0.05);
+      lastTs = ts;
+      const speed = isInstalling ? (1.4 + (installPct / 100) * 5.2) : 1.05;
+      phase += dt * speed;
+      const cx = 120, cy = 120;
+      g.clearRect(0, 0, 240, 240);
+      for (const [r, col] of [[116,"#470b7c"],[98,"#eb412b"],[79,"#f3921e"]]) {
+        g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+      }
+      // Внешнее кольцо прогресса на ободе логотипа
+      if (installPct > 0) {
+        g.beginPath(); g.arc(cx, cy, 112, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * installPct / 100));
+        g.strokeStyle = "#fff4cf"; g.lineWidth = 5; g.lineCap = "round"; g.stroke();
+      }
+      g.beginPath(); g.arc(cx, cy, 62, 0, Math.PI * 2); g.strokeStyle = "#2b0c4d"; g.lineWidth = 7; g.stroke();
+      g.beginPath(); g.arc(cx, cy, 62, 0, Math.PI * 2); g.strokeStyle = "#fff4cf"; g.lineWidth = 2; g.stroke();
+      const pt = (t) => { const s = Math.sin(t), cs = Math.cos(t), d = 1 + s * s; return [cx + 52 * cs / d, cy + 52 * s * cs / d]; };
+      g.beginPath();
+      for (let i = 0; i <= 80; i++) { const [x, y] = pt(i / 80 * Math.PI * 2); if (!i) g.moveTo(x, y); else g.lineTo(x, y); }
+      g.closePath(); g.strokeStyle = "#36115c"; g.lineWidth = 8; g.stroke();
+      for (let k = 0; k < 3; k++) {
+        const [bx, by] = pt(phase + k * Math.PI * 2 / 3);
+        const rad = g.createRadialGradient(bx, by, 1, bx, by, 15);
+        rad.addColorStop(0, "#fff"); rad.addColorStop(0.5, "rgba(255,248,215,0.9)"); rad.addColorStop(1, "rgba(255,210,120,0)");
+        g.fillStyle = rad; g.beginPath(); g.arc(bx, by, 15, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#fff"; g.beginPath(); g.arc(bx, by, 7, 0, Math.PI * 2); g.fill();
+      }
+      requestAnimationFrame(drawBrandLogo);
+    }
+    requestAnimationFrame(drawBrandLogo);
+
     async function init() {
       const r = await fetch("/api/info").then((x) => x.json());
       $("dirInput").value = r.default_dir || "";
@@ -113,29 +129,26 @@
       } finally { $("btnBrowse").disabled = false; }
     };
     $("btnInstall").onclick = async () => {
-      $("errBox").hidden = true;
-      $("btnInstall").disabled = true;
-      $("stepProgress").hidden = false;
+      $("errBox").hidden = true; $("btnInstall").disabled = true; $("stepProgress").hidden = false;
+      isInstalling = true; installPct = 8;
       await fetch("/api/install", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({
         install_dir: $("dirInput").value, start_menu: $("optStartMenu").checked,
         desktop: $("optDesktop").checked, auto_launch: $("optLaunch").checked,
       })});
       const timer = setInterval(async () => {
         const s = await fetch("/api/status").then((x) => x.json());
-        $("progBar").style.width = `${s.percent || 0}%`;
-        $("progPct").textContent = `${s.percent || 0}%`;
+        installPct = Number(s.percent || 0);
+        $("progBar").style.width = `${installPct}%`;
+        $("progPct").textContent = `${installPct}%`;
         $("progMsg").textContent = s.message || "";
         if (s.state === "done") {
-          clearInterval(timer);
-          $("stepConfig").hidden = true;
-          $("stepDone").hidden = false;
+          clearInterval(timer); isInstalling = false; installPct = 100;
+          $("stepConfig").hidden = true; $("stepDone").hidden = false;
         } else if (s.state === "error") {
-          clearInterval(timer);
-          $("errBox").textContent = s.error || "Ошибка установки";
-          $("errBox").hidden = false;
-          $("btnInstall").disabled = false;
+          clearInterval(timer); isInstalling = false; installPct = 0;
+          $("errBox").textContent = s.error || "Ошибка установки"; $("errBox").hidden = false; $("btnInstall").disabled = false;
         }
-      }, 350);
+      }, 300);
     };
     $("btnLaunchNow").onclick = () => fetch("/api/launch", { method:"POST" }).then(() => window.close());
     $("btnClose").onclick = () => fetch("/api/quit", { method:"POST" }).then(() => window.close());

@@ -7,7 +7,7 @@ import queue
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .media_store import MAX_UPLOAD_BYTES
@@ -51,6 +51,9 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
     ui_dir = service.ui_dir()
 
     @router.get("/hub")
+    def hub_redirect() -> RedirectResponse:
+        return RedirectResponse(url="/hub/", status_code=307)
+
     @router.get("/hub/")
     def hub_index() -> FileResponse:
         return FileResponse(ui_dir / "index.html")
@@ -62,6 +65,24 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
     @router.get("/hub/hub.js")
     def hub_js() -> FileResponse:
         return FileResponse(ui_dir / "hub.js", media_type="application/javascript; charset=utf-8")
+
+    @router.get("/hub/city3d.js")
+    def hub_city3d_js() -> FileResponse:
+        return FileResponse(ui_dir / "city3d.js", media_type="application/javascript; charset=utf-8")
+
+    @router.get("/hub/city/{fname}")
+    def hub_city_asset(fname: str) -> FileResponse:
+        target = (ui_dir / "city" / fname).resolve()
+        if not target.is_relative_to((ui_dir / "city").resolve()) or not target.is_file():
+            raise HTTPException(status_code=404, detail="City asset not found")
+        return FileResponse(target)
+
+    @router.get("/hub/vendor/{fname}")
+    def hub_vendor_asset(fname: str) -> FileResponse:
+        target = (ui_dir / "vendor" / fname).resolve()
+        if not target.is_relative_to((ui_dir / "vendor").resolve()) or not target.is_file():
+            raise HTTPException(status_code=404, detail="Vendor asset not found")
+        return FileResponse(target)
 
     @router.get("/hub/juggle_logo.png")
     def hub_logo() -> FileResponse:
@@ -180,6 +201,29 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
     def hub_gifs() -> Dict[str, Any]:
         return service.list_gifs()
 
+    @router.get("/api/hub/gifs/search")
+    def hub_gifs_search(q: str = Query(default="")) -> Dict[str, Any]:
+        return service.search_gifs(q)
+
+    @router.post("/api/hub/gifs/import", status_code=201)
+    async def hub_gifs_import(request: Request) -> Dict[str, Any]:
+        try:
+            return service.import_gif(await request.json())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @router.get("/api/hub/news/photos")
+    def hub_news_photos() -> Dict[str, Any]:
+        return service.list_news_photos()
+
+    @router.get("/api/hub/news/photo/{idx}")
+    def hub_news_photo(idx: int) -> Response:
+        try:
+            raw_img, ctype = service.get_news_photo(idx)
+            return Response(content=raw_img, media_type=ctype)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
     @router.get("/api/hub/wallpaper")
     def hub_wallpaper() -> FileResponse:
         wp = service.media.get_local_wallpaper()
@@ -191,7 +235,11 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
     def hub_media(rel_path: str) -> FileResponse:
         try:
             fpath, ct = service.media.resolve_shared_media(rel_path)
-            return FileResponse(fpath, media_type=ct)
+            is_safe_img = ct.startswith("image/") and "svg" not in ct.lower()
+            headers = {"X-Content-Type-Options": "nosniff"}
+            if not is_safe_img:
+                return FileResponse(fpath, media_type=ct, filename=fpath.name, headers=headers)
+            return FileResponse(fpath, media_type=ct, headers=headers)
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
 

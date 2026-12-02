@@ -36,7 +36,7 @@ def _asset(name: str) -> Path:
 
 
 def _http_get(url: str, timeout: float = 15.0) -> bytes:
-    req = Request(url, headers={"User-Agent": "JuggleHub-Setup/2.2", "Accept": "application/vnd.github+json"})
+    req = Request(url, headers={"User-Agent": "JuggleHub-Setup/2.3", "Accept": "application/vnd.github+json"})
     with urlopen(req, timeout=timeout) as r:
         return r.read()
 
@@ -104,7 +104,7 @@ class InstallerState:
         self.percent = 0
         self.message = "Готов к установке"
         self.error = ""
-        self.latest_tag = "v2.2.1"
+        self.latest_tag = "v2.3.0"
         self.installed_exe: Optional[Path] = None
 
     def set(self, state: str, percent: int, message: str, error: str = "") -> None:

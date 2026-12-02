@@ -1,6 +1,6 @@
 {
   "name": "Juggle Hub",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "repo": "Akir0us/JuggleHub",
   "min_python": "3.10",
   "mode": "data_only",

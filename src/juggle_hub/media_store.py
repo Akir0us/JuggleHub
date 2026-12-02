@@ -14,10 +14,11 @@ from .config import HubConfig
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 МБ для файлов чата
 MAX_IMAGE_BYTES = 5 * 1024 * 1024    # 5 МБ для аватарок, GIF и обоев
 
-# Запрещаем исполняемые файлы в чате (жёсткий инвариант no_auto_exec)
+# Запрещаем исполняемые и потенциально опасные веб-файлы в чате (no_auto_exec / anti-XSS)
 BLOCKED_EXTENSIONS = {
     ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse",
     ".msi", ".msp", ".scr", ".com", ".pif", ".reg", ".hta", ".dll", ".sh",
+    ".py", ".pyw", ".lnk", ".svg", ".html", ".htm", ".xhtml",
 }
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 AVATAR_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}

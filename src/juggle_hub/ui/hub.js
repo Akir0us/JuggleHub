@@ -232,6 +232,7 @@ function updateUnreadBadges() {
   const b = $("badgeUnread");
   b.textContent = String(unreadAll);
   b.hidden = unreadAll === 0;
+  cityCtrl?.setUnreadCount(unreadAll);
   const unreadInRoom = state.messages.filter(
     (m) => msgMatchesRoom(m, state.activeRoom) && m.sender_role !== state.role && !m.is_read
   ).length;
@@ -411,10 +412,29 @@ function renderPendingBar() {
   bar.hidden = chips.length === 0;
 }
 
+state.gifTab = "search";
+state.gifSearchResults = [];
+state.gifSearchLoaded = false;
+
 function renderGifs() {
   const grid = $("gifGrid");
+  const sBox = $("gifSearchBox");
+  if (sBox) sBox.hidden = state.gifTab !== "search";
+  document.querySelectorAll(".gif-tab").forEach((b) => b.classList.toggle("active", b.dataset.gifTab === state.gifTab));
+  if (state.gifTab === "search") {
+    if (!state.gifSearchResults.length) {
+      grid.innerHTML = `<div class="muted-sm">${state.gifSearchLoaded ? "По запросу ничего не найдено — попробуйте другое слово." : "Загружаю гифки..."}</div>`;
+      return;
+    }
+    grid.innerHTML = state.gifSearchResults.map((g, i) => `
+      <button class="gif-tile" type="button" data-send-online-gif="${i}">
+        <img src="${esc(g.preview || g.url)}" alt="${esc(g.title)}" loading="lazy">
+        <span>${esc(g.title)}</span>
+      </button>`).join("");
+    return;
+  }
   if (!state.gifs.length) {
-    grid.innerHTML = `<div class="muted-sm">Пока нет гифок — нажмите «➕ Загрузить GIF», и она появится у всей команды!</div>`;
+    grid.innerHTML = `<div class="muted-sm">Пока нет гифок — выберите из «🔍 Поиск GIF» или нажмите «➕ Своя»!</div>`;
     return;
   }
   grid.innerHTML = state.gifs.map((g, i) => `
@@ -422,6 +442,19 @@ function renderGifs() {
       <img src="${esc(g.url)}" alt="${esc(g.name)}" loading="lazy">
       <span>${esc(g.name)}</span>
     </button>`).join("");
+}
+
+let gifSearchTimer = null;
+async function runGifSearch(q) {
+  $("gifGrid").innerHTML = `<div class="muted-sm">🔍 Ищу гифки «${esc(q || "жонглирование")}»...</div>`;
+  try {
+    const res = await api(`/api/hub/gifs/search?q=${encodeURIComponent(q || "жонглирование")}`);
+    state.gifSearchResults = res.results || [];
+    state.gifSearchLoaded = true;
+    renderGifs();
+  } catch (err) {
+    $("gifGrid").innerHTML = `<div class="muted-sm">Нет сети для поиска GIF — откройте вкладку «⭐ Команды».</div>`;
+  }
 }
 
 function renderMarkdown(md) {
@@ -563,6 +596,7 @@ async function loadAll(scrollBottom = false) {
     const unreadCnt = state.messages.filter((x) => x.sender_role !== state.role && !x.is_read).length;
     $("badgeUnread").textContent = String(unreadCnt);
     $("badgeUnread").hidden = unreadCnt === 0;
+    cityCtrl?.setUnreadCount(unreadCnt);
     $("badgeDocs").textContent = String(state.docs.length);
     $("msgAttachDoc").innerHTML = `<option value="">📄 Док</option>` +
       state.docs.map((doc) => `<option value="${esc(doc.rel_path)}">${esc(doc.title.slice(0, 34))}</option>`).join("");
@@ -574,10 +608,8 @@ async function loadAll(scrollBottom = false) {
     renderMessages(scrollBottom);
     renderGifs();
     renderPendingBar();
-    $("appSplash")?.classList.add("done");
     if (state.tab === "sentinel") loadSentinelView();
   } catch (e) {
-    $("appSplash")?.classList.add("done");
     toast(`Ошибка подключения: ${e.message}`);
   }
 }
@@ -770,7 +802,31 @@ function bindPopoversAndModals() {
   const gifPop = $("gifPopover");
   emPop.innerHTML = `<div class="emoji-grid">${EMOJIS.map((em) => `<button class="emoji-btn" type="button" data-em="${em}">${em}</button>`).join("")}</div>`;
   $("btnEmoji").addEventListener("click", (e) => { e.stopPropagation(); gifPop.hidden = true; emPop.hidden = !emPop.hidden; });
-  $("btnGif").addEventListener("click", (e) => { e.stopPropagation(); emPop.hidden = true; gifPop.hidden = !gifPop.hidden; });
+  $("btnGif").addEventListener("click", (e) => {
+    e.stopPropagation();
+    emPop.hidden = true;
+    gifPop.hidden = !gifPop.hidden;
+    if (!gifPop.hidden && state.gifTab === "search" && !state.gifSearchLoaded) {
+      runGifSearch($("gifSearchInput").value.trim() || "жонглирование");
+    }
+    if (!gifPop.hidden) setTimeout(() => $("gifSearchInput")?.focus(), 40);
+  });
+  document.querySelectorAll(".gif-tab").forEach((b) => b.addEventListener("click", () => {
+    state.gifTab = b.dataset.gifTab;
+    renderGifs();
+    if (state.gifTab === "search" && !state.gifSearchLoaded) runGifSearch($("gifSearchInput").value.trim() || "жонглирование");
+  }));
+  $("gifSearchInput").addEventListener("input", (e) => {
+    clearTimeout(gifSearchTimer);
+    const val = e.target.value.trim();
+    gifSearchTimer = setTimeout(() => runGifSearch(val || "жонглирование"), 360);
+  });
+  $("gifChips").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-gq]");
+    if (!btn) return;
+    $("gifSearchInput").value = btn.dataset.gq;
+    runGifSearch(btn.dataset.gq);
+  });
   emPop.addEventListener("click", (e) => {
     const b = e.target.closest("[data-em]");
     if (!b) return;
@@ -786,11 +842,28 @@ function bindPopoversAndModals() {
     if (!file) return;
     try {
       await uploadRawFile(file, "gif");
+      state.gifTab = "team";
       toast("🎞️ GIF добавлена в общую коллекцию команды!");
       await loadAll(false);
     } catch (err) { toast(`❌ ${err.message}`); }
   });
   $("gifGrid").addEventListener("click", async (e) => {
+    const online = e.target.closest("[data-send-online-gif]");
+    if (online) {
+      const g = state.gifSearchResults[Number(online.dataset.sendOnlineGif)];
+      if (!g) return;
+      gifPop.hidden = true;
+      toast("⬇️ Сохраняю GIF в коллекцию команды и отправляю...");
+      try {
+        const saved = await api("/api/hub/gifs/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: g.url, title: g.title }),
+        });
+        await sendPayload("", [{ name: saved.name, rel_path: saved.rel_path, url: saved.url, is_image: true }], `🎞️ ${g.title}`);
+      } catch (err) { toast(`❌ ${err.message}`); }
+      return;
+    }
     const tile = e.target.closest("[data-send-gif]");
     if (!tile) return;
     const g = state.gifs[Number(tile.dataset.sendGif)];
@@ -973,10 +1046,117 @@ function bindSupportAndUpdates() {
   setTimeout(() => checkUpdates(true), 3000);
 }
 
+// Заставка с 3 белыми шариками внутри фирменного логотипа, скорость привязана к % загрузки!
+function createBrandSplash() {
+  const cv = $("splashLogoCanvas");
+  const g = cv ? cv.getContext("2d") : null;
+  let pct = 12, phase = 0, running = true, lastTs = performance.now();
+  function draw(ts) {
+    if (!running || !g) return;
+    const dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+    phase += dt * (1.4 + (pct / 100) * 5.2);
+    const cx = 110, cy = 110;
+    g.clearRect(0, 0, 220, 220);
+    for (const [r, col] of [[106, "#470b7c"], [90, "#eb412b"], [72, "#f3921e"]]) {
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+    }
+    g.beginPath(); g.arc(cx, cy, 102, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * pct / 100));
+    g.strokeStyle = "#fff4cf"; g.lineWidth = 5; g.lineCap = "round"; g.stroke();
+    g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI * 2); g.strokeStyle = "#2b0c4d"; g.lineWidth = 6; g.stroke();
+    g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI * 2); g.strokeStyle = "#fff4cf"; g.lineWidth = 2; g.stroke();
+    const pt = (t) => { const s = Math.sin(t), cs = Math.cos(t), d = 1 + s * s; return [cx + 47 * cs / d, cy + 47 * s * cs / d]; };
+    g.beginPath();
+    for (let i = 0; i <= 72; i++) { const [x, y] = pt(i / 72 * Math.PI * 2); if (!i) g.moveTo(x, y); else g.lineTo(x, y); }
+    g.closePath(); g.strokeStyle = "#36115c"; g.lineWidth = 7; g.stroke();
+    for (let k = 0; k < 3; k++) {
+      const [bx, by] = pt(phase + k * Math.PI * 2 / 3);
+      const rad = g.createRadialGradient(bx, by, 1, bx, by, 14);
+      rad.addColorStop(0, "#fff"); rad.addColorStop(0.5, "rgba(255,248,215,0.9)"); rad.addColorStop(1, "rgba(255,210,120,0)");
+      g.fillStyle = rad; g.beginPath(); g.arc(bx, by, 14, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(bx, by, 6.5, 0, Math.PI * 2); g.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  return {
+    setProgress(p, text) {
+      pct = Math.max(pct, Math.min(100, p));
+      if ($("splashBar")) $("splashBar").style.width = `${pct}%`;
+      if (text && $("splashSub")) $("splashSub").textContent = text;
+    },
+    finish() {
+      this.setProgress(100, "Готово! Добро пожаловать в Джагл-Сити");
+      setTimeout(() => { $("appSplash")?.classList.add("done"); running = false; }, 320);
+    },
+  };
+}
+
+let cityCtrl = null;
+let currentWipBuilding = null;
+
+function openCityScreen(show) {
+  const scr = $("cityScreen");
+  if (!scr) return;
+  scr.classList.toggle("closed", !show);
+  cityCtrl?.setActive(show);
+  if (!show && state.tab === "chat") attachReadObserver();
+}
+
+function initCityScreen() {
+  const defaultHud = {
+    icon: "🏙️", name: "Добро пожаловать в Джагл-Сити!", pill: "Выберите здание",
+    desc: "Двигайте мышкой для 3D-параллакса. Клик по Башне-Булаве — Чат, по NEWS — Доки. Наведите на Барона Мюнхгаузера!",
+  };
+  const setHud = (b) => {
+    const item = b || defaultHud;
+    $("cityHudIcon").textContent = item.icon;
+    $("cityHudName").textContent = item.name;
+    $("cityHudPill").textContent = b ? (b.id === "news_tower" && b.eventName ? `📺 ${b.eventName}` : b.statusLabel) : item.pill;
+    $("cityHudDesc").textContent = item.desc;
+  };
+  cityCtrl = window.JuggleCity3D?.init({
+    hostEl: $("cityCanvasHost"),
+    onHover: setHud,
+    onSelect: (b) => {
+      if (b.id === "club_tower") { switchTab("chat"); openCityScreen(false); }
+      else if (b.id === "news_tower") { switchTab("docs"); openCityScreen(false); }
+      else {
+        currentWipBuilding = b;
+        $("wipTitle").textContent = `${b.icon} ${b.name}`;
+        $("wipStatus").textContent = b.statusLabel;
+        $("wipDesc").textContent = b.desc;
+        $("btnWipNeuroku").hidden = b.id !== "dna_lab";
+        $("wipModal").hidden = false;
+      }
+    },
+  });
+  if (!cityCtrl) openCityScreen(false);
+  $("btnOpenCity").addEventListener("click", () => openCityScreen(true));
+  $("btnCityEnterChat").addEventListener("click", () => { switchTab("chat"); openCityScreen(false); });
+  $("cityClubBadge").addEventListener("click", () => { switchTab("chat"); openCityScreen(false); });
+  $("btnCityEnterDocs").addEventListener("click", () => { switchTab("docs"); openCityScreen(false); });
+  ["btnCloseWip", "btnWipOk"].forEach((id) => $(id).addEventListener("click", () => { $("wipModal").hidden = true; }));
+  $("btnWipSuggest").addEventListener("click", () => {
+    $("wipModal").hidden = true;
+    openCityScreen(false);
+    $("fbKind").value = "idea";
+    $("fbTitle").value = currentWipBuilding ? `Идея для «${currentWipBuilding.name}»` : "Идея для Джагл-Сити";
+    $("supportModal").hidden = false;
+  });
+}
+
+const splash = createBrandSplash();
 applyTheme(state.theme);
 $("btnSoundToggle").textContent = state.sound ? "🔔" : "🔕";
 bindUiEvents();
 bindPopoversAndModals();
 bindSupportAndUpdates();
-loadAll(true);
+splash.setProgress(42, "Строим 3D Джагл-Сити...");
+initCityScreen();
+splash.setProgress(75, "Синхронизация с Яндекс.Диском...");
+loadAll(true).finally(() => {
+  cityCtrl?.setUnreadCount(state.messages.filter((x) => x.sender_role !== state.role && !x.is_read).length);
+  splash.finish();
+});
 connectSSE();

@@ -25,18 +25,22 @@ import datetime
 import hashlib
 import html
 import http
+import http.client
 import http.server
 import importlib
 import io
 import json
+import logging
 import mimetypes
 import os
 import pathlib
+import platform
 import queue
 import re
 import secrets
 import shutil
 import socketserver
+import ssl
 import string
 import subprocess
 import sys
@@ -45,17 +49,20 @@ import threading
 import time
 import traceback
 import typing
+import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
 import winreg
+import zipfile
 from pathlib import Path
 
 _STDLIB_KEEP = (
-    argparse, base64, dataclasses, datetime, hashlib, html, http, http.server,
-    io, json, mimetypes, pathlib, queue, re, secrets, shutil, socketserver,
-    string, subprocess, tempfile, threading, time, typing, urllib.parse,
-    urllib.request, webbrowser, winreg,
+    argparse, base64, dataclasses, datetime, hashlib, html, http, http.client,
+    http.server, io, json, logging, mimetypes, pathlib, platform, queue, re,
+    secrets, shutil, socketserver, ssl, string, subprocess, tempfile,
+    threading, time, typing, urllib.error, urllib.parse, urllib.request,
+    webbrowser, winreg, zipfile,
 )
 
 

@@ -9,8 +9,10 @@ from typing import Any, Dict, List, Optional
 
 from .config import HubConfig, ROLE_PRESETS
 from .diagnostics import DiagnosticsManager
+from .gif_search import import_remote_gif, search_online_gifs
 from .media_store import MediaStore
 from .models import SentinelEvent
+from .news_feed import NewsPhotoFeed
 from .sentinel import FolderSentinel
 from .storage import BridgeStorage
 from .sync_digest import build_sync_digest
@@ -26,6 +28,7 @@ class JuggleHubService:
         self.diagnostics = DiagnosticsManager(config)
         self.storage = BridgeStorage(config)
         self.media = MediaStore(config)
+        self.news = NewsPhotoFeed(config)
         self._sub_lock = threading.Lock()
         self._subscribers: List[queue.Queue[Dict[str, Any]]] = []
         self.sentinel = FolderSentinel(
@@ -133,6 +136,20 @@ class JuggleHubService:
     def list_gifs(self) -> Dict[str, Any]:
         gifs = self.media.list_gifs()
         return {"count": len(gifs), "gifs": gifs}
+
+    def search_gifs(self, query: str) -> Dict[str, Any]:
+        return search_online_gifs(query)
+
+    def import_gif(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        res = import_remote_gif(self.media, str(data.get("url") or ""), str(data.get("title") or "gif"))
+        self._broadcast("gifs_updated", {"gifs": self.media.list_gifs()})
+        return res
+
+    def list_news_photos(self) -> Dict[str, Any]:
+        return self.news.list_photos()
+
+    def get_news_photo(self, idx: int):
+        return self.news.get_photo_bytes(idx)
 
     def upload_media(self, kind: str, raw_name: str, data: bytes, role_id: str = "") -> Dict[str, Any]:
         k = (kind or "file").lower()

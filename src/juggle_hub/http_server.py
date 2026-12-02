@@ -18,12 +18,14 @@ STATIC_FILES = {
     "/hub/": "index.html",
     "/hub/hub.css": "hub.css",
     "/hub/hub.js": "hub.js",
+    "/hub/city3d.js": "city3d.js",
     "/hub/juggle_logo.png": "juggle_logo.png",
     "/hub/juggle_wallpaper.svg": "juggle_wallpaper.svg",
     "/hub/icq_uhoh.wav": "icq_uhoh.wav",
     "/index.html": "index.html",
     "/hub.css": "hub.css",
     "/hub.js": "hub.js",
+    "/city3d.js": "city3d.js",
     "/juggle_logo.png": "juggle_logo.png",
     "/juggle_wallpaper.svg": "juggle_wallpaper.svg",
     "/icq_uhoh.wav": "icq_uhoh.wav",
@@ -82,13 +84,26 @@ def make_handler(service: JuggleHubService):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-cache")
-            if download_name and not ctype.startswith("image/"):
+            self.send_header("X-Content-Type-Options", "nosniff")
+            is_safe_img = ctype.startswith("image/") and "svg" not in ctype.lower()
+            if download_name and not is_safe_img:
                 self.send_header("Content-Disposition", f'attachment; filename="{download_name}"')
             self.end_headers()
             try:
                 self.wfile.write(data)
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
                 pass
+
+        def _is_origin_allowed(self) -> bool:
+            origin = (self.headers.get("Origin") or "").strip().lower()
+            if not origin:
+                return True
+            return (
+                origin.startswith("http://127.0.0.1")
+                or origin.startswith("http://localhost")
+                or origin.startswith("https://127.0.0.1")
+                or origin.startswith("https://localhost")
+            )
 
         def _read_json_body(self) -> Dict[str, Any]:
             length = int(self.headers.get("Content-Length") or "0")
@@ -131,6 +146,11 @@ def make_handler(service: JuggleHubService):
             if path in STATIC_FILES:
                 self._send_static(STATIC_FILES[path])
                 return
+            for pref in ("/city/", "/vendor/", "/hub/city/", "/hub/vendor/"):
+                if path.startswith(pref):
+                    sub = path[len("/hub/"):] if path.startswith("/hub/") else path[1:]
+                    self._send_static(sub)
+                    return
 
             try:
                 if path == "/api/hub/health":
@@ -162,6 +182,23 @@ def make_handler(service: JuggleHubService):
                     self._send_json(HTTPStatus.OK, service.get_diagnostics())
                 elif path == "/api/hub/gifs":
                     self._send_json(HTTPStatus.OK, service.list_gifs())
+                elif path == "/api/hub/gifs/search":
+                    q = (qs.get("q") or [""])[0]
+                    self._send_json(HTTPStatus.OK, service.search_gifs(q))
+                elif path == "/api/hub/news/photos":
+                    self._send_json(HTTPStatus.OK, service.list_news_photos())
+                elif path.startswith("/api/hub/news/photo/"):
+                    idx = int(path[len("/api/hub/news/photo/"):])
+                    raw_img, ctype = service.get_news_photo(idx)
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", ctype)
+                    self.send_header("Content-Length", str(len(raw_img)))
+                    self.send_header("Cache-Control", "public, max-age=300")
+                    self.end_headers()
+                    try:
+                        self.wfile.write(raw_img)
+                    except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                        pass
                 elif path == "/api/hub/wallpaper":
                     wp = service.media.get_local_wallpaper()
                     if not wp:
@@ -185,6 +222,9 @@ def make_handler(service: JuggleHubService):
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
         def do_POST(self) -> None:
+            if not self._is_origin_allowed():
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Forbidden cross-origin request"})
+                return
             parsed = urlparse(self.path)
             path = parsed.path
             qs = parse_qs(parsed.query)
@@ -225,6 +265,8 @@ def make_handler(service: JuggleHubService):
                     self._send_json(HTTPStatus.OK, service.apply_update())
                 elif path == "/api/hub/feedback":
                     self._send_json(HTTPStatus.CREATED, service.submit_feedback(body))
+                elif path == "/api/hub/gifs/import":
+                    self._send_json(HTTPStatus.CREATED, service.import_gif(body))
                 elif path == "/api/hub/diagnostics/client-error":
                     self._send_json(HTTPStatus.OK, service.record_client_error(body))
                 elif path == "/api/hub/diagnostics/dismiss-crash":

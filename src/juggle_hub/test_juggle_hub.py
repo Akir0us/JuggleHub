@@ -182,6 +182,21 @@ class TestJuggleHub(unittest.TestCase):
             self.assertEqual(code, 201)
             self.assertNotIn("TestUser", json.dumps(fb, ensure_ascii=False))
             self.assertIsNone(svc.diagnostics.get_pending_crash())
+
+            # Лента фото NEWS (проверка с тестовой папкой мероприятия) + доменный фильтр импорта GIF
+            ev_dir = self.disk / "DISK JUGGLE" / "006. МАРКЕТИНГ" / "Фото" / "2026" / "TestEvent"
+            ev_dir.mkdir(parents=True)
+            (ev_dir / "photo1.jpg").write_bytes(b"\xff\xd8\xff\xe0testjpg")
+            code, news = _http_json(base + "api/hub/news/photos")
+            self.assertEqual(code, 200)
+            self.assertEqual(news["event_name"], "TestEvent")
+            self.assertEqual(news["count"], 1)
+            code, bad_gif = _http_json(
+                base + "api/hub/gifs/import",
+                method="POST",
+                payload={"url": "https://evil.example.com/x.gif", "title": "bad"},
+            )
+            self.assertEqual(code, 400)
         finally:
             srv.shutdown()
             srv.server_close()
