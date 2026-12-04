@@ -48,6 +48,7 @@ class BridgeMessage:
     status: str = "received"
     in_reply_to: List[str] = field(default_factory=list)
     attachments: List[Any] = field(default_factory=list)
+    resolved_media: List[Dict[str, Any]] = field(default_factory=list)
     mode: str = "data_only"
     no_auto_exec: bool = True
     size_bytes: int = 0

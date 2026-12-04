@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from .media_store import MAX_UPLOAD_BYTES
+from .media_store import MAX_UPLOAD_BYTES, is_inline_media_mime
 from .service import JuggleHubService
 
 
@@ -43,6 +43,10 @@ class AddMemberPayload(BaseModel):
 
 class DiskRootPayload(BaseModel):
     disk_root: str = Field(..., min_length=2, max_length=500)
+
+
+class BridgeFileOpenPayload(BaseModel):
+    path: str = Field(..., min_length=1, max_length=500)
 
 
 def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
@@ -231,17 +235,40 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
             raise HTTPException(status_code=404, detail="Обои не заданы")
         return FileResponse(wp)
 
-    @router.get("/api/hub/media/{rel_path:path}")
-    def hub_media(rel_path: str) -> FileResponse:
+    @router.get("/api/hub/bridge-file")
+    def hub_bridge_file(path: str = Query(...), download: int = Query(default=0)) -> FileResponse:
         try:
-            fpath, ct = service.media.resolve_shared_media(rel_path)
-            is_safe_img = ct.startswith("image/") and "svg" not in ct.lower()
+            fpath, ct, _ = service.resolve_bridge_file(path)
             headers = {"X-Content-Type-Options": "nosniff"}
-            if not is_safe_img:
+            if download or not is_inline_media_mime(ct):
                 return FileResponse(fpath, media_type=ct, filename=fpath.name, headers=headers)
             return FileResponse(fpath, media_type=ct, headers=headers)
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @router.post("/api/hub/bridge-file/open")
+    def hub_bridge_file_open(payload: BridgeFileOpenPayload) -> Dict[str, Any]:
+        try:
+            return service.open_bridge_file(payload.path)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @router.get("/api/hub/media/{rel_path:path}")
+    def hub_media(rel_path: str, download: int = Query(default=0)) -> FileResponse:
+        try:
+            fpath, ct = service.media.resolve_shared_media(rel_path)
+            headers = {"X-Content-Type-Options": "nosniff"}
+            if download or not is_inline_media_mime(ct):
+                return FileResponse(fpath, media_type=ct, filename=fpath.name, headers=headers)
+            return FileResponse(fpath, media_type=ct, headers=headers)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
 
     @router.post("/api/hub/upload", status_code=201)
     async def hub_upload(

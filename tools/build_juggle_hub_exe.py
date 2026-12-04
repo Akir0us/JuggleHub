@@ -111,7 +111,9 @@ if __name__ == "__main__":
 '''
 
 
-def build() -> Path:
+def build(dist_dir: Path | None = None) -> Path:
+    out_dir = (dist_dir or ROOT).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
     BUILD_TMP.mkdir(parents=True, exist_ok=True)
     im = Image.open(LOGO_PNG).convert("RGBA")
     im.save(ICON_ICO, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
@@ -122,7 +124,7 @@ def build() -> Path:
         "--noconfirm", "--clean", "--onefile", "--noconsole",
         "--name", "JuggleHub",
         "--icon", str(ICON_ICO),
-        "--distpath", str(ROOT),
+        "--distpath", str(out_dir),
         "--workpath", str(BUILD_TMP / "work"),
         "--specpath", str(BUILD_TMP),
         "--exclude-module", "src",
@@ -140,9 +142,9 @@ def build() -> Path:
         "--exclude-module", "tkinter",
         str(LAUNCHER_PY),
     ]
-    print("Building thin launcher JuggleHub.exe in project root...")
+    print(f"Building thin launcher JuggleHub.exe in {out_dir}...")
     subprocess.run(cmd, check=True)
-    out_exe = ROOT / "JuggleHub.exe"
+    out_exe = out_dir / "JuggleHub.exe"
     if not out_exe.exists():
         raise FileNotFoundError(f"Expected {out_exe} not produced")
     print(f"BUILT THIN LAUNCHER OK: {out_exe} ({out_exe.stat().st_size / (1024 * 1024):.2f} MB)")

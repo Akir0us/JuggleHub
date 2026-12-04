@@ -315,12 +315,114 @@ function renderSidebar() {
     </div></div>`;
 }
 
+function classifyMediaExt(nameOrUrl) {
+  const clean = String(nameOrUrl || "").split("?")[0].split("#")[0].toLowerCase();
+  const m = clean.match(/(\.[a-z0-9]{1,8})$/);
+  const ext = m ? m[1] : "";
+  if ([".png", ".jpg", ".jpeg", ".webp", ".gif"].includes(ext)) return { kind: "image", ext };
+  if ([".mp3", ".wav", ".ogg", ".m4a"].includes(ext)) return { kind: "audio", ext };
+  if ([".mp4", ".webm"].includes(ext)) return { kind: "video", ext };
+  if ([".mov", ".mkv", ".avi"].includes(ext)) return { kind: "external_video", ext };
+  if (ext === ".md") return { kind: "markdown", ext };
+  if ([".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".csv", ".rtf", ".odt", ".ods"].includes(ext)) {
+    return { kind: "doc", ext };
+  }
+  return { kind: "file", ext };
+}
+
+function mediaFileIcon(kind, ext) {
+  if (kind === "audio") return "🎵";
+  if (kind === "video" || kind === "external_video") return "🎬";
+  if (ext === ".pdf") return "📕";
+  if (ext === ".docx" || ext === ".doc" || ext === ".odt" || ext === ".rtf") return "📘";
+  if (ext === ".xlsx" || ext === ".xls" || ext === ".ods" || ext === ".csv") return "📗";
+  if (ext === ".pptx" || ext === ".ppt") return "📙";
+  if (kind === "markdown" || ext === ".txt") return "📄";
+  return "📎";
+}
+
+function renderMediaCard(item) {
+  const name = item.name || item.rel_path || "Файл";
+  const detected = classifyMediaExt(name || item.url);
+  const kind = item.media_kind || (item.is_image ? "image" : detected.kind);
+  const ext = item.ext || detected.ext;
+  const url = item.url || "";
+  const dlUrl = item.download_url || (url ? `${url}${url.includes("?") ? "&" : "?"}download=1` : "");
+  const openPath = item.can_open_windows !== false ? (item.rel_path || "") : "";
+  const subParts = [];
+  if (item.rel_path && item.rel_path !== name && !item.rel_path.startsWith("files/")) subParts.push(item.rel_path);
+  if (item.size_bytes) subParts.push(fmtSize(item.size_bytes));
+  const sub = subParts.join(" · ");
+
+  if (kind === "image" && url) {
+    return `<div class="media-img-wrap">
+      <img class="bubble-att-img" src="${esc(url)}" alt="${esc(name)}" loading="lazy"
+        data-lightbox-url="${esc(url)}" data-lightbox-name="${esc(name)}"
+        data-lightbox-dl="${esc(dlUrl)}" data-lightbox-open="${esc(openPath)}">
+      ${sub ? `<span class="media-img-caption" title="${esc(item.rel_path || name)}">🖼️ ${esc(name)} · ${esc(fmtSize(item.size_bytes))}</span>` : ""}
+    </div>`;
+  }
+
+  if (kind === "audio" && url) {
+    return `<div class="media-card">
+      <div class="media-card-head">
+        <span class="media-card-ico">🎵</span>
+        <div class="media-card-meta">
+          <span class="media-card-name" title="${esc(name)}">${esc(name)}</span>
+          ${sub ? `<span class="media-card-sub">${esc(sub)}</span>` : ""}
+        </div>
+      </div>
+      <audio class="media-audio-el" controls preload="none" src="${esc(url)}"></audio>
+      <div class="media-card-actions">
+        ${openPath ? `<button class="media-action-btn" type="button" data-win-open="${esc(openPath)}">🪟 В Windows</button>` : ""}
+        ${dlUrl ? `<a class="media-action-btn" href="${esc(dlUrl)}" download="${esc(name)}">⬇️ Скачать</a>` : ""}
+      </div>
+    </div>`;
+  }
+
+  if (kind === "video" && url) {
+    return `<div class="media-card">
+      <div class="media-video-box" data-video-preview="1" title="Наведите для предпросмотра · Клик — воспроизвести со звуком">
+        <video class="media-video-el" preload="metadata" muted playsinline src="${esc(url)}"></video>
+        <div class="media-video-overlay"><span class="media-video-play">▶</span></div>
+      </div>
+      <div class="media-card-head">
+        <span class="media-card-ico">🎬</span>
+        <div class="media-card-meta">
+          <span class="media-card-name" title="${esc(name)}">${esc(name)}</span>
+          ${sub ? `<span class="media-card-sub">${esc(sub)}</span>` : ""}
+        </div>
+      </div>
+      <div class="media-card-actions">
+        ${openPath ? `<button class="media-action-btn" type="button" data-win-open="${esc(openPath)}">🪟 В Windows</button>` : ""}
+        ${dlUrl ? `<a class="media-action-btn" href="${esc(dlUrl)}" download="${esc(name)}">⬇️ Скачать</a>` : ""}
+      </div>
+    </div>`;
+  }
+
+  const ico = mediaFileIcon(kind, ext);
+  return `<div class="media-card">
+    <div class="media-card-head">
+      <span class="media-card-ico">${ico}</span>
+      <div class="media-card-meta">
+        <span class="media-card-name" title="${esc(name)}">${esc(name)}</span>
+        ${sub ? `<span class="media-card-sub" title="${esc(item.rel_path || "")}">${esc(sub)}</span>` : ""}
+      </div>
+    </div>
+    <div class="media-card-actions">
+      ${item.doc_rel_path ? `<button class="media-action-btn primary" type="button" data-open-doc="${esc(item.doc_rel_path)}">📖 Читать в Доках</button>` : ""}
+      ${openPath ? `<button class="media-action-btn ${item.doc_rel_path ? "" : "primary"}" type="button" data-win-open="${esc(openPath)}">🪟 Открыть в Windows</button>` : ""}
+      ${dlUrl ? `<a class="media-action-btn" href="${esc(dlUrl)}" download="${esc(name)}">⬇️ Скачать</a>` : ""}
+    </div>
+  </div>`;
+}
+
 function renderAttachment(att) {
   if (att && typeof att === "object" && att.url) {
-    if (att.is_image || /\.(png|jpe?g|webp|gif)$/i.test(att.name || att.url)) {
-      return `<img class="bubble-att-img" src="${esc(att.url)}" alt="${esc(att.name || "медиа")}" loading="lazy" data-open-url="${esc(att.url)}">`;
-    }
-    return `<a class="bubble-att-file" href="${esc(att.url)}" download="${esc(att.name || "file")}">📎 <span>${esc(att.name || "Файл")}</span> <span class="muted-sm">${att.size_bytes ? fmtSize(att.size_bytes) : ""}</span></a>`;
+    return renderMediaCard({
+      ...att,
+      can_open_windows: Boolean(att.rel_path),
+    });
   }
   const s = String(att || "");
   if (s.endsWith(".md") || s.includes("/")) {
@@ -368,7 +470,21 @@ function renderMessages(scrollBottom = false) {
     }
     const isOut = m.sender_role === state.role;
     const isUnreadIn = !isOut && !m.is_read;
-    const atts = (m.attachments || []).length ? `<div class="bubble-atts">${m.attachments.map(renderAttachment).join("")}</div>` : "";
+    const resolvedList = m.resolved_media || [];
+    const resolvedRefs = new Set();
+    for (const rm of resolvedList) {
+      if (rm.source_ref) resolvedRefs.add(String(rm.source_ref).trim().toLowerCase());
+      if (rm.rel_path) resolvedRefs.add(String(rm.rel_path).trim().toLowerCase());
+    }
+    const attCards = [];
+    for (const att of (m.attachments || [])) {
+      if (typeof att === "string" && resolvedRefs.has(att.trim().toLowerCase())) continue;
+      attCards.push(renderAttachment(att));
+    }
+    for (const rm of resolvedList) {
+      attCards.push(renderMediaCard(rm));
+    }
+    const atts = attCards.length ? `<div class="bubble-atts">${attCards.join("")}</div>` : "";
     const reply = (m.in_reply_to || []).length ? `<div class="bubble-reply">↩️ В ответ на: ${esc(m.in_reply_to.join(", "))}</div>` : "";
     const showSubj = m.subject && m.body && !m.body.startsWith(m.subject.slice(0, 24));
     const readers = (m.read_by || []).map((rid) => roleInfo(rid).label.split(" (")[0]);
@@ -406,7 +522,8 @@ function renderPendingBar() {
     chips.push(`<span class="pending-chip">↩️ Ответ на ${esc(state.replyTo)} <button type="button" data-rm-reply="1">✕</button></span>`);
   }
   state.pendingAttachments.forEach((a, i) => {
-    chips.push(`<span class="pending-chip">📎 ${esc(a.name)} <button type="button" data-rm-att="${i}">✕</button></span>`);
+    const thumb = a.is_image && a.url ? `<img class="pending-thumb" src="${esc(a.url)}" alt="">` : "📎";
+    chips.push(`<span class="pending-chip">${thumb} ${esc(a.name)} <button type="button" data-rm-att="${i}">✕</button></span>`);
   });
   bar.innerHTML = chips.join("");
   bar.hidden = chips.length === 0;
@@ -691,6 +808,9 @@ function connectSSE() {
     ["message_sent", "members_updated", "avatars_updated", "gifs_updated", "disk_changed", "read_updated"].forEach((t) => {
       es.addEventListener(t, () => loadAll(t === "message_sent"));
     });
+    es.addEventListener("update_changed", () => {
+      if (typeof window._juggleCheckUpdates === "function") window._juggleCheckUpdates(true);
+    });
     es.onerror = () => { $("sentinelDot").className = "sentinel-dot err"; };
   } catch (_) {}
 }
@@ -742,11 +862,74 @@ function bindUiEvents() {
     if (row.dataset.room) { state.activeRoom = row.dataset.room; renderSidebar(); renderMessages(true); }
     else if (row.dataset.doc) { openDoc(row.dataset.doc); }
   });
+  async function openBridgeFileInWindows(relPath) {
+    if (!relPath) return;
+    try {
+      const res = await api("/api/hub/bridge-file/open", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: relPath }),
+      });
+      toast(`🪟 Открыто в Windows: ${res.name || relPath}`);
+    } catch (err) {
+      toast(`❌ ${err.message}`);
+    }
+  }
+
+  function openLightbox(url, name, dlUrl, winOpenPath) {
+    const lb = $("mediaLightbox");
+    if (!lb || !url) return;
+    $("lightboxImg").src = url;
+    $("lightboxImg").alt = name || "Изображение";
+    $("lightboxTitle").textContent = name || "Изображение";
+    const dl = $("btnLightboxDownload");
+    dl.href = dlUrl || url;
+    dl.download = name || "image";
+    const winBtn = $("btnLightboxWinOpen");
+    winBtn.dataset.winOpen = winOpenPath || "";
+    winBtn.hidden = !winOpenPath;
+    lb.hidden = false;
+  }
+
+  function closeLightbox() {
+    const lb = $("mediaLightbox");
+    if (!lb || lb.hidden) return;
+    lb.hidden = true;
+    $("lightboxImg").src = "";
+  }
+
+  $("btnCloseLightbox")?.addEventListener("click", closeLightbox);
+  $("mediaLightbox")?.addEventListener("click", (e) => {
+    if (e.target === $("mediaLightbox")) { closeLightbox(); return; }
+    const winBtn = e.target.closest("#btnLightboxWinOpen[data-win-open]");
+    if (winBtn && winBtn.dataset.winOpen) openBridgeFileInWindows(winBtn.dataset.winOpen);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
+
   $("chatFeed").addEventListener("click", async (e) => {
     const rep = e.target.closest("[data-reply]");
     if (rep) { state.replyTo = rep.dataset.reply; renderPendingBar(); $("msgBody").focus(); return; }
     const docBtn = e.target.closest("[data-open-doc]");
     if (docBtn) { switchTab("docs"); openDoc(docBtn.dataset.openDoc); return; }
+    const winBtn = e.target.closest("[data-win-open]");
+    if (winBtn) { openBridgeFileInWindows(winBtn.dataset.winOpen); return; }
+    const lbImg = e.target.closest("[data-lightbox-url]");
+    if (lbImg) {
+      openLightbox(lbImg.dataset.lightboxUrl, lbImg.dataset.lightboxName, lbImg.dataset.lightboxDl, lbImg.dataset.lightboxOpen);
+      return;
+    }
+    const vbox = e.target.closest(".media-video-box[data-video-preview]");
+    if (vbox) {
+      const vid = vbox.querySelector("video");
+      if (vid && !vid.controls) {
+        vid.controls = true;
+        vid.muted = false;
+        vid.dataset.activated = "1";
+        vbox.classList.add("playing");
+        vid.play().catch(() => {});
+      }
+      return;
+    }
     const img = e.target.closest("[data-open-url]");
     if (img) { window.open(img.dataset.openUrl, "_blank"); return; }
     const row = e.target.closest(".msg-row[data-msg-id]");
@@ -757,6 +940,25 @@ function bindUiEvents() {
       }
     }
   });
+
+  $("chatFeed").addEventListener("mouseover", (e) => {
+    const vbox = e.target.closest(".media-video-box[data-video-preview]");
+    if (!vbox || vbox.contains(e.relatedTarget)) return;
+    const vid = vbox.querySelector("video");
+    if (!vid || vid.dataset.activated === "1") return;
+    vid.muted = true;
+    vbox.classList.add("playing");
+    vid.play().catch(() => { vbox.classList.remove("playing"); });
+  });
+
+  $("chatFeed").addEventListener("mouseout", (e) => {
+    const vbox = e.target.closest(".media-video-box[data-video-preview]");
+    if (!vbox || vbox.contains(e.relatedTarget)) return;
+    const vid = vbox.querySelector("video");
+    if (!vid || vid.dataset.activated === "1") return;
+    vid.pause();
+    vbox.classList.remove("playing");
+  });
   $("pendingBar").addEventListener("click", (e) => {
     if (e.target.dataset.rmReply) { state.replyTo = null; renderPendingBar(); }
     if (e.target.dataset.rmAtt !== undefined) { state.pendingAttachments.splice(Number(e.target.dataset.rmAtt), 1); renderPendingBar(); }
@@ -764,6 +966,45 @@ function bindUiEvents() {
   $("msgBody").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`; });
   $("msgBody").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composerForm").requestSubmit(); }
+  });
+
+  async function handleClipboardPaste(e) {
+    const cd = e.clipboardData;
+    if (!cd) return;
+    const textPlain = (cd.getData("text/plain") || "").trim();
+    const imgFiles = [];
+    for (const item of Array.from(cd.items || [])) {
+      if (item.kind === "file" && item.type && item.type.startsWith("image/")) {
+        const f = item.getAsFile();
+        if (f) imgFiles.push(f);
+      }
+    }
+    if (!imgFiles.length || textPlain) return;
+    e.preventDefault();
+    const mimeExt = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif" };
+    const ts = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 15);
+    for (const rawFile of imgFiles) {
+      const ext = mimeExt[rawFile.type] || ".png";
+      const fname = rawFile.name && rawFile.name !== "image.png" ? rawFile.name : `screenshot_${ts}${ext}`;
+      const namedFile = new File([rawFile], fname, { type: rawFile.type || "image/png" });
+      try {
+        const res = await uploadRawFile(namedFile, "file");
+        state.pendingAttachments.push(res.attachment);
+        renderPendingBar();
+        toast(`📋 Скриншот вставлен: ${res.attachment.name}`);
+      } catch (err) {
+        toast(`❌ ${err.message}`);
+      }
+    }
+  }
+  $("msgBody").addEventListener("paste", handleClipboardPaste);
+  document.addEventListener("paste", (e) => {
+    if (e.target === $("msgBody")) return;
+    if (state.tab !== "chat") return;
+    const cityClosed = $("cityScreen")?.classList.contains("closed");
+    const anyModalOpen = Array.from(document.querySelectorAll(".modal-backdrop")).some((m) => !m.hidden);
+    if (!cityClosed || anyModalOpen) return;
+    handleClipboardPaste(e);
   });
   $("composerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -949,31 +1190,110 @@ function bindSupportAndUpdates() {
   window.addEventListener("error", (ev) => reportUiErr(ev.message, ev.error?.stack || `${ev.filename}:${ev.lineno}`));
   window.addEventListener("unhandledrejection", (ev) => reportUiErr("UnhandledPromise", ev.reason?.stack || String(ev.reason)));
 
+  let dismissedUpdateVer = "";
+  let updateApplying = false;
+  let updateAppliedVer = "";
+
+  function sourceLabel(src) {
+    if (src === "yandex_disk") return "Яндекс.Диск (_JUGGLE_HUB) · мгновенно без VPN";
+    if (src === "github") return "GitHub Releases";
+    return "Локально";
+  }
+
+  function renderUpdateBanner(u) {
+    const banner = $("updateBanner");
+    const cityBtn = $("btnCityUpdate");
+    if (!banner) return;
+    if (updateAppliedVer) {
+      banner.hidden = false;
+      banner.classList.add("updated");
+      $("updateBannerTitle").textContent = `✅ JuggleHub обновлён до v${updateAppliedVer}!`;
+      $("updateBannerMeta").textContent = "Перезапустите JuggleHub.exe, чтобы применить новую версию.";
+      $("btnBannerApplyUpd").hidden = true;
+      if (cityBtn) cityBtn.hidden = true;
+      return;
+    }
+    if (u && u.has_update) {
+      $("btnUpdate").classList.add("accent");
+      $("btnUpdate").textContent = `⬆️ v${u.latest_version}`;
+      if (cityBtn) {
+        cityBtn.hidden = false;
+        cityBtn.textContent = `⬆️ Обновить до v${u.latest_version}`;
+      }
+      if (dismissedUpdateVer !== u.latest_version) {
+        banner.hidden = false;
+        banner.classList.remove("updated");
+        $("updateBannerTitle").textContent = `Доступно обновление JuggleHub v${u.latest_version}`;
+        const noteLine = String(u.release_notes || "").split(/\r?\n/).map((s) => s.trim()).find(Boolean) || "";
+        const srcText = sourceLabel(u.source);
+        $("updateBannerMeta").textContent = noteLine ? `${srcText} · ${noteLine}` : `${srcText} · текущая v${u.current_version}`;
+        $("btnBannerApplyUpd").hidden = false;
+        $("btnBannerApplyUpd").disabled = updateApplying;
+        $("btnBannerApplyUpd").textContent = updateApplying ? "⏳ Обновляю..." : "⬆️ Обновить в 1 клик";
+      }
+      return;
+    }
+    banner.hidden = true;
+    if (cityBtn) cityBtn.hidden = true;
+    $("btnUpdate").classList.remove("accent");
+    $("btnUpdate").textContent = "⬆️";
+  }
+
   async function checkUpdates(silent = false) {
     const stEl = $("updStatusText");
-    if (!silent) stEl.textContent = "Проверяю релизы на GitHub...";
+    if (!silent) stEl.textContent = "Проверяю обновления в _JUGGLE_HUB и на GitHub...";
     try {
       const u = await api("/api/hub/updates/check");
       state.lastUpdateInfo = u;
+      renderUpdateBanner(u);
       if (u.has_update) {
-        stEl.textContent = `🎉 Доступна новая версия v${u.latest_version} (текущая v${u.current_version})`;
+        stEl.textContent = `🎉 Доступна новая версия v${u.latest_version} (${sourceLabel(u.source)} · текущая v${u.current_version})`;
         $("updReleaseLink").href = u.release_url || "#";
         $("updActions").hidden = false;
-        $("btnUpdate").classList.add("accent");
-        $("btnUpdate").textContent = `⬆️ v${u.latest_version}`;
-        if (!silent) toast(`⬆️ Доступно обновление v${u.latest_version}`);
+        if (!silent) toast(`⬆️ Доступно обновление JuggleHub v${u.latest_version}`);
+      } else if (u.status === "syncing") {
+        stEl.textContent = `⏳ Версия v${u.latest_version} ещё синхронизируется в Яндекс.Диске...`;
+        $("updActions").hidden = true;
+      } else if (u.status === "sha256_mismatch") {
+        stEl.textContent = "⚠️ Архив в _JUGGLE_HUB ещё не докачался или повреждён (SHA-256 не совпал).";
+        $("updActions").hidden = true;
       } else if (u.status === "no_releases_yet") {
         stEl.textContent = `Репозиторий ${u.repo} подключён (релизов пока нет). Текущая версия v${u.current_version}.`;
         $("updActions").hidden = true;
       } else if (u.status === "offline") {
-        stEl.textContent = "GitHub сейчас недоступен — Juggle Hub работает автономно.";
+        stEl.textContent = "GitHub сейчас недоступен — Juggle Hub работает автономно (проверяется _JUGGLE_HUB).";
         $("updActions").hidden = true;
       } else {
-        stEl.textContent = `✅ Установлена последняя версия v${u.current_version}.`;
+        stEl.textContent = `✅ Установлена последняя версия v${u.current_version} (${sourceLabel(u.source)}).`;
         $("updActions").hidden = true;
       }
     } catch (err) {
       if (!silent) stEl.textContent = `Не удалось проверить обновления: ${err.message}`;
+    }
+  }
+
+  async function runApplyUpdate() {
+    if (updateApplying) return;
+    updateApplying = true;
+    const bBtn = $("btnBannerApplyUpd");
+    const mBtn = $("btnApplyUpd");
+    if (bBtn) { bBtn.disabled = true; bBtn.textContent = "⏳ Обновляю..."; }
+    if (mBtn) { mBtn.disabled = true; mBtn.textContent = "⏳ Обновляю..."; }
+    $("updStatusText").textContent = "Проверяю SHA-256 и устанавливаю обновление...";
+    try {
+      const res = await api("/api/hub/updates/apply", { method: "POST" });
+      updateAppliedVer = res.updated_to || state.lastUpdateInfo?.latest_version || "";
+      $("updStatusText").textContent = `✅ Обновлено до v${updateAppliedVer} (${sourceLabel(res.source)})! Перезапустите JuggleHub.exe.`;
+      $("updActions").hidden = true;
+      renderUpdateBanner(state.lastUpdateInfo);
+      toast(`✅ Обновление v${updateAppliedVer} установлено! Перезапустите JuggleHub.exe.`);
+    } catch (err) {
+      $("updStatusText").textContent = `❌ Ошибка обновления: ${err.message}`;
+      toast(`❌ Ошибка обновления: ${err.message}`);
+    } finally {
+      updateApplying = false;
+      if (bBtn) { bBtn.disabled = false; bBtn.textContent = "⬆️ Обновить в 1 клик"; }
+      if (mBtn) { mBtn.disabled = false; mBtn.textContent = "⬆️ Обновить сейчас"; }
     }
   }
 
@@ -986,18 +1306,17 @@ function bindSupportAndUpdates() {
   };
   $("btnSupport").addEventListener("click", () => openSupport("idea"));
   $("btnUpdate").addEventListener("click", () => { openSupport("idea"); checkUpdates(false); });
+  $("btnCityUpdate")?.addEventListener("click", () => { switchTab("chat"); openCityScreen(false); });
+  $("btnBannerDetails")?.addEventListener("click", () => { openSupport("idea"); checkUpdates(false); });
+  $("btnDismissUpdate")?.addEventListener("click", () => {
+    dismissedUpdateVer = state.lastUpdateInfo?.latest_version || "dismissed";
+    $("updateBanner").hidden = true;
+  });
+  $("btnBannerApplyUpd")?.addEventListener("click", runApplyUpdate);
   ["btnCloseSupport", "btnCancelSupport"].forEach((id) => $(id).addEventListener("click", () => { $("supportModal").hidden = true; }));
   $("btnCheckUpdNow").addEventListener("click", () => checkUpdates(false));
-  $("btnApplyUpd").addEventListener("click", async () => {
-    $("updStatusText").textContent = "Скачиваю архив и проверяю SHA-256...";
-    try {
-      const res = await api("/api/hub/updates/apply", { method: "POST" });
-      $("updStatusText").textContent = `✅ Обновлено до v${res.updated_to}! Перезапустите JuggleHub.exe.`;
-      toast(`✅ Обновление v${res.updated_to} установлено! Перезапустите JuggleHub.exe.`);
-    } catch (err) {
-      $("updStatusText").textContent = `❌ Ошибка обновления: ${err.message}`;
-    }
-  });
+  $("btnApplyUpd").addEventListener("click", runApplyUpdate);
+  window._juggleCheckUpdates = checkUpdates;
   $("btnSendCrash").addEventListener("click", () => {
     const c = state.pendingCrash || {};
     openSupport("crash", `Краш Juggle Hub v${c.app_version || state.appVersion}`, `Источник: ${c.source || "app"}\n\n${(c.traceback || "").slice(-600)}`);
@@ -1043,7 +1362,8 @@ function bindSupportAndUpdates() {
     }
     window.open(`https://github.com/${state.githubRepo}/issues/new?title=${title}&body=${encodeURIComponent(bodyText.slice(0, 3500))}`, "_blank");
   });
-  setTimeout(() => checkUpdates(true), 3000);
+  setTimeout(() => checkUpdates(true), 1200);
+  setInterval(() => checkUpdates(true), 5 * 60 * 1000);
 }
 
 // Заставка с 3 белыми шариками внутри фирменного логотипа, скорость привязана к % загрузки!

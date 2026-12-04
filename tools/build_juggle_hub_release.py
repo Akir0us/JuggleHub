@@ -1,8 +1,11 @@
 """Сборка полного GitHub Release Juggle Hub: juggle_hub_src.zip + JuggleHub.exe + брендированный JuggleHub_Setup.exe + SHA256SUMS.txt."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -69,20 +72,75 @@ def build_setup_exe() -> Path:
     return out
 
 
-def main() -> None:
-    exe_path = build_launcher()
-    RELEASE_DIR.mkdir(parents=True, exist_ok=True)
-    rel_exe = RELEASE_DIR / "JuggleHub.exe"
-    shutil.copy2(exe_path, rel_exe)
-    zip_path = build_src_zip()
-    setup_path = build_setup_exe()
+def _atomic_write_text(target: Path, text: str) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f".{target.name}.{secrets.token_hex(4)}.jtmp")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(tmp, target)
 
-    ver = json.loads((ROOT / "VERSION.json").read_text(encoding="utf-8")).get("version", "2.2.1")
-    sums = [f"{sha256_of(p)}  {p.name}" for p in (zip_path, rel_exe, setup_path)]
-    (RELEASE_DIR / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8")
+
+def _atomic_copy(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(f".{dst.name}.{secrets.token_hex(4)}.jtmp")
+    shutil.copy2(src, tmp)
+    os.replace(tmp, dst)
+
+
+def publish_to_shared_dir(
+    publish_dir: Path,
+    rel_exe: Path,
+    zip_path: Path,
+    sums_text: str,
+    release_notes: str = "",
+) -> None:
+    """Публикует JuggleHub.exe, juggle_hub_src.zip, SHA256SUMS.txt и VERSION.json в _JUGGLE_HUB."""
+    publish_dir.mkdir(parents=True, exist_ok=True)
+    _atomic_copy(rel_exe, publish_dir / "JuggleHub.exe")
+    _atomic_copy(zip_path, publish_dir / zip_path.name)
+    _atomic_write_text(publish_dir / "SHA256SUMS.txt", sums_text)
+    meta = json.loads((ROOT / "VERSION.json").read_text(encoding="utf-8"))
+    meta["zip_file"] = zip_path.name
+    meta["sha256"] = sha256_of(zip_path)
+    if release_notes:
+        meta["release_notes"] = release_notes
+    _atomic_write_text(publish_dir / "VERSION.json", json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
+    print(f"PUBLISHED TO SHARED DIR OK: {publish_dir}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Сборка релиза Juggle Hub")
+    parser.add_argument("--publish-dir", default="", help="Опциональная папка _JUGGLE_HUB для публикации обновления")
+    parser.add_argument("--notes", default="", help="Краткое описание релиза для _JUGGLE_HUB/VERSION.json")
+    parser.add_argument("--skip-setup", action="store_true", help="Не пересобирать JuggleHub_Setup.exe")
+    args = parser.parse_args()
+
+    RELEASE_DIR.mkdir(parents=True, exist_ok=True)
+    exe_path = build_launcher(dist_dir=RELEASE_DIR)
+    rel_exe = RELEASE_DIR / "JuggleHub.exe"
+    if exe_path.resolve() != rel_exe.resolve():
+        shutil.copy2(exe_path, rel_exe)
+    try:
+        shutil.copy2(rel_exe, ROOT / "JuggleHub.exe")
+    except PermissionError:
+        print("NOTE: root JuggleHub.exe is currently running (skipped overwriting root copy; release copy is fresh).")
+
+    zip_path = build_src_zip()
+    artifacts = [zip_path, rel_exe]
+    if not args.skip_setup:
+        artifacts.append(build_setup_exe())
+    elif (RELEASE_DIR / "JuggleHub_Setup.exe").is_file():
+        artifacts.append(RELEASE_DIR / "JuggleHub_Setup.exe")
+
+    ver = json.loads((ROOT / "VERSION.json").read_text(encoding="utf-8")).get("version", "2.3.1")
+    sums = [f"{sha256_of(p)}  {p.name}" for p in artifacts]
+    sums_text = "\n".join(sums) + "\n"
+    (RELEASE_DIR / "SHA256SUMS.txt").write_text(sums_text, encoding="utf-8")
     print(f"\nRELEASE v{ver} READY in {RELEASE_DIR}:")
     for line in sums:
         print(" ", line)
+
+    if args.publish_dir:
+        publish_to_shared_dir(Path(args.publish_dir), rel_exe, zip_path, sums_text, release_notes=args.notes)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ДЖАГЛ · Чат, Почта и Мост ИИ</title>
   <link rel="icon" type="image/png" href="./juggle_logo.png">
-  <link rel="stylesheet" href="./hub.css?v=234">
+  <link rel="stylesheet" href="./hub.css?v=235">
 </head>
 <body>
   <!-- ФИРМЕННАЯ ЗАСТАВКА С ШАРИКАМИ ВНУТРИ ЛОГОТИПА (СКОРОСТЬ СИНХРОНИЗИРОВАНА С ЗАГРУЗКОЙ) -->
@@ -31,6 +31,7 @@
         </div>
       </div>
       <div class="ch-actions">
+        <button class="btn-chip update-pill-city" id="btnCityUpdate" type="button" hidden>⬆️ Обновить JuggleHub</button>
         <button class="btn-chip accent" id="btnCityEnterChat" type="button">🗼 Войти в Чат</button>
         <button class="btn-chip" id="btnCityEnterDocs" type="button">📺 Доки и ИИ</button>
       </div>
@@ -103,12 +104,27 @@
             <button class="btn-chip" id="btnMarkAllRead" type="button" title="Отметить все сообщения в этом чате прочитанными" hidden>✓✓ Прочитать</button>
             <button class="btn-chip" id="btnWallpaper" type="button" title="Обои чата">🎨 Обои</button>
             <button class="btn-chip" id="btnDiskRoot" type="button" title="Папка Яндекс.Диска">📁 Папка</button>
-            <button class="btn-chip" id="btnUpdate" type="button" title="Обновления с GitHub">⬆️</button>
+            <button class="btn-chip" id="btnUpdate" type="button" title="Обновления (Яндекс.Диск / GitHub)">⬆️</button>
             <button class="btn-chip" id="btnSupport" type="button" title="Поддержка, идеи и краш-логи">💡</button>
             <button class="btn-chip" id="btnScanNow" type="button" title="Проверить папку сейчас">🔄</button>
             <button class="btn-chip" id="btnCallSoon" type="button" title="Аудио/видеозвонок (в планах)">📞</button>
           </div>
         </header>
+
+        <div class="update-banner" id="updateBanner" hidden>
+          <div class="update-banner-info">
+            <span class="update-banner-icon">🚀</span>
+            <div class="update-banner-text">
+              <strong id="updateBannerTitle">Доступно обновление JuggleHub</strong>
+              <span class="update-banner-meta" id="updateBannerMeta">Яндекс.Диск · мгновенное обновление</span>
+            </div>
+          </div>
+          <div class="row-end">
+            <button class="btn-chip update-cta" id="btnBannerApplyUpd" type="button">⬆️ Обновить в 1 клик</button>
+            <button class="btn-chip" id="btnBannerDetails" type="button">📖 Подробнее</button>
+            <button class="icon-btn" id="btnDismissUpdate" type="button" title="Скрыть на время">✕</button>
+          </div>
+        </div>
 
         <div class="crash-banner" id="crashBanner" hidden>
           <span>⚠️ В прошлый раз Juggle Hub завершился с ошибкой. Отправить обезличенный лог разработчику?</span>
@@ -157,7 +173,7 @@
               </select>
               <button class="icon-btn" id="btnEmoji" type="button" title="Смайлики">😊</button>
               <button class="icon-btn" id="btnGif" type="button" title="Отправить GIF">GIF</button>
-              <textarea id="msgBody" class="tg-textarea" rows="1" placeholder="Написать сообщение... (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+              <textarea id="msgBody" class="tg-textarea" rows="1" placeholder="Написать сообщение... (Enter — отправить, Shift+Enter — перенос, Ctrl+V — скриншот)"></textarea>
               <button class="send-btn" type="submit" id="btnSend" title="Отправить в Яндекс.Диск">➤</button>
             </div>
             <div class="alert err" id="composerAlert" hidden></div>
@@ -249,10 +265,10 @@
       <div class="row-between"><h3>💡 Поддержка, Идеи и Обновления</h3><button class="icon-btn" id="btnCloseSupport" type="button">✕</button></div>
       <div class="upd-box">
         <div class="row-between">
-          <span class="muted-sm">Версия: <strong id="appVersionLabel">v2.2.0</strong> · GitHub: <code id="appRepoLabel">Akir0us/JuggleHub</code></span>
+          <span class="muted-sm">Версия: <strong id="appVersionLabel">v2.3.1</strong> · GitHub: <code id="appRepoLabel">Akir0us/JuggleHub</code></span>
           <button class="btn-chip" id="btnCheckUpdNow" type="button">🔄 Проверить</button>
         </div>
-        <div class="muted-sm mt-xs" id="updStatusText">Нажмите «Проверить» для поиска обновлений на GitHub.</div>
+        <div class="muted-sm mt-xs" id="updStatusText">Проверяю обновления в _JUGGLE_HUB и на GitHub...</div>
         <div class="row-end mt-xs" id="updActions" hidden>
           <a class="btn-chip" id="updReleaseLink" href="#" target="_blank" rel="noopener">📖 Что нового</a>
           <button class="btn-chip accent" id="btnApplyUpd" type="button">⬆️ Обновить сейчас</button>
@@ -294,8 +310,25 @@
     </div>
   </div>
 
+  <!-- ПРОСМОТР ИЗОБРАЖЕНИЙ В КРУПНОМ РАЗМЕРЕ (LIGHTBOX) -->
+  <div class="modal-backdrop lightbox-backdrop" id="mediaLightbox" hidden>
+    <div class="lightbox-card">
+      <div class="lightbox-bar">
+        <span class="lightbox-title" id="lightboxTitle">Изображение</span>
+        <div class="row-end">
+          <button class="btn-chip" id="btnLightboxWinOpen" type="button" hidden>🪟 Открыть в Windows</button>
+          <a class="btn-chip" id="btnLightboxDownload" href="#" download>⬇️ Скачать</a>
+          <button class="icon-btn" id="btnCloseLightbox" type="button" title="Закрыть (Esc)">✕</button>
+        </div>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lightboxImg" src="" alt="">
+      </div>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack"></div>
-  <script src="./city3d.js?v=234"></script>
-  <script src="./hub.js?v=234"></script>
+  <script src="./city3d.js?v=235"></script>
+  <script src="./hub.js?v=235"></script>
 </body>
 </html>

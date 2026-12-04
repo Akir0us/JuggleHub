@@ -4,13 +4,22 @@ from __future__ import annotations
 import json
 import mimetypes
 import queue
+import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Dict, Tuple
-from urllib.parse import parse_qs, unquote, urlparse
+from typing import Any, Dict, Optional, Tuple
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
-from .media_store import MAX_UPLOAD_BYTES
+from .media_store import MAX_UPLOAD_BYTES, is_inline_media_mime
 from .service import JuggleHubService
+
+_RE_RANGE = re.compile(r"bytes=(\d*)-(\d*)", re.I)
+
+
+def _content_disposition_attachment(filename: str) -> str:
+    ascii_fallback = re.sub(r"[^A-Za-z0-9._-]+", "_", filename).strip("._") or "file"
+    utf8_name = quote(filename, safe="")
+    return f"attachment; filename=\"{ascii_fallback}\"; filename*=UTF-8''{utf8_name}"
 
 STATIC_FILES = {
     "/": "index.html",
@@ -78,19 +87,61 @@ def make_handler(service: JuggleHubService):
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
                 pass
 
-        def _send_file(self, path_obj, ctype: str, download_name: str | None = None) -> None:
-            data = path_obj.read_bytes()
-            self.send_response(HTTPStatus.OK)
+        def _send_file(
+            self,
+            path_obj,
+            ctype: str,
+            download_name: Optional[str] = None,
+            force_download: bool = False,
+        ) -> None:
+            total = path_obj.stat().st_size
+            range_hdr = (self.headers.get("Range") or "").strip()
+            start, end, status = 0, max(0, total - 1), HTTPStatus.OK
+
+            if range_hdr and total > 0:
+                m = _RE_RANGE.match(range_hdr)
+                if m:
+                    s_raw, e_raw = m.group(1), m.group(2)
+                    if s_raw == "" and e_raw != "":
+                        suffix = int(e_raw)
+                        start = max(0, total - suffix)
+                        end = total - 1
+                    else:
+                        start = int(s_raw) if s_raw else 0
+                        end = int(e_raw) if e_raw else total - 1
+                    if start >= total or start > end:
+                        self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                        self.send_header("Content-Range", f"bytes */{total}")
+                        self.send_header("Content-Length", "0")
+                        self.end_headers()
+                        return
+                    end = min(end, total - 1)
+                    status = HTTPStatus.PARTIAL_CONTENT
+
+            length = (end - start + 1) if total > 0 else 0
+            self.send_response(status)
             self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Length", str(length))
+            self.send_header("Accept-Ranges", "bytes")
+            if status == HTTPStatus.PARTIAL_CONTENT:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
             self.send_header("Cache-Control", "no-cache")
             self.send_header("X-Content-Type-Options", "nosniff")
-            is_safe_img = ctype.startswith("image/") and "svg" not in ctype.lower()
-            if download_name and not is_safe_img:
-                self.send_header("Content-Disposition", f'attachment; filename="{download_name}"')
+            if download_name and (force_download or not is_inline_media_mime(ctype)):
+                self.send_header("Content-Disposition", _content_disposition_attachment(download_name))
             self.end_headers()
+            if length <= 0:
+                return
             try:
-                self.wfile.write(data)
+                with path_obj.open("rb") as fh:
+                    fh.seek(start)
+                    remaining = length
+                    while remaining > 0:
+                        chunk = fh.read(min(65536, remaining))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        remaining -= len(chunk)
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
                 pass
 
@@ -206,10 +257,16 @@ def make_handler(service: JuggleHubService):
                     else:
                         ct, _ = mimetypes.guess_type(wp.name)
                         self._send_file(wp, ct or "image/jpeg")
+                elif path == "/api/hub/bridge-file":
+                    rel = (qs.get("path") or [""])[0]
+                    force_dl = (qs.get("download") or ["0"])[0] in {"1", "true", "yes"}
+                    fpath, ct, _ = service.resolve_bridge_file(rel)
+                    self._send_file(fpath, ct, download_name=fpath.name, force_download=force_dl)
                 elif path.startswith("/api/hub/media/"):
                     rel = unquote(path[len("/api/hub/media/"):])
+                    force_dl = (qs.get("download") or ["0"])[0] in {"1", "true", "yes"}
                     fpath, ct = service.media.resolve_shared_media(rel)
-                    self._send_file(fpath, ct, download_name=fpath.name)
+                    self._send_file(fpath, ct, download_name=fpath.name, force_download=force_dl)
                 elif path == "/api/hub/events":
                     self._handle_sse()
                 else:
@@ -261,6 +318,9 @@ def make_handler(service: JuggleHubService):
                 elif path == "/api/hub/settings/disk-root":
                     res = service.set_disk_root(str(body.get("disk_root") or ""))
                     self._send_json(HTTPStatus.OK, res)
+                elif path == "/api/hub/bridge-file/open":
+                    rel = str(body.get("path") or "")
+                    self._send_json(HTTPStatus.OK, service.open_bridge_file(rel))
                 elif path == "/api/hub/updates/apply":
                     self._send_json(HTTPStatus.OK, service.apply_update())
                 elif path == "/api/hub/feedback":
@@ -273,6 +333,8 @@ def make_handler(service: JuggleHubService):
                     self._send_json(HTTPStatus.OK, service.dismiss_crash())
                 else:
                     self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
+            except FileNotFoundError as exc:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
             except ValueError as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             except Exception as exc:

@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .config import HubConfig, ROLE_PRESETS
+from .config import HubConfig
 from .diagnostics import DiagnosticsManager
 from .gif_search import import_remote_gif, search_online_gifs
 from .media_store import MediaStore
@@ -16,7 +16,7 @@ from .news_feed import NewsPhotoFeed
 from .sentinel import FolderSentinel
 from .storage import BridgeStorage
 from .sync_digest import build_sync_digest
-from .updater import apply_github_update, check_github_update
+from .updater import apply_update, check_updates
 from .version import APP_VERSION, get_github_repo
 
 
@@ -35,6 +35,7 @@ class JuggleHubService:
             config,
             on_events=self._handle_sentinel_events,
             on_receipts_changed=lambda: self._broadcast("read_updated", {}),
+            on_update_changed=lambda: self._broadcast("update_changed", {}),
         )
         if auto_start_sentinel:
             self.start()
@@ -97,12 +98,18 @@ class JuggleHubService:
         }
 
     def check_updates(self) -> Dict[str, Any]:
-        return check_github_update()
+        return check_updates(shared_meta_dir=self.config.shared_meta_dir)
 
     def apply_update(self) -> Dict[str, Any]:
-        res = apply_github_update(Path(__file__).resolve().parent)
-        self.diagnostics.log("INFO", f"Обновление Juggle Hub применено до {res.get('updated_to')}")
+        res = apply_update(Path(__file__).resolve().parent, shared_meta_dir=self.config.shared_meta_dir)
+        self.diagnostics.log("INFO", f"Обновление Juggle Hub применено до {res.get('updated_to')} ({res.get('source')})")
         return res
+
+    def resolve_bridge_file(self, rel_path: str):
+        return self.media.resolve_bridge_file(rel_path)
+
+    def open_bridge_file(self, rel_path: str) -> Dict[str, Any]:
+        return self.media.open_bridge_file(rel_path)
 
     def get_diagnostics(self) -> Dict[str, Any]:
         return {
@@ -209,6 +216,8 @@ class JuggleHubService:
         viewer_role: Optional[str] = None,
     ) -> Dict[str, Any]:
         msgs = self.storage.list_messages(sender_filter=sender_filter, query=query, viewer_role=viewer_role)
+        for m in msgs:
+            m.resolved_media = self.media.extract_bridge_media_links(m.body, m.attachments)
         return {
             "count": len(msgs),
             "unread": sum(1 for m in msgs if not m.is_read),

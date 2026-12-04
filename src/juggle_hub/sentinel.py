@@ -5,7 +5,7 @@ import json
 import os
 import secrets
 import threading
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -50,16 +50,19 @@ class FolderSentinel:
         config: HubConfig,
         on_events: Optional[Callable[[List[SentinelEvent]], None]] = None,
         on_receipts_changed: Optional[Callable[[], None]] = None,
+        on_update_changed: Optional[Callable[[], None]] = None,
         stability_passes: int = 2,
     ) -> None:
         self.config = config
         self._on_events = on_events
         self._on_receipts_changed = on_receipts_changed
+        self._on_update_changed = on_update_changed
         self._stability_passes = max(1, stability_passes)
         self._lock = threading.Lock()
         self._stop_evt = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._receipts_sig: Tuple[Tuple[str, int, int], ...] = ()
+        self._update_sig: Tuple[Tuple[str, int, int], ...] = ()
 
         self._known: Dict[str, Dict[str, object]] = {}
         self._pending: Dict[str, Tuple[int, int, int]] = {}  # key -> (size, mtime_ns, stable_hits)
@@ -252,16 +255,40 @@ class FolderSentinel:
                 except Exception:
                     pass
 
+    def _check_update_manifest_change(self) -> None:
+        mdir = self.config.shared_meta_dir
+        sig_list: List[Tuple[str, int, int]] = []
+        if mdir.exists():
+            for fname in ("VERSION.json", "juggle_hub_src.zip", "SHA256SUMS.txt"):
+                f = mdir / fname
+                if f.is_file():
+                    try:
+                        st = f.stat()
+                        sig_list.append((fname, st.st_size, st.st_mtime_ns))
+                    except OSError:
+                        continue
+        sig = tuple(sig_list)
+        if sig != self._update_sig:
+            had_prev = bool(self._update_sig) or bool(sig)
+            self._update_sig = sig
+            if had_prev and self._on_update_changed:
+                try:
+                    self._on_update_changed()
+                except Exception:
+                    pass
+
     def _loop(self) -> None:
         try:
             self.scan_once(force_immediate=True)
             self._check_receipts_change()
+            self._check_update_manifest_change()
         except Exception:
             pass
         while not self._stop_evt.wait(self.config.poll_interval_sec):
             try:
                 self.scan_once(force_immediate=False)
                 self._check_receipts_change()
+                self._check_update_manifest_change()
             except Exception:
                 continue
 
