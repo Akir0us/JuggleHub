@@ -64,7 +64,7 @@
       color: "#47d7ff",
       tip: [1078, 184],
       desc: "Компьютерное зрение MediaPipe, 9 ступеней жонглирования, когнитивные тесты и телеметрия прогресса.",
-      path: "M1018 194 Q1084 196 1144 222 Q1132 238 1126 270 Q1112 308 1094 334 Q1116 376 1106 418 Q1092 454 1072 472 L1018 470 Q1004 426 1018 378 Q1038 336 1054 316 Q1030 282 1034 248 Q1048 220 1084 214 Q1050 206 1018 194 Z",
+      path: "M1016 196 C1016 187 1076 187 1105 224 L1142 218 Q1156 220 1144 227 L1117 236 C1159 299 1101 325 1073 350 Q1101 375 1143 398 L1143 405 Q1090 380 1064 358 C1039 386 1030 418 1052 449 L1041 450 L1040 474 C995 442 998 390 1046 343 C1013 301 1044 252 1087 233 C1068 211 1038 204 1016 199 Z M1095 242 C1050 260 1034 303 1054 335 C1087 305 1117 285 1095 242 Z",
     },
     {
       id: "school_tower",
@@ -411,22 +411,13 @@
       { hi: "#ffffff", mid: "#ffd17a", dark: "#5c2a0c", rim: "#ffaa3b" },
       { hi: "#ffffff", mid: "#80f3ff", dark: "#0f3354", rim: "#38e8ff" },
     ];
-    const throwW = 64;
-    const gAcc = 480;
-    const vY = 392; // flight time T_f = 2*vY/g ≈ 1.63s; normalized u in [0,1]: y = handY - vY*tf*u + 0.5*g*(tf*u)^2
-    const tf = (2 * vY) / gAcc;
-    const baseR = 16.5;
-
+    const radius = 17;
+    const orbit = 2 * radius / Math.sqrt(3);
     const balls = palette.map((pal, i) => {
-      const cyc = (t * 0.44 + i / 3) % 1;
-      const toRight = cyc < 0.5;
-      const u = toRight ? cyc * 2 : (cyc - 0.5) * 2;
-      const s = toRight ? -1 + 2 * u : 1 - 2 * u;
-      const tau = u * tf;
-      const x = cx + s * throwW;
-      const y = handY - vY * tau + 0.5 * gAcc * tau * tau;
-      const z = Math.sin(cyc * Math.PI * 2) * 0.92;
-      return { x, y, z, r: baseR * (1 + 0.18 * z), pal };
+      const phase = t * 1.4 + i * Math.PI * 2 / 3;
+      const vertical = orbit * Math.sin(phase);
+      return { x: cx + Math.sin(t * 0.9) * 32 + orbit * Math.cos(phase),
+        y: handY - 28 + vertical * 0.8, z: vertical * 0.6, r: radius, pal };
     }).sort((a, b) => a.z - b.z);
 
     balls.forEach((b) => {
@@ -709,7 +700,15 @@
   function drawSchoolRobotOverlays(ctx, headImg, scx, scy, t, lift, schHover) {
     const hyOff = -lift * 7;
     if (headImg.complete && headImg.naturalWidth > 0) {
-      ctx.drawImage(headImg, 1188 + scx, 148 + scy + hyOff, 158, 200);
+      ctx.save();
+      ctx.translate(scx, scy + hyOff);
+      ctx.beginPath();
+      ctx.moveTo(1195, 275); ctx.lineTo(1210, 252); ctx.lineTo(1244, 228);
+      ctx.lineTo(1256, 171); ctx.lineTo(1273, 220); ctx.lineTo(1290, 253);
+      ctx.lineTo(1312, 275); ctx.lineTo(1325, 282); ctx.lineTo(1325, 348);
+      ctx.lineTo(1195, 348); ctx.closePath(); ctx.clip();
+      ctx.drawImage(headImg, 1188, 148, 158, 200);
+      ctx.restore();
     }
     const bCyc = t % 4.6;
     let blink = bCyc < 0.19 ? Math.sin((bCyc / 0.19) * Math.PI) : 0;
@@ -719,10 +718,10 @@
     }
     if (blink > 0.02) {
       const eyes = [
-        [1234, 285, 23, 17],
-        [1272, 285, 24, 17],
-        [1217, 289, 11, 8],
-        [1302, 289, 11, 8],
+        [1196, 293, 18, 10],
+        [1235, 292, 24, 11],
+        [1279, 292, 14, 11],
+        [1305, 295, 15, 10],
       ];
       ctx.save();
       eyes.forEach(([ex, ey, ew, eh]) => {
@@ -741,7 +740,7 @@
       });
       ctx.restore();
     }
-    // Заслонки рта (1155..1392, 352..442): периодически смыкаются и раскрываются (на hover открываются)
+    // Заслонки узкого рта: периодически смыкаются и раскрываются (на hover открываются)
     const jCyc = t % 8.4;
     let jawClose = 0;
     if (!schHover) {
@@ -751,7 +750,7 @@
     }
     jawClose = jawClose * jawClose * (3 - 2 * jawClose);
     if (jawClose > 0.01) {
-      const mx = 1155 + scx, my = 352 + scy, mw = 237, mh = 90;
+      const mx = 1221 + scx, my = 320 + scy + hyOff, mw = 10, mh = 26;
       const wingW = (mw * 0.5 + 2) * jawClose;
       ctx.save();
       ctx.beginPath();
@@ -775,22 +774,10 @@
   function drawSnowdriftSegment(ctx, pts, heightScale, neonRgb) {
     if (heightScale <= 0.01 || pts.length < 2) return;
     ctx.save();
-    const crest = pts.map(([x, y, h], idx) => {
-      const endFade = (idx === 0 || idx === pts.length - 1) ? 0.12 : 1.0;
-      return [x, y - (h || 6) * heightScale * endFade];
-    });
+    const crest = pts.map(([x, y, h]) => [x, y - h * heightScale]);
     ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1] + 1.5);
-    ctx.quadraticCurveTo(pts[0][0] + 5, crest[0][1], (pts[0][0] + crest[1][0]) * 0.5, (crest[0][1] + crest[1][1]) * 0.5);
-    for (let i = 1; i < crest.length - 1; i++) {
-      const [x0, y0] = crest[i], [x1, y1] = crest[i + 1];
-      ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
-    }
-    const lastP = pts[pts.length - 1], lastC = crest[crest.length - 1];
-    ctx.quadraticCurveTo(lastC[0] - 4, lastC[1], lastP[0], lastP[1] + 1.5);
-    for (let i = pts.length - 1; i >= 0; i--) {
-      ctx.lineTo(pts[i][0], pts[i][1] + (i === 0 || i === pts.length - 1 ? 1.5 : 3.2));
-    }
+    crest.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1]);
     ctx.closePath();
     const minY = Math.min(...crest.map((p) => p[1])) - 2;
     const maxY = Math.max(...pts.map((p) => p[1])) + 4;
@@ -809,15 +796,16 @@
   }
 
   // (#9) Теневой 8-битный жонглёр на крыше переднего плана (3x пиксель-блоки, дверь x=1318..1341)
-  function drawFgPixelJuggler(ctx, t, reducedMotion) {
+  function drawFgPixelJuggler(ctx, t, reducedMotion, roofImage, partner = false) {
     const P = 3;
     const DARK = "#090d19";
     const RIM = "#243556";
     const RIM2 = "#334b7a";
     const BALLS = ["#9e743b", "#3a7f9c", "#835394"];
     const spd = reducedMotion ? 0.5 : 1.0;
-    const cycle = 34.3;
-    const cyc = (t * spd) % cycle;
+    const cycle = 38.3;
+    const clock = (t * spd) % cycle;
+    const cyc = clock < 1 ? clock : clock < 10.1 ? 1 + (clock - 1) * 6.4 / 9.1 : clock < 26.1 ? clock - 2.7 : 23.4 + (clock - 26.1) * 10.9 / 12.2;
 
     let doorOpen = 0;
     let x = 1329;
@@ -855,21 +843,20 @@
       doorOpen = 1 - (cyc - 29.8) / 0.7;
     }
 
+    if (partner) x += (1329 - x) * 0.26;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
-    if (doorOpen > 0.02) {
-      const openPx = Math.round(doorOpen * 18);
-      ctx.fillStyle = "#05070e";
-      ctx.fillRect(1318, 742, 23, 100);
-      ctx.fillStyle = `rgba(255, 178, 86, ${(0.38 * doorOpen).toFixed(2)})`;
-      ctx.fillRect(1320, 745, Math.max(3, openPx - 2), 95);
-      ctx.fillStyle = `rgba(255, 165, 75, ${(0.16 * doorOpen).toFixed(2)})`;
-      ctx.fillRect(1314, 839, 30, 5);
-      ctx.fillStyle = "#0c1222";
-      ctx.fillRect(1341 - Math.max(4, 23 - openPx), 742, Math.max(4, 23 - openPx), 100);
-      ctx.fillStyle = RIM;
-      ctx.fillRect(1341 - Math.max(4, 23 - openPx), 742, 2, 100);
+    if (!partner && doorOpen > 0.02) {
+      const left = 1319, top = 730, width = 23, height = 132;
+      const leaf = Math.max(2, width * Math.cos(doorOpen * Math.PI * 0.48));
+      ctx.fillStyle = "#19151b";
+      ctx.fillRect(left, top, width, height);
+      if (roofImage.naturalWidth) {
+        ctx.drawImage(roofImage, left, top, width, height, left, top, leaf, height);
+      }
+      ctx.fillStyle = "#68504a";
+      ctx.fillRect(left + leaf - 1, top, 1, height);
     }
 
     if (pose === "hidden") {
@@ -908,7 +895,7 @@
       px(rLeg, -1, 3, 1, RIM);
     } else {
       // Жонглёр лицом к городу: стойка + каскад из 3 пиксельных шаров
-      const jt = (cyc - 7.4) * 0.65;
+      const jt = (cyc - 7.4) * 0.65 + (partner ? 0.5 : 0);
       const lDip = Math.round(Math.sin(jt * Math.PI * 2) * 1.5);
       const rDip = Math.round(Math.sin((jt + 0.5) * Math.PI * 2) * 1.5);
       // Капюшон/голова чуть приподняты (смотрит вверх на шары)
@@ -928,9 +915,9 @@
       px(1, -1, 3, 1, RIM);
       // Предплечья и кисти в фазе бросков
       px(-7, -14 + lDip, 3, 3, DARK);
-      px(-8, -13 + lDip, 2, 2, RIM);
+      px(-8 - Math.round(Math.cos(jt * 2 * Math.PI) * 2), -13 + lDip, 2, 2, RIM);
       px(4, -14 + rDip, 3, 3, DARK);
-      px(6, -13 + rDip, 2, 2, RIM);
+      px(6 + Math.round(Math.cos(jt * 2 * Math.PI) * 2), -13 + rDip, 2, 2, RIM);
       // 3 пиксельных шара по параболе каскада
       const handX = 7 * P;
       const handY = oy - 14 * P;
@@ -939,7 +926,8 @@
         const toR = bCyc < 0.5;
         const u = toR ? bCyc * 2 : (bCyc - 0.5) * 2;
         const s = toR ? -1 + 2 * u : 1 - 2 * u;
-        const bx = ox + Math.round((s * handX) / P) * P;
+        const reach = (partner ? -1 : 1) * (1329 - 785) * 0.26;
+        const bx = ox + Math.round((s * handX + reach * (toR ? u : 1 - u)) / P) * P;
         const arc = 4 * u * (1 - u) * (17 * P);
         const by = Math.round((handY - arc) / P) * P;
         ctx.fillStyle = DARK;
@@ -966,6 +954,7 @@
       <img class="city-base-img" src="./city/city_akira_base.webp?v=247" alt="Джагл-Сити" draggable="false">
       <canvas class="city-depth-canvas" width="${W}" height="${H}"></canvas>
       <div class="city-news-wrap" id="cityNewsWrap">
+        <video class="city-ball-ad" muted autoplay loop playsinline aria-label="Реклама мячей для жонглирования" src="./city/ball_promo.mp4"></video>
         <div class="city-news-screen" id="cityNewsScreen">
           <img class="city-news-img active" id="cityNewsImgA" alt="">
           <img class="city-news-img" id="cityNewsImgB" alt="">
@@ -1019,6 +1008,8 @@
     const fxCtx = fxCanvas.getContext("2d");
     const baronWrap = stage.querySelector("#cityBaronWrap");
     const fgRoofWrap = stage.querySelector("#cityFgRoofWrap");
+    const roofImage = stage.querySelector(".city-fg-roof");
+    const actor = stage.querySelector("#cityBaronActor");
     const fgCanvas = stage.querySelector(".city-fg-canvas");
     const fgCtx = fgCanvas.getContext("2d");
     const hitSvg = stage.querySelector(".city-hit-svg");
@@ -1049,7 +1040,14 @@
     let smoothX = 0;
     let smoothY = 0;
     let schoolLift = 0;
-    let snowAccum = 0;
+    const makeDrift = (depth, points) => ({depth, points: points.map(([x, y]) => [x, y, 0])});
+    const drifts = [
+      makeDrift(0.78, [[132,423],[172,429],[204,431],[252,427],[298,424],[366,423]]),
+      makeDrift(0.60, [[428,193],[453,187],[489,177],[535,183],[586,189],[633,196]]),
+      makeDrift(1.42, [[0,654],[63,654],[125,655],[190,655],[249,656],[300,651],[340,648]]),
+      makeDrift(1.42, [[450,803],[580,803],[706,803],[837,803],[960,803],[1064,803]]),
+      makeDrift(1.42, [[1396,676],[1438,676],[1480,676],[1525,677]])
+    ];
     const ripples = [];
     stage.classList.toggle("city-winter", winterMode);
     stage.classList.toggle("city-reduced-motion", reducedMotion);
@@ -1059,6 +1057,8 @@
       const sw = stage.offsetWidth;
       const sh = stage.offsetHeight;
       if (!sw || !sh) return;
+      const adQuad = [[468,691],[588,660],[588,743],[468,782]];
+      stage.querySelector(".city-ball-ad").style.transform = quadMatrix3d(320, 220, adQuad.map(([x,y]) => [x * sw / W, y * sh / H]));
       const dst = NEWS_QUAD.map(([x, y]) => [x * (sw / W), y * (sh / H)]);
       newsScreen.style.transform = quadMatrix3d(200, 200, dst);
       const r = stage.getBoundingClientRect();
@@ -1323,6 +1323,11 @@
       newsWrap.style.transform = `translate3d(${(ndx * sw / W).toFixed(2)}px, ${(ndy * sh / H).toFixed(2)}px, 0)`;
       const [bdx, bdy] = shiftAt(0.89);
       baronWrap.style.transform = `translate3d(${(bdx * sw / W).toFixed(2)}px, ${(bdy * sh / H).toFixed(2)}px, 0)`;
+      const beat = window.JuggleCityAudio?.getBeatEnergy();
+      if (beat) {
+        const kick = beat.pulse * motionScale;
+        actor.style.transform = `translateY(${-2 * kick}%) rotate(${3 * beat.beatFlip * kick}deg) scale(${1 + kick * 0.055}, ${1 - kick * 0.075})`;
+      }
       const [fdx, fdy] = shiftAt(1.42);
       fgRoofWrap.style.transform = `translate3d(${(fdx * sw / W).toFixed(2)}px, ${(fdy * sh / H).toFixed(2)}px, 0)`;
       bldgGroups.forEach(({ g, depth }) => {
@@ -1416,6 +1421,14 @@
 
       const [stx, sty] = shiftAt(0.78);
       const storeHover = hoveredId === "store_tower" ? 1 : 0;
+      for (const [x, y] of [[333,421],[344,421],[575,186]]) {
+        const [dx, dy] = x < 400 ? [stx, sty] : [ndx, ndy];
+        ctx.fillStyle = "#141b2b";
+        ctx.beginPath();
+        ctx.arc(x + dx, y + dy - 7, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x + dx - 1.5, y + dy - 5, 3, 5);
+      }
       drawStoreMarquee(ctx, storeMarqueeCanvas, stx, sty, t, storeHover);
       drawStoreCascade3D(ctx, 188 + stx, 376 + sty, t, storeHover);
 
@@ -1507,26 +1520,26 @@
 
       // 10. Сугробы, хаотичный 3-слойный 2.5D снегопад + жонглёр на крыше переднего плана (#9)
       const wInt = weatherIntensity;
-      if (winterMode && wInt > 0) {
-        snowAccum = Math.min(1, snowAccum + dt * (0.025 + 0.015 * wInt));
-      } else {
-        snowAccum = Math.max(0, snowAccum - dt * 0.14);
-      }
-      if (snowAccum > 0.01) {
-        drawSnowdriftSegment(ctx, [[132 + stx, 424 + sty, 2], [194 + stx, 417 + sty, 9], [256 + stx, 412 + sty, 6], [315 + stx, 418 + sty, 8], [372 + stx, 426 + sty, 2]], snowAccum, "105, 225, 255");
-        drawSnowdriftSegment(ctx, [[466 + ndx, 586 + ndy, 2], [538 + ndx, 571 + ndy, 8], [609 + ndx, 557 + ndy, 2]], snowAccum, "255, 110, 220");
-        drawSnowdriftSegment(ctx, [[428 + ndx, 190 + ndy, 2], [498 + ndx, 175 + ndy, 9], [570 + ndx, 182 + ndy, 6], [640 + ndx, 190 + ndy, 2]], snowAccum, "110, 235, 255");
-      }
-
       fgCtx.clearRect(0, 0, W, H);
       fgCtx.save();
-      if (snowAccum > 0.01) {
-        fgCtx.imageSmoothingEnabled = true;
-        drawSnowdriftSegment(fgCtx, [[0, 671, 3], [65, 671, 13], [142, 671, 8], [218, 671, 14], [290, 671, 2]], snowAccum, "96, 215, 255");
-        drawSnowdriftSegment(fgCtx, [[442, 804, 2], [520, 804, 13], [625, 804, 7], [740, 804, 15], [860, 804, 9], [985, 804, 14], [1095, 804, 8], [1180, 804, 2]], snowAccum, "185, 130, 255");
-        drawSnowdriftSegment(fgCtx, [[1255, 674, 2], [1345, 674, 14], [1435, 674, 8], [1518, 674, 13], [1580, 674, 2]], snowAccum, "255, 165, 105");
+      for (const drift of drifts) {
+        const front = drift.depth === 1.42;
+        const surface = front ? fgCtx : ctx;
+        const [dx, dy] = front ? [0, 0] : shiftAt(drift.depth);
+        if (!winterMode) for (const point of drift.points) point[2] = Math.max(0, point[2] - dt * 2);
+        if (drift.points.some(p => p[2] > 0)) {
+          surface.save();
+          surface.translate(dx, dy);
+          drawSnowdriftSegment(surface, drift.points, 1, null);
+          surface.restore();
+        }
       }
-      drawFgPixelJuggler(fgCtx, t, reducedMotion);
+      drawFgPixelJuggler(fgCtx, t, reducedMotion, roofImage);
+      drawFgPixelJuggler(fgCtx, t, reducedMotion, roofImage, true);
+      if (roofImage.naturalWidth) {
+        fgCtx.drawImage(roofImage, 1210, 835, 170, 8, 1210, 835, 170, 8);
+        fgCtx.drawImage(roofImage, 1210, 866, 170, 7, 1210, 866, 170, 7);
+      }
 
       if (winterMode) {
         const twScale = Math.min(1.25, wInt);
@@ -1553,6 +1566,7 @@
           snowFlakes.forEach((f) => {
             if (f.threshold >= wInt) return;
             const eddyX = Math.sin(t * f.sp + f.ph) * f.sway + Math.cos(t * f.sp2 + f.ph2) * (f.sway * 0.55);
+            const prevY = f.y;
             const eddyY = Math.sin(t * f.sp2 * 0.8 + f.ph) * 4.5;
             f.y += Math.max(10, f.vy + eddyY * swayScale) * dt * snowSpeedScale;
             f.x += (f.vx + (globalWind + eddyX) * swayScale) * dt * snowSpeedScale;
@@ -1563,6 +1577,24 @@
             const targetCtx = f.li === 2 ? fgCtx : ctx;
             const x = f.li === 2 ? f.x + sx - fdx : f.x + sx;
             const y = f.li === 2 ? f.y + sy - fdy : f.y + sy;
+            for (const drift of drifts) {
+              const front = drift.depth === 1.42;
+              if (front !== (f.li === 2)) continue;
+              const [dx, dy] = front ? [0, 0] : shiftAt(drift.depth);
+              const localX = x - dx;
+              const right = drift.points.findIndex(p => p[0] >= localX);
+              if (right <= 0) continue;
+              const a = drift.points[right - 1], b = drift.points[right];
+              const u = (localX - a[0]) / (b[0] - a[0]);
+              const top = dy + (a[1] - a[2]) * (1 - u) + (b[1] - b[2]) * u;
+              if (y + f.r >= top && y + f.r - (f.y - prevY) <= top) {
+                a[2] = Math.min(15, a[2] + f.r * 0.8 * (1 - u));
+                b[2] = Math.min(15, b[2] + f.r * 0.8 * u);
+                f.y = -12;
+                f.x = Math.random() * W;
+                return;
+              }
+            }
             targetCtx.globalAlpha = Math.min(1, f.alpha * snowAlphaScale);
             if (f.glow) {
               const sg = targetCtx.createRadialGradient(x, y, 0.4, x, y, f.r * 2.1);

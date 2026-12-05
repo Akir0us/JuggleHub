@@ -1917,6 +1917,7 @@ function syncCityAudioVisibility() {
   const scr = $("cityScreen");
   const authLocked = !$("authLockOverlay")?.hidden;
   const visible = Boolean(scr && !scr.classList.contains("closed") && !authLocked);
+  scr?.classList.toggle("city-entered", visible);
   window.JuggleCityAudio?.setCityVisible(visible);
   syncSidebarSnow();
   window._juggleSyncIslands?.();
@@ -2031,6 +2032,7 @@ function initCityScreen() {
     desc: "Двигайте мышкой для 3D-параллакса. Клик по Башне-Булаве — Чат, по NEWS — Доки. Наведите на Барона Мюнхгаузера!",
   };
   const setHud = (b) => {
+    $("cityHud").hidden = !b;
     const item = b || defaultHud;
     const iconName = b ? (CITY_ICONS[b.id] || "city") : defaultHud.iconName;
     $("cityHudIcon").innerHTML = iconSvg(iconName, 15);
@@ -2086,6 +2088,8 @@ function initCityScreen() {
   const syncSoundBtn = (snap) => {
     if (!snap) return;
     const trName = snap.currentTrack?.title || "Радио города";
+    const shortTitle = snap.currentTrack?.title ? snap.currentTrack.title.split(" · ")[0] : "";
+    const autoLabel = shortTitle ? `Авто (${shortTitle})` : "Авто: все по очереди";
     if (soundBtn) {
       soundBtn.classList.toggle("is-on", snap.enabled);
       soundBtn.classList.toggle("is-waiting", snap.enabled && !snap.unlocked);
@@ -2100,15 +2104,31 @@ function initCityScreen() {
     const cat = snap.catalog || window.JuggleCityAudio?.getCatalog?.() || [];
     const sig = cat.map((t) => `${t.id}:${t.title}:${t.available ? 1 : 0}`).join("|");
     if (sig && sig !== renderedTrackCatalogSig) {
-      renderedTrackCatalogSig = sig;
-      const opts = ['<option value="auto">Авто: все по очереди</option>'].concat(
-        cat.map((t) => `<option value="${esc(t.id)}">${esc(t.title)}</option>`)
-      ).join("");
-      trackSelects.forEach((sel) => { sel.innerHTML = opts; });
+      let allSynced = true;
+      trackSelects.forEach((sel) => {
+        const expectedIds = ["auto"].concat(cat.map((t) => t.id));
+        const curIds = Array.from(sel.options).map((o) => o.value);
+        const sameShape = expectedIds.length === curIds.length && expectedIds.every((id, idx) => id === curIds[idx]);
+        if (sameShape) {
+          cat.forEach((t, idx) => {
+            const opt = sel.options[idx + 1];
+            if (opt && opt.textContent !== t.title) opt.textContent = t.title;
+          });
+        } else if (document.activeElement !== sel) {
+          sel.innerHTML = [`<option value="auto">${esc(autoLabel)}</option>`].concat(
+            cat.map((t) => `<option value="${esc(t.id)}">${esc(t.title)}</option>`)
+          ).join("");
+        } else {
+          allSynced = false;
+        }
+      });
+      if (allSynced) renderedTrackCatalogSig = sig;
     }
     const mode = snap.bgmMode || window.JuggleCityAudio?.getMode?.() || "auto";
     trackSelects.forEach((sel) => {
-      if (sel.value !== mode) sel.value = mode;
+      const autoOpt = sel.querySelector('option[value="auto"]');
+      if (autoOpt && autoOpt.textContent !== autoLabel) autoOpt.textContent = autoLabel;
+      if (document.activeElement !== sel && sel.value !== mode) sel.value = mode;
       sel.title = `Сейчас: ${trName}`;
     });
     [$("btnCityNextTrack"), $("btnSettingsNextTrack")].forEach((btn) => {

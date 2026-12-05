@@ -365,7 +365,7 @@ html, body { height: 100%; margin: 0; font-family: "Segoe UI", system-ui, sans-s
   position: absolute; left: 57.9375%; top: 39.78%; width: 7.875%; height: 27.778%;
   pointer-events: none; transform-origin: 50% 96%; will-change: transform, filter; overflow: visible;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 10px rgba(255, 195, 75, 0.32));
-  animation: baronIdleBreath 3.8s ease-in-out infinite;
+  animation: none;
   transition: filter 0.2s ease;
 }
 .city-baron-sprite {
@@ -381,7 +381,7 @@ html, body { height: 100%; margin: 0; font-family: "Segoe UI", system-ui, sans-s
 .city-stage.city-winter .city-baron-santa-hat { display: block; }
 .city-baron-santa-hat .santa-pom { transform-origin: 96px 46px; }
 .city-stage.city-winter.baron-dance .city-baron-santa-hat .santa-pom {
-  animation: santaPomBounce 0.86s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: none;
 }
 @keyframes santaPomBounce {
   0%, 100% { transform: rotate(-10deg) translate(0px, 1px); }
@@ -395,7 +395,11 @@ html, body { height: 100%; margin: 0; font-family: "Segoe UI", system-ui, sans-s
 }
 .city-stage.baron-dance .city-baron-actor {
   filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #ffd166) drop-shadow(0 0 18px rgba(255, 110, 210, 0.8)) brightness(1.14) saturate(1.14);
-  animation: baronMemeGroove 0.86s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: none !important;
+}
+.baron-dance .city-baron-img,
+.city-stage.baron-dance .city-baron-sprite {
+  animation: none !important;
 }
 @keyframes baronMemeGroove {
   0%   { transform: translate(0%, 0%) scaleX(1.07) scaleY(0.92) skewX(-5deg) rotate(-1.5deg); }
@@ -755,3 +759,9 @@ textarea::-webkit-scrollbar-thumb:hover, .events-list::-webkit-scrollbar-thumb:h
 .ui-switch:checked { background: var(--accent-soft); border-color: var(--accent); }
 .ui-switch:checked::after { transform: translateX(16px); background: var(--accent); }
 :root.reduced-motion * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+
+.city-ball-ad { position: absolute; top: 0; left: 0; width: 320px; height: 220px; transform-origin: 0 0; pointer-events: none; }
+.city-title { position: fixed; top: 16vh; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: clamp(24px, 4vw, 64px); pointer-events: none; letter-spacing: .24em; opacity: 0; }
+.city-entered .city-title { animation: cityOpeningTitle 3s both; }
+@keyframes cityOpeningTitle { 0%, 100% { opacity: 0; } 20%, 72% { opacity: 1; } }
+#cityHud[hidden] { display: none; }
