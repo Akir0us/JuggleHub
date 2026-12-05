@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ДЖАГЛ · Чат, Почта и Мост ИИ</title>
   <link rel="icon" type="image/png" href="./juggle_logo.png">
-  <link rel="stylesheet" href="./hub.css?v=235">
+  <link rel="stylesheet" href="./hub.css?v=241">
 </head>
 <body>
   <!-- ФИРМЕННАЯ ЗАСТАВКА С ШАРИКАМИ ВНУТРИ ЛОГОТИПА (СКОРОСТЬ СИНХРОНИЗИРОВАНА С ЗАГРУЗКОЙ) -->
@@ -16,6 +16,39 @@
     <div class="splash-sub" id="splashSub">Запуск 3D-города и подключение Яндекс.Диска...</div>
   </div>
 
+  <!-- ЭКРАН-ЗАМОК: ВХОД В ПРОФИЛЬ ПО КЛЮЧУ ДОСТУПА -->
+  <section class="auth-lock-overlay" id="authLockOverlay" hidden>
+    <div class="auth-lock-card">
+      <div class="auth-lock-head">
+        <img src="./juggle_logo.png" alt="Джагл" class="auth-lock-logo">
+        <div>
+          <h1 class="auth-lock-title">🔒 Вход в Juggle Hub</h1>
+          <p class="auth-lock-sub">Выбери свой профиль и открой замок ключиком</p>
+        </div>
+      </div>
+
+      <div class="auth-member-grid" id="authMemberGrid"></div>
+
+      <form class="auth-key-panel" id="authKeyForm" hidden>
+        <div class="auth-selected-bar" id="authSelectedInfo"></div>
+        <label class="auth-key-label" for="authKeyInput" id="authKeyLabel">🔑 Ключ доступа (PIN или кодовое слово)</label>
+        <div class="auth-key-row">
+          <div class="pw-wrap">
+            <input type="password" id="authKeyInput" class="input auth-key-input" placeholder="Введите ключик..." autocomplete="off" maxlength="32">
+            <button type="button" class="pw-eye" id="btnToggleAuthKey" title="Показать или скрыть ключ">👁️</button>
+          </div>
+          <button type="submit" class="btn-chip accent auth-unlock-btn" id="btnUnlockSubmit">🔓 Открыть замок</button>
+        </div>
+        <div class="alert err" id="authError" hidden></div>
+      </form>
+
+      <div class="auth-lock-foot">
+        <button type="button" class="btn-chip" id="btnAuthNewMember">➕ Новый участник</button>
+        <button type="button" class="btn-chip" id="btnAuthDiskRoot" title="Указать папку Яндекс.Диска">📁 Папка Диска</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ЭКРАН 0: ЖИВОЙ ОРИГИНАЛЬНЫЙ ДЖАГЛ-СИТИ -->
   <section class="city-screen" id="cityScreen">
     <div class="city-canvas-host" id="cityCanvasHost"></div>
@@ -24,13 +57,43 @@
     </button>
     <header class="city-topbar">
       <div class="city-brand">
-        <img src="./juggle_logo.png" alt="Джагл" class="brand-logo">
         <div>
           <div class="city-title">ДЖАГЛ-СИТИ</div>
           <div class="city-sub" id="citySubStatus">Наведите на любое здание · Клик по Булаве — Чат</div>
         </div>
       </div>
+      <button class="juggle-island juggle-island-city" id="cityJuggleIsland" type="button" title="Juggle Hub · Клик — войти в чат">
+        <svg class="juggle-island-svg" viewBox="0 0 248 52" aria-hidden="true">
+          <defs>
+            <linearGradient id="islandGradCity" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#b96bff"/>
+              <stop offset="50%" stop-color="#ff5638"/>
+              <stop offset="100%" stop-color="#ffb02e"/>
+            </linearGradient>
+            <linearGradient id="islandRimCity" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.12)"/>
+              <stop offset="24%" stop-color="#b96bff"/>
+              <stop offset="50%" stop-color="#ffb02e"/>
+              <stop offset="76%" stop-color="#ff5638"/>
+              <stop offset="100%" stop-color="rgba(255,255,255,0.12)"/>
+            </linearGradient>
+            <filter id="islandGlowCity" x="-25%" y="-35%" width="150%" height="170%">
+              <feGaussianBlur stdDeviation="2.8" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <path class="island-shell" d="M 0,0 C 22,0 28,6 34,24 C 40,42 52,49 74,49 L 174,49 C 196,49 208,42 214,24 C 220,6 226,0 248,0 Z"/>
+          <path class="island-rim" stroke="url(#islandRimCity)" d="M 2,0.9 C 22,0.9 28,6 34,24 C 40,42 52,49 74,49 L 174,49 C 196,49 208,42 214,24 C 220,6 226,0.9 246,0.9"/>
+          <path class="island-inf-glow" d="" filter="url(#islandGlowCity)"/>
+          <path class="island-inf-groove" d=""/>
+          <path class="island-inf-track" d="" stroke="url(#islandGradCity)"/>
+          <g class="island-balls"></g>
+        </svg>
+      </button>
       <div class="ch-actions">
+        <button class="btn-chip city-toggle-pill is-on" id="cityWinterToggle" type="button" title="Включить или выключить зимний режим (снег, гирлянды, шапка Барона)">❄️ Зима</button>
+        <button class="btn-chip city-toggle-pill is-on" id="citySoundToggle" type="button" title="Музыка «Щелкунчик», звуки зданий и бит танца Барона">🔔 Звук</button>
+        <button class="btn-chip city-toggle-pill" id="btnCitySettings" type="button" title="Настройки Juggle Hub">⚙️ Настройки</button>
         <button class="btn-chip update-pill-city" id="btnCityUpdate" type="button" hidden>⬆️ Обновить JuggleHub</button>
         <button class="btn-chip accent" id="btnCityEnterChat" type="button">🗼 Войти в Чат</button>
         <button class="btn-chip" id="btnCityEnterDocs" type="button">📺 Доки и ИИ</button>
@@ -51,24 +114,32 @@
   <div class="app-shell">
     <!-- ЛЕВЫЙ САЙДБАР В СТИЛЕ TELEGRAM -->
     <aside class="sidebar">
+      <canvas class="sidebar-snow-canvas" id="sidebarSnowCanvas" aria-hidden="true"></canvas>
       <div class="sb-brand">
-        <img class="brand-logo" src="./juggle_logo.png" alt="Джагл">
         <div class="sb-brand-text">
           <div class="brand-title">ДЖАГЛ · Чат</div>
           <div class="brand-sub" id="diskPathLabel">Яндекс.Диск...</div>
         </div>
-        <button class="icon-btn" id="btnThemeToggle" type="button" title="Переключить тему">☀️</button>
+        <button class="icon-btn" id="btnThemeToggle" type="button" title="Скин: Тёмный / Чёрный / Светлый">🌙</button>
         <button class="icon-btn" id="btnSoundToggle" type="button" title="Звук «Аськи» (О-оу!) при новых письмах">🔔</button>
         <button class="icon-btn" id="btnSoundTest" type="button" title="Проверить звук «Аськи» (О-оу!)">🔊</button>
+        <button class="icon-btn" id="btnSidebarSettings" type="button" title="Настройки Juggle Hub">⚙️</button>
       </div>
 
       <div class="sb-profile">
         <button class="avatar-btn" id="btnMyAvatar" type="button" title="Загрузить аватарку для текущей роли">
-          <span class="avatar av-sm" id="myAvatarBox">В</span>
+          <span class="avatar av-sm" id="myAvatarBox">?</span>
           <span class="av-edit">📷</span>
         </button>
-        <select id="roleSelect" class="role-select" title="От чьего имени вы пишете"></select>
-        <button class="icon-btn" id="btnAddMember" type="button" title="Добавить нового участника">➕</button>
+        <div class="sb-profile-info">
+          <div class="sb-profile-name" id="myProfileName">Профиль не выбран</div>
+          <div class="sb-profile-meta" id="myProfileMeta">🔒 Заблокировано</div>
+        </div>
+        <div class="sb-profile-actions">
+          <button class="icon-btn" id="btnChangeKey" type="button" title="Сменить ключ доступа">🔑</button>
+          <button class="icon-btn" id="btnLockSwitch" type="button" title="Сменить аккаунт / заблокировать">🔒</button>
+          <button class="icon-btn" id="btnAddMember" type="button" title="Добавить нового участника">➕</button>
+        </div>
       </div>
 
       <nav class="sb-tabs">
@@ -86,6 +157,34 @@
 
     <!-- ПРАВАЯ РАБОЧАЯ ОБЛАСТЬ -->
     <main class="stage">
+      <button class="juggle-island juggle-island-stage" id="stageJuggleIsland" type="button" title="Джагл-Сити · Клик — вернуться на 3D-карту">
+        <svg class="juggle-island-svg" viewBox="0 0 248 52" aria-hidden="true">
+          <defs>
+            <linearGradient id="islandGradStage" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#b96bff"/>
+              <stop offset="50%" stop-color="#ff5638"/>
+              <stop offset="100%" stop-color="#ffb02e"/>
+            </linearGradient>
+            <linearGradient id="islandRimStage" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.10)"/>
+              <stop offset="24%" stop-color="#b96bff"/>
+              <stop offset="50%" stop-color="#ffb02e"/>
+              <stop offset="76%" stop-color="#ff5638"/>
+              <stop offset="100%" stop-color="rgba(255,255,255,0.10)"/>
+            </linearGradient>
+            <filter id="islandGlowStage" x="-25%" y="-35%" width="150%" height="170%">
+              <feGaussianBlur stdDeviation="2.8" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <path class="island-shell" d="M 0,0 C 22,0 28,6 34,24 C 40,42 52,49 74,49 L 174,49 C 196,49 208,42 214,24 C 220,6 226,0 248,0 Z"/>
+          <path class="island-rim" stroke="url(#islandRimStage)" d="M 2,0.9 C 22,0.9 28,6 34,24 C 40,42 52,49 74,49 L 174,49 C 196,49 208,42 214,24 C 220,6 226,0.9 246,0.9"/>
+          <path class="island-inf-glow" d="" filter="url(#islandGlowStage)"/>
+          <path class="island-inf-groove" d=""/>
+          <path class="island-inf-track" d="" stroke="url(#islandGradStage)"/>
+          <g class="island-balls"></g>
+        </svg>
+      </button>
       <!-- ВКЛАДКА 1: TELEGRAM-ЧАТ -->
       <section class="view active" id="view-chat">
         <header class="chat-header">
@@ -102,12 +201,14 @@
           <div class="ch-actions">
             <button class="btn-chip" id="btnOpenCity" type="button" title="Вернуться на 3D-карту Джагл-Сити">🏙️ Город</button>
             <button class="btn-chip" id="btnMarkAllRead" type="button" title="Отметить все сообщения в этом чате прочитанными" hidden>✓✓ Прочитать</button>
-            <button class="btn-chip" id="btnWallpaper" type="button" title="Обои чата">🎨 Обои</button>
-            <button class="btn-chip" id="btnDiskRoot" type="button" title="Папка Яндекс.Диска">📁 Папка</button>
+            <button class="btn-chip winter-chip is-on" id="btnChatWinter" type="button" title="Новогоднее оформление (снег в участниках, морозный узор и зимний город)">❄️ Зима</button>
+            <button class="btn-chip" id="btnWallpaper" type="button" title="Обои чата">🎨</button>
+            <button class="btn-chip" id="btnDiskRoot" type="button" title="Папка Яндекс.Диска">📁</button>
             <button class="btn-chip" id="btnUpdate" type="button" title="Обновления (Яндекс.Диск / GitHub)">⬆️</button>
             <button class="btn-chip" id="btnSupport" type="button" title="Поддержка, идеи и краш-логи">💡</button>
             <button class="btn-chip" id="btnScanNow" type="button" title="Проверить папку сейчас">🔄</button>
             <button class="btn-chip" id="btnCallSoon" type="button" title="Аудио/видеозвонок (в планах)">📞</button>
+            <button class="btn-chip" id="btnChatSettings" type="button" title="Настройки Juggle Hub">⚙️</button>
           </div>
         </header>
 
@@ -131,6 +232,14 @@
           <div class="row-end">
             <button class="btn-chip accent" id="btnSendCrash" type="button">📤 Отправить лог</button>
             <button class="icon-btn" id="btnDismissCrash" type="button" title="Скрыть">✕</button>
+          </div>
+        </div>
+
+        <div class="unread-jump-bar" id="unreadJumpBar" hidden>
+          <span class="unread-jump-text" id="unreadJumpText">⬆️ Непрочитанных выше: 0</span>
+          <div class="unread-jump-actions">
+            <button class="btn-chip accent" id="btnJumpFirstUnread" type="button">Перейти</button>
+            <button class="btn-chip" id="btnJumpMarkAllRead" type="button">✓✓ Прочитать всё</button>
           </div>
         </div>
 
@@ -233,6 +342,10 @@
       <p class="muted-sm">Сохраняется в <code>_JUGGLE_HUB/members.json</code> и появится у всех через Яндекс.Диск.</p>
       <input type="text" id="memberLabel" class="input" placeholder="Имя и роль (напр.: Катя — Организатор)" maxlength="80" required>
       <input type="text" id="memberPrefix" class="input" placeholder="Префикс (напр.: KATYA, SENYA, NNU)" maxlength="12" required>
+      <div class="pw-wrap">
+        <input type="password" id="memberAccessKey" class="input" placeholder="🔑 Ключ доступа (PIN или кодовое слово, 2–32 симв.)" autocomplete="new-password" maxlength="32">
+        <button type="button" class="pw-eye" id="btnToggleMemberKey" title="Показать или скрыть ключ">👁️</button>
+      </div>
       <div class="alert err" id="memberAlert" hidden></div>
       <div class="row-end"><button class="btn-chip" id="btnCancelMember" type="button">Отмена</button><button class="btn-chip accent" type="submit">Добавить</button></div>
     </form>
@@ -265,7 +378,7 @@
       <div class="row-between"><h3>💡 Поддержка, Идеи и Обновления</h3><button class="icon-btn" id="btnCloseSupport" type="button">✕</button></div>
       <div class="upd-box">
         <div class="row-between">
-          <span class="muted-sm">Версия: <strong id="appVersionLabel">v2.3.1</strong> · GitHub: <code id="appRepoLabel">Akir0us/JuggleHub</code></span>
+          <span class="muted-sm">Версия: <strong id="appVersionLabel">v2.3.3</strong> · GitHub: <code id="appRepoLabel">Akir0us/JuggleHub</code></span>
           <button class="btn-chip" id="btnCheckUpdNow" type="button">🔄 Проверить</button>
         </div>
         <div class="muted-sm mt-xs" id="updStatusText">Проверяю обновления в _JUGGLE_HUB и на GitHub...</div>
@@ -327,8 +440,155 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА СМЕНЫ КЛЮЧА ДОСТУПА -->
+  <div class="modal-backdrop" id="changeKeyModal" hidden>
+    <form class="card modal" id="changeKeyForm">
+      <div class="row-between"><h3>🔑 Сменить ключ доступа</h3><button class="icon-btn" id="btnCloseChangeKey" type="button">✕</button></div>
+      <p class="muted-sm" id="changeKeyProfileLabel">Профиль</p>
+      <div class="pw-wrap" id="currentKeyWrap">
+        <input type="password" id="currentKeyInput" class="input" placeholder="Текущий ключ доступа" autocomplete="current-password" maxlength="32">
+        <button type="button" class="pw-eye" data-toggle-pw="currentKeyInput" title="Показать или скрыть">👁️</button>
+      </div>
+      <div class="pw-wrap">
+        <input type="password" id="newKeyInput" class="input" placeholder="Новый ключ доступа (2–32 символа)" autocomplete="new-password" maxlength="32" required>
+        <button type="button" class="pw-eye" data-toggle-pw="newKeyInput" title="Показать или скрыть">👁️</button>
+      </div>
+      <div class="pw-wrap">
+        <input type="password" id="confirmKeyInput" class="input" placeholder="Повторите новый ключ" autocomplete="new-password" maxlength="32" required>
+        <button type="button" class="pw-eye" data-toggle-pw="confirmKeyInput" title="Показать или скрыть">👁️</button>
+      </div>
+      <div class="alert err" id="changeKeyAlert" hidden></div>
+      <div class="row-end">
+        <button class="btn-chip" id="btnCancelChangeKey" type="button">Отмена</button>
+        <button class="btn-chip accent" type="submit">💾 Сохранить ключ</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- РАСШИРЕННАЯ МОДАЛКА НАСТРОЕК -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="card modal modal-lg settings-modal" role="dialog" aria-labelledby="settingsModalTitle">
+      <div class="row-between settings-head">
+        <h3 id="settingsModalTitle">⚙️ Настройки Juggle Hub</h3>
+        <button class="icon-btn" id="btnCloseSettings" type="button" title="Закрыть">✕</button>
+      </div>
+      <div class="settings-body">
+        <div class="settings-section">
+          <div class="settings-sec-title">🎨 Внешний вид и скин</div>
+          <div class="skin-grid" id="settingsSkinGrid">
+            <button type="button" class="skin-card" data-skin="light"><span class="skin-swatch swatch-light"></span><span>☀️ Светлый</span></button>
+            <button type="button" class="skin-card" data-skin="dark"><span class="skin-swatch swatch-dark"></span><span>🌙 Тёмный</span></button>
+            <button type="button" class="skin-card" data-skin="black"><span class="skin-swatch swatch-black"></span><span>🖤 Чёрный</span></button>
+          </div>
+          <div class="settings-subrow">
+            <span class="muted-sm">Обои чата:</span>
+            <div class="seg-row" id="settingsWpRow">
+              <button type="button" class="btn-chip" data-set-wp="pattern">🤹 Стафф</button>
+              <button type="button" class="btn-chip" data-set-wp="nebula">🌌 Космос</button>
+              <button type="button" class="btn-chip" data-set-wp="minimal">🖤 Графит</button>
+              <button type="button" class="btn-chip" data-set-wp="custom">🖼️ Свои</button>
+            </div>
+          </div>
+          <div class="settings-subrow">
+            <span class="muted-sm">Размер текста чата:</span>
+            <div class="seg-row" id="settingsFontRow">
+              <button type="button" class="btn-chip" data-font-size="13px">Компактный</button>
+              <button type="button" class="btn-chip" data-font-size="14px">Обычный</button>
+              <button type="button" class="btn-chip" data-font-size="15.5px">Крупный</button>
+            </div>
+          </div>
+          <label class="settings-toggle-row">
+            <span>🌿 Эко-режим (меньше анимаций и нагрузки GPU)</span>
+            <input type="checkbox" class="ui-switch" id="setEcoMode">
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-sec-title">❄️ Погода и атмосфера</div>
+          <label class="settings-toggle-row">
+            <span>❄️ Зимний режим (снег, гирлянды и шапка Барона)</span>
+            <input type="checkbox" class="ui-switch" id="setWinterMode">
+          </label>
+          <div class="settings-slider-row">
+            <span>Интенсивность снега</span>
+            <input type="range" id="setWeatherIntensity" min="0" max="200" step="10" value="100">
+            <strong id="setWeatherIntensityVal">100%</strong>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-sec-title">🔊 Звуки и громкость</div>
+          <label class="settings-toggle-row">
+            <span>🎵 Музыка города («Щелкунчик»)</span>
+            <input type="checkbox" class="ui-switch" id="setCityMusic">
+          </label>
+          <div class="settings-slider-row">
+            <span>Громкость музыки</span>
+            <input type="range" id="setMusicVolume" min="0" max="100" step="5" value="80">
+            <strong id="setMusicVolumeVal">80%</strong>
+          </div>
+          <label class="settings-toggle-row">
+            <span>🏙️ FX зданий и танца Барона</span>
+            <input type="checkbox" class="ui-switch" id="setCitySfx">
+          </label>
+          <div class="settings-slider-row">
+            <span>Громкость эффектов</span>
+            <input type="range" id="setSfxVolume" min="0" max="100" step="5" value="85">
+            <strong id="setSfxVolumeVal">85%</strong>
+          </div>
+          <label class="settings-toggle-row">
+            <span>💬 Звук «Аськи» входящих (О-оу!)</span>
+            <input type="checkbox" class="ui-switch" id="setIcqSound">
+          </label>
+          <div class="settings-slider-row">
+            <span>Громкость «Аськи»</span>
+            <input type="range" id="setIcqVolume" min="0" max="100" step="2" value="88">
+            <strong id="setIcqVolumeVal">88%</strong>
+            <button type="button" class="btn-chip" id="btnTestIcqSettings">🔊 Тест</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-sec-title">🔔 Оповещения</div>
+          <label class="settings-toggle-row">
+            <span>💭 Всплывающие тосты в окне</span>
+            <input type="checkbox" class="ui-switch" id="setToastsEnabled">
+          </label>
+          <div class="settings-toggle-row">
+            <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer">
+              <span>🖥️ Системные уведомления браузера</span>
+              <input type="checkbox" class="ui-switch" id="setBrowserNotify">
+            </label>
+            <button type="button" class="btn-chip" id="btnTestNotifySettings">🔔 Тест</button>
+          </div>
+          <label class="settings-toggle-row">
+            <span>🌙 Режим «Не беспокоить» (без звуков и тостов)</span>
+            <input type="checkbox" class="ui-switch" id="setDndMode">
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-sec-title">🛰️ Обновление и система</div>
+          <div class="row-between">
+            <span class="muted-sm">Версия: <strong id="settingsVersionLabel">v2.3.3</strong></span>
+            <div class="row-end">
+              <button type="button" class="btn-chip" id="btnSettingsCheckUpd">🔄 Проверить обновления</button>
+              <button type="button" class="btn-chip accent" id="btnSettingsApplyUpd" hidden>⬆️ Обновить</button>
+            </div>
+          </div>
+          <div class="muted-sm" id="settingsUpdStatus">Нажмите «Проверить обновления» для сверки с _JUGGLE_HUB и GitHub.</div>
+          <div class="row-between mt-xs">
+            <button type="button" class="btn-chip" id="btnSettingsDiskRoot">📁 Папка Яндекс.Диска</button>
+            <button type="button" class="btn-chip" id="btnSettingsReset">↺ Сбросить настройки</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack"></div>
-  <script src="./city3d.js?v=235"></script>
-  <script src="./hub.js?v=235"></script>
+  <script src="./city_audio.js?v=241"></script>
+  <script src="./city3d.js?v=241"></script>
+  <script src="./hub.js?v=241"></script>
 </body>
 </html>

@@ -1,9 +1,43 @@
-/* Живой «Джагл-Сити» v2.3.2 (Akira × Blade Runner) — 2.5D Depth-Map параллакс, LED NEWS, контактные шары, точная ДНК и танец Барона */
+/* Живой «Джагл-Сити» v2.3.3 (Akira × Blade Runner) — Новогодний снег 2.5D, гирлянды, шапка Санты Барону, звук */
 (function () {
   const W = 1600;
   const H = 900;
   const PAR_X = 0.020;
   const PAR_Y = 0.014;
+  const LS_WEATHER_INTENSITY = "juggle_weather_intensity";
+  const LS_REDUCED_MOTION = "juggle_reduced_motion";
+
+  let weatherIntensity = (() => {
+    const raw = localStorage.getItem(LS_WEATHER_INTENSITY);
+    if (raw === null || raw === "") return 1.0;
+    const v = Number(raw);
+    return Number.isFinite(v) ? Math.max(0, Math.min(2, v)) : 1.0;
+  })();
+  let reducedMotion = localStorage.getItem(LS_REDUCED_MOTION) === "1";
+  const stageRefs = new Set();
+
+  function setWeatherIntensity(v) {
+    const num = Number(v);
+    if (!Number.isFinite(num)) return weatherIntensity;
+    weatherIntensity = Math.max(0, Math.min(2, num));
+    localStorage.setItem(LS_WEATHER_INTENSITY, String(weatherIntensity));
+    return weatherIntensity;
+  }
+
+  function getWeatherIntensity() {
+    return weatherIntensity;
+  }
+
+  function setReducedMotion(flag) {
+    reducedMotion = Boolean(flag);
+    localStorage.setItem(LS_REDUCED_MOTION, reducedMotion ? "1" : "0");
+    stageRefs.forEach((st) => st.classList.toggle("city-reduced-motion", reducedMotion));
+    return reducedMotion;
+  }
+
+  function getReducedMotion() {
+    return reducedMotion;
+  }
 
   // Все 6 зданий в системе координат city_akira_base.webp (1600×900), порядок z от дальних к ближним
   const BUILDINGS = [
@@ -14,9 +48,12 @@
       name: "Башня-Булава · Командный Чат",
       statusLabel: "Открыть Чат",
       color: "#f3921e",
-      tip: [804, 88],
+      tip: [804, 118],
       desc: "Главная штаб-квартира Джагла! Клик по Башне-Булаве откроет командный чат, почту и ИИ-мост поверх Яндекс.Диска.",
-      path: "M774 52 L834 52 L840 76 L876 218 L876 286 L860 374 L832 515 L776 515 L748 374 L732 286 L732 218 L768 76 Z",
+      hitPath: "M774 52 L834 52 L840 76 L876 218 L876 286 L860 374 L832 515 L776 515 L748 374 L732 286 L732 218 L768 76 Z",
+      path: "M774 52 L834 52 L840 76 L876 218 L876 286 L860 374 L836 545 L772 545 L748 374 L732 286 L732 218 L768 76 Z",
+      strokePath: "M772 545 L748 374 L732 286 L732 218 L768 76 L774 52 L834 52 L840 76 L876 218 L876 286 L860 374 L836 545",
+      fogMask: "clubFogMask",
     },
     {
       id: "dna_lab",
@@ -87,6 +124,81 @@
   const ROOF_BEACONS = [
     [13.8, 63.2, "cyan"], [91.4, 65.8, "red"], [95.8, 62.6, "red"],
   ];
+
+  // Новогодние гирлянды строго по контуру крыши и антенн fg_roof.webp (без сугробов!)
+  const ROOF_GARLAND_SPANS = [
+    [[0, 584], [34, 574], [66, 518]],
+    [[66, 518], [134, 474], [198, 366]],
+    [[198, 366], [254, 548], [330, 652]],
+    [[330, 652], [394, 748], [462, 804]],
+    [[1192, 764], [1258, 728], [1322, 650]],
+    [[1322, 650], [1388, 636], [1453, 590]],
+    [[1453, 590], [1524, 632], [1596, 624]],
+  ];
+
+  function buildRoofGarlandSvg() {
+    const palette = ["#ffd478", "#ff9e4a", "#6bf2ff", "#ffe9a8", "#ff7ec8"];
+    const wires = ROOF_GARLAND_SPANS.map(
+      ([p0, pc, p1]) => `<path class="garland-wire" d="M${p0[0]} ${p0[1]} Q${pc[0]} ${pc[1]} ${p1[0]} ${p1[1]}"/>`
+    ).join("");
+    const bulbs = [];
+    let idx = 0;
+    ROOF_GARLAND_SPANS.forEach(([p0, pc, p1], sIdx) => {
+      const steps = sIdx === 0 ? 4 : 6;
+      for (let i = 1; i < steps; i++) {
+        const u = i / steps;
+        const mu = 1 - u;
+        const x = mu * mu * p0[0] + 2 * mu * u * pc[0] + u * u * p1[0];
+        const y = mu * mu * p0[1] + 2 * mu * u * pc[1] + u * u * p1[1];
+        const col = palette[idx % palette.length];
+        const delay = ((idx * 0.37) % 2.4).toFixed(2);
+        bulbs.push(
+          `<g class="garland-bulb" style="color:${col};animation-delay:${delay}s">` +
+          `<circle class="garland-halo" cx="${x.toFixed(1)}" cy="${(y + 4).toFixed(1)}" r="10.5" fill="${col}"/>` +
+          `<circle cx="${x.toFixed(1)}" cy="${(y + 4).toFixed(1)}" r="3.4" fill="${col}"/>` +
+          `<circle cx="${(x - 0.8).toFixed(1)}" cy="${(y + 3.0).toFixed(1)}" r="1.2" fill="#ffffff"/>` +
+          `</g>`
+        );
+        idx += 1;
+      }
+    });
+    return `<svg class="city-roof-garland" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${wires}${bulbs.join("")}</svg>`;
+  }
+
+  function buildSantaHatSvg() {
+    return `
+      <svg class="city-baron-santa-hat" viewBox="0 0 120 84" aria-hidden="true">
+        <defs>
+          <linearGradient id="santaVelvet" x1="0.15" y1="0.05" x2="0.88" y2="0.95">
+            <stop offset="0%" stop-color="#e83548"/>
+            <stop offset="48%" stop-color="#b8162c"/>
+            <stop offset="100%" stop-color="#690819"/>
+          </linearGradient>
+          <linearGradient id="santaFur" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="65%" stop-color="#edf4ff"/>
+            <stop offset="100%" stop-color="#c3d4ec"/>
+          </linearGradient>
+          <radialGradient id="santaPomGrad" cx="0.35" cy="0.32" r="0.68">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="72%" stop-color="#e8f1ff"/>
+            <stop offset="100%" stop-color="#b7cae4"/>
+          </radialGradient>
+        </defs>
+        <path d="M12 66 C13 32, 26 9, 54 7 C77 5, 95 20, 105 48 C96 46, 86 44, 77 50 C77 56, 78 62, 78 66 Z"
+              fill="url(#santaVelvet)" stroke="#4c0612" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M26 54 C28 31, 39 16, 56 14 C69 13, 81 20, 91 34"
+              fill="none" stroke="rgba(255,190,190,0.34)" stroke-width="4.2" stroke-linecap="round"/>
+        <path d="M12 61 Q45 55 78 61" fill="none" stroke="#ffd478" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/>
+        <g class="santa-pom">
+          <circle cx="105" cy="51" r="10.5" fill="url(#santaPomGrad)" stroke="#a8bdd9" stroke-width="1.3"/>
+          <circle cx="101.5" cy="47.5" r="3.4" fill="#ffffff" opacity="0.9"/>
+        </g>
+        <path d="M8 66 C8 59, 17 56, 28 58 C39 55, 52 55, 63 58 C73 56, 82 60, 82 67 C82 74, 73 78, 62 76 C51 79, 38 79, 27 76 C16 78, 8 74, 8 66 Z"
+              fill="url(#santaFur)" stroke="#9fb5d4" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M16 64 Q45 60 74 64" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+      </svg>`;
+  }
 
   function samplePolyline(pts, u) {
     const t = Math.max(0, Math.min(0.9999, u)) * (pts.length - 1);
@@ -306,7 +418,7 @@
       `<span class="city-roof-beacon ${c}" style="left:${x}%;top:${y}%"></span>`
     ).join("");
     stage.innerHTML = `
-      <img class="city-base-img" src="./city/city_akira_base.webp?v=232" alt="Джагл-Сити" draggable="false">
+      <img class="city-base-img" src="./city/city_akira_base.webp?v=237" alt="Джагл-Сити" draggable="false">
       <canvas class="city-depth-canvas" width="${W}" height="${H}"></canvas>
       <div class="city-news-wrap" id="cityNewsWrap">
         <div class="city-news-screen" id="cityNewsScreen">
@@ -318,7 +430,10 @@
       </div>
       <canvas class="city-fx-canvas" width="${W}" height="${H}"></canvas>
       <div class="city-baron-wrap" id="cityBaronWrap">
-        <img class="city-baron-sprite" src="./city/baron_roman.webp?v=232" alt="Барон Мюнхгаузер" draggable="false">
+        <div class="city-baron-actor" id="cityBaronActor">
+          <img class="city-baron-sprite" src="./city/baron_roman.webp?v=237" alt="Барон Мюнхгаузер" draggable="false">
+          ${buildSantaHatSvg()}
+        </div>
       </div>
       <svg class="city-hit-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
         <defs>
@@ -326,10 +441,22 @@
             <feGaussianBlur stdDeviation="7" result="blur"/>
             <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
           </filter>
+          <linearGradient id="clubFogFadeGrad" x1="0" y1="316" x2="0" y2="462" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="20%" stop-color="#e2e2e2"/>
+            <stop offset="42%" stop-color="#a8a8a8"/>
+            <stop offset="64%" stop-color="#565656"/>
+            <stop offset="84%" stop-color="#161616"/>
+            <stop offset="100%" stop-color="#000000"/>
+          </linearGradient>
+          <mask id="clubFogMask" maskUnits="userSpaceOnUse" x="620" y="0" width="370" height="580">
+            <rect x="620" y="0" width="370" height="580" fill="url(#clubFogFadeGrad)"/>
+          </mask>
         </defs>
       </svg>
       <div class="city-fg-roof-wrap" id="cityFgRoofWrap">
-        <img class="city-fg-roof" src="./city/fg_roof.webp?v=232" alt="" draggable="false">
+        <img class="city-fg-roof" src="./city/fg_roof.webp?v=237" alt="" draggable="false">
+        ${buildRoofGarlandSvg()}
         ${beaconsHtml}
       </div>
       <div class="city-hover-tip" id="cityHoverTip"></div>
@@ -359,11 +486,15 @@
     const newsMeta = BUILDINGS.find((b) => b.id === "news_tower");
     let hoveredId = null;
     let active = true;
+    let winterMode = localStorage.getItem("juggle_city_winter") !== "0";
     let pointerX = 0;
     let pointerY = 0;
     let smoothX = 0;
     let smoothY = 0;
     const ripples = [];
+    stage.classList.toggle("city-winter", winterMode);
+    stage.classList.toggle("city-reduced-motion", reducedMotion);
+    stageRefs.add(stage);
 
     function layoutOverlays() {
       const sw = stage.offsetWidth;
@@ -375,7 +506,7 @@
       if (clubBadge && r.width && r.height) {
         clubBadge.hidden = false;
         clubBadge.style.left = `${r.left + 804 * (r.width / W)}px`;
-        clubBadge.style.top = `${r.top + 116 * (r.height / H)}px`;
+        clubBadge.style.top = `${r.top + 148 * (r.height / H)}px`;
       }
     }
 
@@ -388,28 +519,38 @@
       g.setAttribute("role", "button");
       g.setAttribute("aria-label", b.name);
       g.style.setProperty("--b-glow", b.color);
-      if (b.hitPath) {
+      if (b.hitPath || b.fogMask) {
         const hit = document.createElementNS(svgNS, "path");
-        hit.setAttribute("d", b.hitPath);
+        hit.setAttribute("d", b.hitPath || b.path);
         hit.setAttribute("fill", "transparent");
         hit.setAttribute("stroke", "none");
         g.appendChild(hit);
       }
+      let fxTarget = g;
+      if (b.fogMask) {
+        fxTarget = document.createElementNS(svgNS, "g");
+        fxTarget.setAttribute("class", "city-bldg-fx");
+        fxTarget.setAttribute("mask", `url(#${b.fogMask})`);
+        g.appendChild(fxTarget);
+      }
       ["b-glow", "b-fill", "b-dash", "b-edge"].forEach((cls) => {
         const p = document.createElementNS(svgNS, "path");
         p.setAttribute("class", cls);
-        p.setAttribute("d", b.path);
-        g.appendChild(p);
+        p.setAttribute("d", cls === "b-fill" ? b.path : (b.strokePath || b.path));
+        fxTarget.appendChild(p);
       });
       const enter = () => {
         hoveredId = b.id;
         g.classList.add("is-hover");
-        stage.classList.toggle("baron-dance", b.id === "baron_monument");
+        const isBaron = b.id === "baron_monument";
+        stage.classList.toggle("baron-dance", isBaron);
         hoverTip.textContent = `${b.icon} ${b.name}`;
         hoverTip.style.setProperty("--tip-color", b.color);
         hoverTip.style.left = `${(b.tip[0] / W) * 100}%`;
         hoverTip.style.top = `${(b.tip[1] / H) * 100}%`;
         hoverTip.classList.add("show");
+        window.JuggleCityAudio?.setBaronHover(isBaron);
+        window.JuggleCityAudio?.playBuildingFx(b.id, "hover");
         onHover?.(b);
       };
       const leave = () => {
@@ -418,6 +559,7 @@
           hoveredId = null;
           stage.classList.remove("baron-dance");
           hoverTip.classList.remove("show");
+          window.JuggleCityAudio?.setBaronHover(false);
           onHover?.(null);
         }
       };
@@ -426,6 +568,7 @@
         const cx = ev && ev.clientX ? ((ev.clientX - r.left) / r.width) * W : b.tip[0];
         const cy = ev && ev.clientY ? ((ev.clientY - r.top) / r.height) * H : b.tip[1] + 80;
         ripples.push({ x: cx, y: cy, color: b.color, age: 0 });
+        window.JuggleCityAudio?.playBuildingFx(b.id, "click");
         g.classList.add("is-clicked");
         setTimeout(() => { g.classList.remove("is-clicked"); onSelect?.(b); }, 210);
       };
@@ -506,8 +649,56 @@
     const SCHOOL_DOMES = [[1256, 182], [948, 456], [1476, 488], [1546, 464]];
     const notes = Array.from({ length: 7 }, (_, i) => ({ ph: i * 0.9, sym: i % 2 ? "♪" : "♫", c: i % 3 === 0 ? "#ffd166" : i % 3 === 1 ? "#ff5cf0" : "#38e8ff" }));
 
+    // 3-слойный 2.5D снегопад (дальний, средний, передний с параллаксом) — БЕЗ сугробов!
+    const snowLayers = [
+      { count: 68, d: 0.20, rMin: 0.9, rMax: 1.7, vyMin: 22, vyMax: 38, vx: -7, sway: 10, alpha: 0.48, glow: false },
+      { count: 56, d: 0.66, rMin: 1.8, rMax: 3.0, vyMin: 44, vyMax: 70, vx: -13, sway: 18, alpha: 0.72, glow: false },
+      { count: 28, d: 1.28, rMin: 3.1, rMax: 4.9, vyMin: 74, vyMax: 112, vx: -20, sway: 26, alpha: 0.86, glow: true },
+    ];
+    const snowFlakes = [];
+    snowLayers.forEach((L, li) => {
+      const maxCount = L.count * 2;
+      for (let i = 0; i < maxCount; i++) {
+        const s = (i * 9301 + li * 49297 + 233) % 233280;
+        const f1 = s / 233280;
+        const f2 = ((s * 7 + 131) % 233280) / 233280;
+        const f3 = ((s * 13 + 71) % 233280) / 233280;
+        snowFlakes.push({
+          x: f1 * W,
+          y: f2 * H,
+          r: L.rMin + f3 * (L.rMax - L.rMin),
+          vy: L.vyMin + f1 * (L.vyMax - L.vyMin),
+          vx: L.vx + (f2 - 0.5) * 14,
+          sway: L.sway * (0.6 + f3 * 0.7),
+          sp: 0.7 + f2 * 1.1,
+          ph: f1 * Math.PI * 2,
+          d: L.d,
+          alpha: L.alpha * (0.68 + f3 * 0.32),
+          glow: L.glow,
+          threshold: i / L.count,
+        });
+      }
+    });
+    // Деликатные праздничные огонёчки на башнях и в сквере «ЗЮ» (только при зимнем режиме)
+    const winterTwinkles = [
+      // Сквер «ЗЮ» и парк у пруда
+      ...Array.from({ length: 14 }, (_, i) => ({
+        x: 604 + ((i * 41 + 11) % 144), y: 606 + ((i * 23 + 9) % 58), d: 0.62,
+        c: i % 3 === 0 ? "#ffd478" : i % 3 === 1 ? "#6ef2ff" : "#ffe8b0", ph: i * 1.1, sp: 2.2 + (i % 4) * 0.6,
+      })),
+      ...Array.from({ length: 16 }, (_, i) => ({
+        x: 1102 + ((i * 59 + 17) % 262), y: 678 + ((i * 37 + 13) % 146), d: 0.78,
+        c: i % 3 === 0 ? "#ffd478" : i % 3 === 1 ? "#6ef2ff" : "#ff9ce0", ph: i * 0.9, sp: 1.9 + (i % 4) * 0.55,
+      })),
+      // Карниз магазина STORE, башня-Булава и купола Школы
+      ...[144, 184, 224, 264, 304, 344].map((x, i) => ({ x, y: 424, d: 0.78, c: i % 2 ? "#ffd478" : "#6ef2ff", ph: i * 0.7, sp: 2.6 })),
+      ...[776, 795, 813, 832].map((x, i) => ({ x, y: 80, d: 0.13, c: i % 2 ? "#ffd478" : "#fff2c6", ph: i * 0.9, sp: 2.4 })),
+      ...[1220, 1256, 1292, 1476, 1546].map((x, i) => ({ x, y: i < 3 ? 256 : 478, d: 0.54, c: i % 2 ? "#ffd478" : "#6ef2ff", ph: i * 1.2, sp: 2.3 })),
+    ];
+
     function shiftAt(depth) {
-      return [-(depth - 0.5) * smoothX * W * PAR_X, -(depth - 0.5) * smoothY * H * PAR_Y];
+      const m = reducedMotion ? 0.16 : 1.0;
+      return [-(depth - 0.5) * smoothX * W * PAR_X * m, -(depth - 0.5) * smoothY * H * PAR_Y * m];
     }
 
     let lastNow = performance.now();
@@ -517,13 +708,14 @@
       const dt = Math.min(0.05, (now - lastNow) / 1000);
       lastNow = now;
       const t = now * 0.001;
+      const motionScale = reducedMotion ? 0.16 : 1.0;
 
-      smoothX += (pointerX - smoothX) * 0.07;
-      smoothY += (pointerY - smoothY) * 0.07;
+      smoothX += (pointerX - smoothX) * (reducedMotion ? 0.04 : 0.07);
+      smoothY += (pointerY - smoothY) * (reducedMotion ? 0.04 : 0.07);
 
       // 2.5D Depth-Map рендер + синхронный сдвиг слоёв по их глубине
-      stage.style.transform = `translate(-50%, -50%) rotateY(${(smoothX * 2.1).toFixed(2)}deg) rotateX(${(-smoothY * 1.4).toFixed(2)}deg)`;
-      if (depthRenderer) depthRenderer.render(smoothX, smoothY);
+      stage.style.transform = `translate(-50%, -50%) rotateY(${(smoothX * 2.1 * motionScale).toFixed(2)}deg) rotateX(${(-smoothY * 1.4 * motionScale).toFixed(2)}deg)`;
+      if (depthRenderer) depthRenderer.render(smoothX * motionScale, smoothY * motionScale);
 
       const sw = stage.offsetWidth || W;
       const sh = stage.offsetHeight || H;
@@ -551,7 +743,7 @@
         ctx.fill();
       });
       flyers.forEach((f) => {
-        f.x += f.vx * dt;
+        f.x += f.vx * dt * (reducedMotion ? 0.25 : 1.0);
         if (f.x > W + 40) f.x = -40;
         if (f.x < -40) f.x = W + 40;
         const [fx, fy] = shiftAt(f.d);
@@ -634,8 +826,9 @@
       // 7. Колыхание ветра в кронах сквера «ЗЮ» и парка у пруда + блики воды + фонари
       treeLeaves.forEach((lf) => {
         const [lx, ly] = shiftAt(lf.d);
-        const swayX = Math.sin(t * 1.65 + lf.ph) * 4.2 + Math.cos(t * 0.9 + lf.ph) * 1.6;
-        const swayY = Math.cos(t * 1.35 + lf.ph) * 1.8;
+        const leafAmp = reducedMotion ? 0.22 : 1.0;
+        const swayX = (Math.sin(t * 1.65 + lf.ph) * 4.2 + Math.cos(t * 0.9 + lf.ph) * 1.6) * leafAmp;
+        const swayY = Math.cos(t * 1.35 + lf.ph) * 1.8 * leafAmp;
         ctx.fillStyle = lf.c;
         ctx.beginPath();
         ctx.ellipse(lf.x + lx + swayX, lf.y + ly + swayY, lf.r, lf.r * 0.58, 0.2 * Math.sin(t + lf.ph), 0, Math.PI * 2);
@@ -698,6 +891,54 @@
         ctx.lineWidth = 5 * (1 - k) + 1;
         ctx.beginPath(); ctx.arc(rp.x, rp.y, 16 + k * 145, 0, Math.PI * 2); ctx.stroke();
       }
+
+      // 10. Новогодний 3-слойный 2.5D снегопад + тёплые огоньки на башнях и в сквере «ЗЮ» (БЕЗ сугробов!)
+      if (winterMode) {
+        const wInt = weatherIntensity;
+        const twScale = Math.min(1.25, wInt);
+        if (twScale > 0) {
+          winterTwinkles.forEach((tw) => {
+            const [tx, ty] = shiftAt(tw.d);
+            const lum = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * tw.sp + tw.ph));
+            const x = tw.x + tx, y = tw.y + ty;
+            const tg = ctx.createRadialGradient(x, y, 0.5, x, y, 7.5);
+            tg.addColorStop(0, "#ffffff");
+            tg.addColorStop(0.38, tw.c);
+            tg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.globalAlpha = Math.min(1, lum * 0.85 * twScale);
+            ctx.fillStyle = tg;
+            ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        if (wInt > 0) {
+          const snowSpeedScale = (0.65 + 0.35 * wInt) * (reducedMotion ? 0.35 : 1.0);
+          const snowAlphaScale = Math.min(1.25, 0.35 + 0.65 * wInt);
+          const swayScale = reducedMotion ? 0.25 : 1.0;
+          snowFlakes.forEach((f) => {
+            if (f.threshold >= wInt) return;
+            f.y += f.vy * dt * snowSpeedScale;
+            f.x += (f.vx + Math.sin(t * f.sp + f.ph) * f.sway * swayScale) * dt * snowSpeedScale;
+            if (f.y > H + 14) { f.y = -12; f.x = (f.x + W) % W; }
+            if (f.x < -20) f.x += W + 40;
+            if (f.x > W + 20) f.x -= W + 40;
+            const [sx, sy] = shiftAt(f.d);
+            const x = f.x + sx, y = f.y + sy;
+            ctx.globalAlpha = Math.min(1, f.alpha * snowAlphaScale);
+            if (f.glow) {
+              const sg = ctx.createRadialGradient(x, y, 0.4, x, y, f.r * 2.1);
+              sg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+              sg.addColorStop(0.48, "rgba(210, 238, 255, 0.55)");
+              sg.addColorStop(1, "rgba(180, 225, 255, 0)");
+              ctx.fillStyle = sg;
+              ctx.beginPath(); ctx.arc(x, y, f.r * 2.1, 0, Math.PI * 2); ctx.fill();
+            } else {
+              ctx.fillStyle = "#eaf6ff";
+              ctx.beginPath(); ctx.arc(x, y, f.r, 0, Math.PI * 2); ctx.fill();
+            }
+          });
+        }
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
     }
 
@@ -711,15 +952,46 @@
     requestAnimationFrame(tick);
 
     return {
-      setActive(flag) { active = Boolean(flag); if (clubBadge) clubBadge.hidden = !active; if (active) layoutOverlays(); },
+      setActive(flag) {
+        active = Boolean(flag);
+        if (!active) {
+          hoveredId = null;
+          stage.classList.remove("baron-dance");
+          hoverTip.classList.remove("show");
+          window.JuggleCityAudio?.setBaronHover(false);
+        }
+        if (clubBadge) clubBadge.hidden = !active;
+        if (active) layoutOverlays();
+      },
+      setWinterMode(flag) {
+        winterMode = Boolean(flag);
+        localStorage.setItem("juggle_city_winter", winterMode ? "1" : "0");
+        stage.classList.toggle("city-winter", winterMode);
+    stage.classList.toggle("city-reduced-motion", reducedMotion);
+    stageRefs.add(stage);
+        window.JuggleCityAudio?.setWinterMode(winterMode);
+      },
+      isWinterMode() {
+        return winterMode;
+      },
       setUnreadCount(cnt) {
         const num = document.getElementById("cityUnreadNum");
         if (!num) return;
         num.textContent = String(cnt || 0);
         num.hidden = !cnt;
       },
+      setWeatherIntensity,
+      getWeatherIntensity,
+      setReducedMotion,
+      getReducedMotion,
     };
   }
 
-  window.JuggleCity3D = { init };
+  window.JuggleCity3D = {
+    init,
+    setWeatherIntensity,
+    getWeatherIntensity,
+    setReducedMotion,
+    getReducedMotion,
+  };
 })();

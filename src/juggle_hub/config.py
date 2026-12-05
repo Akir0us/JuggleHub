@@ -8,6 +8,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
+DEFAULT_PORT = 8079
+RESERVED_PORTS = frozenset({8080, 8094})
+
 ROLE_PRESETS: Dict[str, Dict[str, str]] = {
     "member": {
         "id": "member",
@@ -120,7 +123,7 @@ class HubConfig:
     default_role: str = "vladislav"
     poll_interval_sec: float = 10.0
     host: str = "127.0.0.1"
-    port: int = 8787
+    port: int = DEFAULT_PORT
     inbox_digest_export: Optional[Path] = None
 
     @property
@@ -253,7 +256,10 @@ class HubConfig:
                     r = ""
         if not r:
             r = "member"
-        p = int(port or os.environ.get("JUGGLE_HUB_PORT", "8787"))
+        if port is not None:
+            p = int(port)
+        else:
+            p = int(os.environ.get("JUGGLE_HUB_PORT", str(DEFAULT_PORT)))
         interval = float(poll_interval_sec or os.environ.get("JUGGLE_HUB_POLL_SEC", "10"))
         export_raw = os.environ.get("JUGGLE_HUB_INBOX_DIGEST", "").strip()
         export_path = Path(export_raw).expanduser().resolve() if export_raw else None

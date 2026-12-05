@@ -5,7 +5,7 @@ import queue
 import sys
 import threading
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .config import HubConfig
 from .diagnostics import DiagnosticsManager
@@ -81,7 +81,7 @@ class JuggleHubService:
     def health(self) -> Dict[str, Any]:
         return {
             "ok": True,
-            "service": "Juggle Hub",
+            "service": "juggle_hub",
             "version": APP_VERSION,
             "github_repo": get_github_repo(),
             "mode": "data_only",
@@ -90,6 +90,7 @@ class JuggleHubService:
             "bridge_dir_exists": self.config.bridge_dir.exists(),
             "docs_dir_exists": self.config.docs_dir.exists(),
             "default_role": self.config.default_role,
+            "auth_required": True,
             "roles": self.storage.list_members(),
             "avatars": self.media.avatar_map(),
             "has_custom_wallpaper": self.media.get_local_wallpaper() is not None,
@@ -158,6 +159,40 @@ class JuggleHubService:
     def get_news_photo(self, idx: int):
         return self.news.get_photo_bytes(idx)
 
+    def resolve_baron_audio(self) -> Tuple[Path, str]:
+        """Возвращает аудио танца Барона: сначала _JUGGLE_HUB/baron_dance.{mp3,ogg,wav}, иначе встроенный baron_groove.wav."""
+        meta_dir = self.config.shared_meta_dir
+        if meta_dir.is_dir():
+            meta_root = meta_dir.resolve()
+            for fname, ctype in (
+                ("baron_dance.mp3", "audio/mpeg"),
+                ("baron_dance.ogg", "audio/ogg"),
+                ("baron_dance.wav", "audio/wav"),
+            ):
+                cand = (meta_dir / fname).resolve()
+                if cand.is_relative_to(meta_root) and cand.is_file():
+                    return cand, ctype
+        city_root = (self.ui_dir() / "city").resolve()
+        fallback = (city_root / "baron_groove.wav").resolve()
+        if fallback.is_relative_to(city_root) and fallback.is_file():
+            return fallback, "audio/wav"
+        raise FileNotFoundError("Аудио танца Барона не найдено.")
+
+    def resolve_winter_audio(self) -> Tuple[Path, str]:
+        """Возвращает зимнюю фоновую мелодию из _JUGGLE_HUB/winter_bgm.{mp3,ogg,wav}, если она задана."""
+        meta_dir = self.config.shared_meta_dir
+        if meta_dir.is_dir():
+            meta_root = meta_dir.resolve()
+            for fname, ctype in (
+                ("winter_bgm.mp3", "audio/mpeg"),
+                ("winter_bgm.ogg", "audio/ogg"),
+                ("winter_bgm.wav", "audio/wav"),
+            ):
+                cand = (meta_dir / fname).resolve()
+                if cand.is_relative_to(meta_root) and cand.is_file():
+                    return cand, ctype
+        raise FileNotFoundError("Зимняя фоновая мелодия не задана.")
+
     def upload_media(self, kind: str, raw_name: str, data: bytes, role_id: str = "") -> Dict[str, Any]:
         k = (kind or "file").lower()
         if k == "avatar":
@@ -181,8 +216,17 @@ class JuggleHubService:
             label=str(data.get("label") or ""),
             prefix=str(data.get("prefix") or ""),
             from_name=data.get("from_name"),
+            access_key=str(data.get("access_key") or ""),
         )
         self._broadcast("members_updated", {"members": res["members"]})
+        return res
+
+    def unlock_role(self, role_id: str, access_key: str = "") -> Dict[str, Any]:
+        return self.storage.verify_access_key(role_id=role_id, access_key=access_key)
+
+    def change_access_key(self, role_id: str, current_key: str, new_key: str) -> Dict[str, Any]:
+        res = self.storage.set_access_key(role_id=role_id, current_key=current_key, new_key=new_key)
+        self._broadcast("members_updated", {"members": self.storage.list_members()})
         return res
 
     def set_disk_root(self, raw_path: str) -> Dict[str, Any]:

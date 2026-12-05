@@ -55,6 +55,7 @@ class BridgeMessage:
     sha256_short: str = ""
     is_read: bool = False
     read_by: List[str] = field(default_factory=list)
+    integrity_status: str = "legacy"
     raw_preview: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:

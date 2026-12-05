@@ -3,13 +3,21 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import os
 import queue
 import re
+import socket
+import subprocess
+import sys
+import threading
+import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
+from .config import RESERVED_PORTS
 from .media_store import MAX_UPLOAD_BYTES, is_inline_media_mime
 from .service import JuggleHubService
 
@@ -21,6 +29,33 @@ def _content_disposition_attachment(filename: str) -> str:
     utf8_name = quote(filename, safe="")
     return f"attachment; filename=\"{ascii_fallback}\"; filename*=UTF-8''{utf8_name}"
 
+def _restart_after_update(srv: ThreadingHTTPServer, service: JuggleHubService, port: int) -> None:
+    """Плавно закрывает сокет старого сервера и перезапускает обновлённый Juggle Hub на том же порту."""
+    time.sleep(0.7)
+    try:
+        service.sentinel.stop()
+    except Exception:
+        pass
+    try:
+        srv.shutdown()
+        srv.server_close()
+    except Exception:
+        pass
+    root_dir = Path(__file__).resolve().parents[2]
+    if getattr(sys, "frozen", False):
+        cmd = [sys.executable, "--no-open", "--restart-wait", "--port", str(port)]
+        cwd = str(Path(sys.executable).resolve().parent)
+    else:
+        cmd = [sys.executable, "-m", "src.juggle_hub", "--no-open", "--restart-wait", "--port", str(port)]
+        cwd = str(root_dir)
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" and getattr(sys, "frozen", False) else 0
+    try:
+        subprocess.Popen(cmd, cwd=cwd, close_fds=True, creationflags=flags)
+    except Exception:
+        pass
+    os._exit(0)
+
+
 STATIC_FILES = {
     "/": "index.html",
     "/hub": "index.html",
@@ -28,6 +63,7 @@ STATIC_FILES = {
     "/hub/hub.css": "hub.css",
     "/hub/hub.js": "hub.js",
     "/hub/city3d.js": "city3d.js",
+    "/hub/city_audio.js": "city_audio.js",
     "/hub/juggle_logo.png": "juggle_logo.png",
     "/hub/juggle_wallpaper.svg": "juggle_wallpaper.svg",
     "/hub/icq_uhoh.wav": "icq_uhoh.wav",
@@ -35,6 +71,7 @@ STATIC_FILES = {
     "/hub.css": "hub.css",
     "/hub.js": "hub.js",
     "/city3d.js": "city3d.js",
+    "/city_audio.js": "city_audio.js",
     "/juggle_logo.png": "juggle_logo.png",
     "/juggle_wallpaper.svg": "juggle_wallpaper.svg",
     "/icq_uhoh.wav": "icq_uhoh.wav",
@@ -236,6 +273,12 @@ def make_handler(service: JuggleHubService):
                 elif path == "/api/hub/gifs/search":
                     q = (qs.get("q") or [""])[0]
                     self._send_json(HTTPStatus.OK, service.search_gifs(q))
+                elif path == "/api/hub/city/baron-audio":
+                    fpath, ctype = service.resolve_baron_audio()
+                    self._send_file(fpath, ctype)
+                elif path == "/api/hub/city/winter-audio":
+                    fpath, ctype = service.resolve_winter_audio()
+                    self._send_file(fpath, ctype)
                 elif path == "/api/hub/news/photos":
                     self._send_json(HTTPStatus.OK, service.list_news_photos())
                 elif path.startswith("/api/hub/news/photo/"):
@@ -271,6 +314,8 @@ def make_handler(service: JuggleHubService):
                     self._handle_sse()
                 else:
                     self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
+            except PermissionError as exc:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": str(exc)})
             except FileNotFoundError as exc:
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
             except ValueError as exc:
@@ -304,6 +349,20 @@ def make_handler(service: JuggleHubService):
                 elif path == "/api/hub/members":
                     res = service.add_member(body)
                     self._send_json(HTTPStatus.CREATED, res)
+                elif path == "/api/hub/auth/unlock":
+                    res = service.unlock_role(
+                        role_id=str(body.get("role_id") or ""),
+                        access_key=str(body.get("access_key") or ""),
+                    )
+                    code = HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN
+                    self._send_json(code, res)
+                elif path == "/api/hub/auth/change-key":
+                    res = service.change_access_key(
+                        role_id=str(body.get("role_id") or ""),
+                        current_key=str(body.get("current_key") or ""),
+                        new_key=str(body.get("new_key") or ""),
+                    )
+                    self._send_json(HTTPStatus.OK, res)
                 elif path == "/api/hub/messages/read":
                     ids = body.get("ids")
                     msg_id = str(body.get("id") or "").strip()
@@ -322,7 +381,16 @@ def make_handler(service: JuggleHubService):
                     rel = str(body.get("path") or "")
                     self._send_json(HTTPStatus.OK, service.open_bridge_file(rel))
                 elif path == "/api/hub/updates/apply":
-                    self._send_json(HTTPStatus.OK, service.apply_update())
+                    res = service.apply_update()
+                    self._send_json(HTTPStatus.OK, res)
+                    if res.get("ok") and res.get("restart_required") and not body.get("no_restart"):
+                        srv = self.server
+                        bound_port = srv.server_address[1] or service.config.port
+                        threading.Thread(
+                            target=_restart_after_update,
+                            args=(srv, service, bound_port),
+                            daemon=True,
+                        ).start()
                 elif path == "/api/hub/feedback":
                     self._send_json(HTTPStatus.CREATED, service.submit_feedback(body))
                 elif path == "/api/hub/gifs/import":
@@ -333,6 +401,8 @@ def make_handler(service: JuggleHubService):
                     self._send_json(HTTPStatus.OK, service.dismiss_crash())
                 else:
                     self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
+            except PermissionError as exc:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": str(exc)})
             except FileNotFoundError as exc:
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
             except ValueError as exc:
@@ -344,10 +414,69 @@ def make_handler(service: JuggleHubService):
     return HubRequestHandler
 
 
+class _HubHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"
+    daemon_threads = True
+
+
 def create_http_server(service: JuggleHubService) -> Tuple[ThreadingHTTPServer, str]:
     """Создаёт локальный ThreadingHTTPServer на 127.0.0.1 и возвращает (server, url)."""
     handler = make_handler(service)
-    server = ThreadingHTTPServer((service.config.host, service.config.port), handler)
-    server.daemon_threads = True
+    server = _HubHTTPServer((service.config.host, service.config.port), handler)
     host, port = server.server_address[:2]
     return server, f"http://{host}:{port}/"
+
+
+def _is_port_listening(host: str, port: int) -> bool:
+    if port <= 0:
+        return False
+    try:
+        with socket.create_connection((host, port), timeout=0.15):
+            return True
+    except OSError:
+        return False
+
+
+def _try_bind_port(service: JuggleHubService, port: int) -> Tuple[ThreadingHTTPServer, str]:
+    if port > 0 and _is_port_listening(service.config.host, port):
+        raise OSError(f"Порт {port} уже занят другим процессом")
+    service.config.port = port
+    server, url = create_http_server(service)
+    service.config.port = int(server.server_address[1])
+    return server, url
+
+
+def bind_http_server_with_fallback(
+    svc: JuggleHubService,
+    allow_fallback: bool = True,
+    restart_wait: bool = False,
+) -> Tuple[ThreadingHTTPServer, str]:
+    """Привязывает HTTP-сервер к svc.config.port или к свободному порту при конфликте."""
+    orig_port = int(svc.config.port)
+    attempts = 15 if restart_wait else 1
+    last_err: Optional[OSError] = None
+    for idx in range(attempts):
+        try:
+            return _try_bind_port(svc, orig_port)
+        except OSError as exc:
+            last_err = exc
+            if idx + 1 < attempts:
+                time.sleep(0.2)
+
+    if not allow_fallback:
+        assert last_err is not None
+        raise last_err
+
+    for cand in range(8081, 8100):
+        if cand in RESERVED_PORTS or cand == orig_port:
+            continue
+        try:
+            server, url = _try_bind_port(svc, cand)
+            svc.diagnostics.log("WARN", f"Порт {orig_port} занят — выбран свободный порт {svc.config.port}")
+            return server, url
+        except OSError:
+            continue
+
+    server, url = _try_bind_port(svc, 0)
+    svc.diagnostics.log("WARN", f"Порт {orig_port} и диапазон 8081..8099 заняты — выбран порт {svc.config.port}")
+    return server, url

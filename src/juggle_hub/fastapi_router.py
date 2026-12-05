@@ -7,7 +7,7 @@ import queue
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .media_store import MAX_UPLOAD_BYTES, is_inline_media_mime
@@ -39,6 +39,18 @@ class AddMemberPayload(BaseModel):
     label: str = Field(..., min_length=2, max_length=80)
     prefix: str = Field(..., min_length=2, max_length=12)
     from_name: Optional[str] = Field(default=None, max_length=100)
+    access_key: str = Field(default="", max_length=64)
+
+
+class UnlockRolePayload(BaseModel):
+    role_id: str = Field(..., min_length=1, max_length=32)
+    access_key: str = Field(default="", max_length=64)
+
+
+class ChangeAccessKeyPayload(BaseModel):
+    role_id: str = Field(..., min_length=1, max_length=32)
+    current_key: str = Field(default="", max_length=64)
+    new_key: str = Field(..., min_length=2, max_length=64)
 
 
 class DiskRootPayload(BaseModel):
@@ -73,6 +85,10 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
     @router.get("/hub/city3d.js")
     def hub_city3d_js() -> FileResponse:
         return FileResponse(ui_dir / "city3d.js", media_type="application/javascript; charset=utf-8")
+
+    @router.get("/hub/city_audio.js")
+    def hub_city_audio_js() -> FileResponse:
+        return FileResponse(ui_dir / "city_audio.js", media_type="application/javascript; charset=utf-8")
 
     @router.get("/hub/city/{fname}")
     def hub_city_asset(fname: str) -> FileResponse:
@@ -112,6 +128,28 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
     def hub_add_member(payload: AddMemberPayload) -> Dict[str, Any]:
         try:
             return service.add_member(payload.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @router.post("/api/hub/auth/unlock")
+    def hub_auth_unlock(payload: UnlockRolePayload) -> JSONResponse:
+        try:
+            res = service.unlock_role(role_id=payload.role_id, access_key=payload.access_key)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        status_code = 200 if res.get("ok") else 403
+        return JSONResponse(status_code=status_code, content=res)
+
+    @router.post("/api/hub/auth/change-key")
+    def hub_auth_change_key(payload: ChangeAccessKeyPayload) -> Dict[str, Any]:
+        try:
+            return service.change_access_key(
+                role_id=payload.role_id,
+                current_key=payload.current_key,
+                new_key=payload.new_key,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
@@ -215,6 +253,22 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
             return service.import_gif(await request.json())
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+
+    @router.get("/api/hub/city/baron-audio")
+    def hub_city_baron_audio() -> FileResponse:
+        try:
+            fpath, ctype = service.resolve_baron_audio()
+            return FileResponse(fpath, media_type=ctype, headers={"X-Content-Type-Options": "nosniff"})
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @router.get("/api/hub/city/winter-audio")
+    def hub_city_winter_audio() -> FileResponse:
+        try:
+            fpath, ctype = service.resolve_winter_audio()
+            return FileResponse(fpath, media_type=ctype, headers={"X-Content-Type-Options": "nosniff"})
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
 
     @router.get("/api/hub/news/photos")
     def hub_news_photos() -> Dict[str, Any]:

@@ -8,12 +8,33 @@ const EMOJIS = [
   "🤹","🏆","⭐","☕","😎","🙏","👀","💬",
 ];
 
+const AUTH_STORAGE_KEY = "juggle_auth_v1";
+
+const THEME_ORDER = ["dark", "black", "light"];
+const THEME_ICONS = { dark: "🌙", black: "🖤", light: "☀️" };
+const THEME_NAMES = { dark: "Тёмный", black: "Чёрный", light: "Светлый" };
+
 const state = {
   tab: "chat",
-  role: localStorage.getItem("juggle_role") || "",
-  theme: localStorage.getItem("juggle_theme") || "dark",
+  role: "",
+  authKey: "",
+  authenticated: false,
+  selectedLockRole: "",
+  memberModalAutoUnlock: false,
+  theme: THEME_ORDER.includes(localStorage.getItem("juggle_theme")) ? localStorage.getItem("juggle_theme") : "dark",
   wallpaper: localStorage.getItem("juggle_wp") || "pattern",
+  chatFontSize: localStorage.getItem("juggle_chat_font_size") || "14px",
+  reducedMotion: localStorage.getItem("juggle_reduced_motion") === "1",
+  weatherIntensity: Math.max(0, Math.min(200, Number(localStorage.getItem("juggle_weather_intensity") ?? 100) || 0)),
   sound: localStorage.getItem("juggle_sound") !== "off",
+  icqVolume: Math.max(0, Math.min(100, Number(localStorage.getItem("juggle_icq_vol") ?? 88))),
+  musicEnabled: localStorage.getItem("juggle_city_sound") !== "0",
+  musicVolume: Math.max(0, Math.min(100, Number(localStorage.getItem("juggle_music_vol") ?? 80))),
+  sfxEnabled: localStorage.getItem("juggle_sfx_enabled") !== "off",
+  sfxVolume: Math.max(0, Math.min(100, Number(localStorage.getItem("juggle_sfx_vol") ?? 85))),
+  toastsEnabled: localStorage.getItem("juggle_toasts") !== "off",
+  browserNotify: localStorage.getItem("juggle_browser_notify") === "1",
+  dnd: localStorage.getItem("juggle_dnd") === "1",
   activeRoom: "all",
   search: "",
   replyTo: null,
@@ -29,6 +50,26 @@ const state = {
   diskRoot: "",
   sentinel: null,
 };
+
+function loadStoredAuth() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj.role === "string" && obj.role.trim()) {
+      return { role: obj.role.trim(), key: typeof obj.key === "string" ? obj.key : "" };
+    }
+  } catch (_) {}
+  return null;
+}
+
+function saveStoredAuth(roleId, accessKey) {
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ role: roleId, key: accessKey || "" }));
+}
+
+function clearStoredAuth() {
+  localStorage.removeItem(AUTH_STORAGE_KEY);
+}
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => (
@@ -56,12 +97,22 @@ async function api(url, opts = {}) {
   return data;
 }
 
-function toast(text) {
+function toast(text, force = false) {
+  if (!force && (state.dnd || !state.toastsEnabled)) return;
   const el = document.createElement("div");
   el.className = "toast";
   el.textContent = text;
   $("toastStack").appendChild(el);
   setTimeout(() => el.remove(), 3800);
+}
+
+function sendBrowserNotification(title, body) {
+  if (state.dnd || !state.browserNotify) return;
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    const n = new Notification(title, { body: String(body || "").slice(0, 140), icon: "./juggle_logo.png" });
+    setTimeout(() => n.close(), 5000);
+  } catch (_) {}
 }
 
 let icqAudio = null;
@@ -70,9 +121,9 @@ let knownMsgIds = null;
 
 function _ensureIcqAudio() {
   if (!icqAudio) {
-    icqAudio = new Audio("./icq_uhoh.wav");
+    icqAudio = new Audio("./icq_uhoh.wav?v=240");
     icqAudio.preload = "auto";
-    icqAudio.volume = 0.88;
+    icqAudio.volume = Math.max(0, Math.min(1, (state.icqVolume ?? 88) / 100));
   }
   return icqAudio;
 }
@@ -91,8 +142,9 @@ function _playIcqSynthFallback() {
       flt.type = "bandpass";
       flt.frequency.setValueAtTime(f0 * 2.1, t0);
       flt.Q.setValueAtTime(2.6, t0);
+      const vol = Math.max(0.02, Math.min(1, (state.icqVolume ?? 88) / 100));
       g.gain.setValueAtTime(0.001, t0);
-      g.gain.linearRampToValueAtTime(0.22, t0 + 0.014);
+      g.gain.linearRampToValueAtTime(0.22 * vol, t0 + 0.014);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
       osc.connect(flt);
       flt.connect(g);
@@ -106,9 +158,10 @@ function _playIcqSynthFallback() {
 }
 
 function playIcqUhOh(force = false) {
-  if (!force && !state.sound) return;
+  if (!force && (state.dnd || !state.sound)) return;
   try {
     const a = _ensureIcqAudio();
+    a.volume = Math.max(0, Math.min(1, (state.icqVolume ?? 88) / 100));
     a.currentTime = 0;
     const p = a.play();
     if (p && typeof p.catch === "function") p.catch(() => _playIcqSynthFallback());
@@ -139,10 +192,38 @@ function avatarHtml(roleId, label, sizeCls = "av-sm") {
 }
 
 function applyTheme(t) {
-  state.theme = t === "light" ? "light" : "dark";
+  state.theme = THEME_ORDER.includes(t) ? t : "dark";
   document.documentElement.setAttribute("data-theme", state.theme);
   localStorage.setItem("juggle_theme", state.theme);
-  $("btnThemeToggle").textContent = state.theme === "dark" ? "☀️" : "🌙";
+  const btn = $("btnThemeToggle");
+  if (btn) {
+    btn.textContent = THEME_ICONS[state.theme];
+    const next = THEME_ORDER[(THEME_ORDER.indexOf(state.theme) + 1) % THEME_ORDER.length];
+    btn.title = `Скин: ${THEME_NAMES[state.theme]} (клик — ${THEME_NAMES[next]})`;
+  }
+  document.querySelectorAll(".skin-card[data-skin]").forEach((el) => {
+    el.classList.toggle("active", el.dataset.skin === state.theme);
+  });
+}
+
+function applyChatFontSize(sz) {
+  const valid = ["13px", "14px", "15.5px"].includes(sz) ? sz : "14px";
+  state.chatFontSize = valid;
+  localStorage.setItem("juggle_chat_font_size", valid);
+  document.documentElement.style.setProperty("--chat-font-size", valid);
+  document.querySelectorAll("#settingsFontRow [data-font-size]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.fontSize === valid);
+  });
+}
+
+function applyReducedMotion(on) {
+  state.reducedMotion = Boolean(on);
+  localStorage.setItem("juggle_reduced_motion", state.reducedMotion ? "1" : "0");
+  document.documentElement.classList.toggle("reduced-motion", state.reducedMotion);
+  window.JuggleCity3D?.setReducedMotion?.(state.reducedMotion);
+  cityCtrl?.setReducedMotion?.(state.reducedMotion);
+  window._juggleSyncIslands?.();
+  syncSidebarSnow();
 }
 
 function applyWallpaper(wp, bust = "") {
@@ -153,28 +234,41 @@ function applyWallpaper(wp, bust = "") {
   if (state.wallpaper === "custom" && state.hasCustomWallpaper) {
     feed.classList.add("wp-custom");
     const v = bust || Date.now();
-    const scrim = state.theme === "dark" ? "rgba(10,14,22,0.58)" : "rgba(255,255,255,0.45)";
+    const scrim = state.theme === "light" ? "rgba(255,255,255,0.45)" : (state.theme === "black" ? "rgba(8,9,12,0.62)" : "rgba(10,14,22,0.58)");
     feed.style.backgroundImage = `linear-gradient(${scrim}, ${scrim}), url('/api/hub/wallpaper?v=${v}')`;
   } else {
     feed.style.backgroundImage = "";
     feed.classList.add(`wp-${state.wallpaper === "custom" ? "pattern" : state.wallpaper}`);
   }
   document.querySelectorAll(".wp-opt").forEach((b) => b.classList.toggle("active", b.dataset.wp === state.wallpaper));
+  document.querySelectorAll("#settingsWpRow [data-set-wp]").forEach((b) => b.classList.toggle("active", b.dataset.setWp === state.wallpaper));
 }
 
 function renderRoleSelector() {
-  const sel = $("roleSelect");
-  sel.innerHTML = state.roles.map((r) => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join("");
-  if (!state.roles.some((r) => r.id === state.role) && state.roles.length) {
-    state.role = state.roles[0].id;
-  }
-  sel.value = state.role;
-  const info = roleInfo(state.role);
+  const nameEl = $("myProfileName");
+  const metaEl = $("myProfileMeta");
   const box = $("myAvatarBox");
-  box.className = `avatar av-sm av-${state.role}`;
-  box.innerHTML = state.avatars[state.role]
-    ? `<img src="${esc(state.avatars[state.role])}" alt="">`
-    : esc((info.label || "?").charAt(0).toUpperCase());
+  if (!state.authenticated || !state.role) {
+    if (nameEl) nameEl.textContent = "Профиль не выбран";
+    if (metaEl) metaEl.textContent = "🔒 Заблокировано";
+    if (box) { box.className = "avatar av-sm"; box.textContent = "🔒"; }
+    return;
+  }
+  const info = roleInfo(state.role);
+  if (nameEl) {
+    nameEl.textContent = info.label || state.role;
+    nameEl.title = info.label || state.role;
+  }
+  if (metaEl) {
+    const hasKey = info.has_key === "true";
+    metaEl.textContent = `${info.prefix || state.role.toUpperCase()} · ${hasKey ? "🔑 Ключ задан" : "🔓 Без ключа"}`;
+  }
+  if (box) {
+    box.className = `avatar av-sm av-${state.role}`;
+    box.innerHTML = state.avatars[state.role]
+      ? `<img src="${esc(state.avatars[state.role])}" alt="">`
+      : esc((info.label || "?").charAt(0).toUpperCase());
+  }
 }
 
 function msgMatchesRoom(m, roomId) {
@@ -194,26 +288,81 @@ function msgMatchesRoom(m, roomId) {
 
 let readObserver = null;
 const pendingReadQueue = new Set();
+const recentlyMarkedRead = new Map();
 let pendingReadTimer = null;
+let readPostInFlight = 0;
 
-function flushReadQueue() {
-  pendingReadTimer = null;
-  if (!pendingReadQueue.size) return;
-  const ids = Array.from(pendingReadQueue);
-  pendingReadQueue.clear();
+function rememberReadLocally(ids) {
+  const now = Date.now();
+  for (const [k, ts] of recentlyMarkedRead.entries()) {
+    if (now - ts > 12000) recentlyMarkedRead.delete(k);
+  }
   ids.forEach((id) => {
+    recentlyMarkedRead.set(id, now);
     const m = state.messages.find((x) => x.id === id);
     if (m) m.is_read = true;
+    const row = $("chatFeed")?.querySelector(`.msg-row.in[data-msg-id="${CSS.escape(id)}"]`);
+    if (row) {
+      row.dataset.unread = "0";
+      row.querySelector(".new-pill")?.remove();
+    }
   });
+}
+
+async function flushReadQueue() {
+  pendingReadTimer = null;
+  if (!pendingReadQueue.size || !state.authenticated || !state.role) return;
+  const ids = Array.from(pendingReadQueue);
+  pendingReadQueue.clear();
+  rememberReadLocally(ids);
   updateUnreadBadges();
-  api("/api/hub/messages/read", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ids, role_id: state.role }),
-  }).catch(() => {});
+  updateUnreadJumpBar();
+  readPostInFlight += 1;
+  try {
+    await api("/api/hub/messages/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids, role_id: state.role }),
+    });
+  } catch (_) {
+  } finally {
+    readPostInFlight = Math.max(0, readPostInFlight - 1);
+  }
+}
+
+async function markAllInRoomRead() {
+  if (!state.authenticated || !state.role) return;
+  const ids = state.messages
+    .filter((m) => msgMatchesRoom(m, state.activeRoom) && m.sender_role !== state.role && !m.is_read)
+    .map((m) => m.id);
+  if (!ids.length) {
+    updateUnreadBadges();
+    updateUnreadJumpBar();
+    return;
+  }
+  clearTimeout(pendingReadTimer);
+  pendingReadTimer = null;
+  ids.forEach((id) => pendingReadQueue.delete(id));
+  rememberReadLocally(ids);
+  updateUnreadBadges();
+  updateUnreadJumpBar();
+  readPostInFlight += 1;
+  try {
+    await api("/api/hub/messages/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids, role_id: state.role }),
+    });
+    toast("✓✓ Сообщения отмечены прочитанными");
+  } catch (err) {
+    toast(`❌ Не удалось отметить прочитанными: ${err.message}`);
+  } finally {
+    readPostInFlight = Math.max(0, readPostInFlight - 1);
+  }
 }
 
 function queueMarkRead(ids) {
+  if (!state.authenticated || !state.role) return;
   let added = false;
   for (const id of ids) {
     const m = state.messages.find((x) => x.id === id);
@@ -224,10 +373,15 @@ function queueMarkRead(ids) {
   }
   if (!added) return;
   clearTimeout(pendingReadTimer);
-  pendingReadTimer = setTimeout(flushReadQueue, 650);
+  pendingReadTimer = setTimeout(flushReadQueue, 450);
 }
 
 function updateUnreadBadges() {
+  if (!state.authenticated || !state.role) {
+    $("badgeUnread").hidden = true;
+    $("btnMarkAllRead").hidden = true;
+    return;
+  }
   const unreadAll = state.messages.filter((m) => m.sender_role !== state.role && !m.is_read).length;
   const b = $("badgeUnread");
   b.textContent = String(unreadAll);
@@ -240,9 +394,40 @@ function updateUnreadBadges() {
   renderSidebar();
 }
 
+function updateUnreadJumpBar() {
+  const bar = $("unreadJumpBar");
+  const txt = $("unreadJumpText");
+  const feed = $("chatFeed");
+  if (!bar || !feed || !state.authenticated || state.tab !== "chat") {
+    if (bar) bar.hidden = true;
+    return;
+  }
+  const rows = Array.from(feed.querySelectorAll('.msg-row.in[data-unread="1"]'));
+  if (!rows.length) {
+    bar.hidden = true;
+    return;
+  }
+  const feedRect = feed.getBoundingClientRect();
+  let aboveCount = 0;
+  for (const el of rows) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom <= feedRect.top + 12) aboveCount += 1;
+  }
+  if (aboveCount > 0) {
+    txt.textContent = `⬆️ Непрочитанных выше: ${aboveCount}`;
+    bar.hidden = false;
+  } else {
+    bar.hidden = true;
+  }
+}
+
 function attachReadObserver() {
   if (readObserver) readObserver.disconnect();
-  if (state.tab !== "chat" || document.hidden || typeof IntersectionObserver === "undefined") return;
+  if (!state.authenticated || !state.role || state.tab !== "chat" || document.hidden) return;
+  if (!$("authLockOverlay")?.hidden) return;
+  const cityEl = $("cityScreen");
+  if (cityEl && !cityEl.classList.contains("closed")) return;
+  if (typeof IntersectionObserver === "undefined") return;
   const feed = $("chatFeed");
   readObserver = new IntersectionObserver((entries) => {
     const seen = [];
@@ -254,9 +439,13 @@ function attachReadObserver() {
         readObserver.unobserve(ent.target);
       }
     }
-    if (seen.length) queueMarkRead(seen);
-  }, { root: feed, threshold: 0.4 });
+    if (seen.length) {
+      queueMarkRead(seen);
+      updateUnreadJumpBar();
+    }
+  }, { root: feed, threshold: 0.05 });
   feed.querySelectorAll('.msg-row.in[data-unread="1"]').forEach((el) => readObserver.observe(el));
+  updateUnreadJumpBar();
 }
 
 function renderSidebar() {
@@ -493,6 +682,11 @@ function renderMessages(scrollBottom = false) {
         ? `<span class="ticks read" title="Прочитали: ${esc(readers.join(", "))}">✓✓</span>`
         : `<span class="ticks sent" title="Доставлено в Яндекс.Диск, ещё не прочитано командой">✓</span>`)
       : "";
+    const sigBadge = m.integrity_status === "verified"
+      ? `<span class="sig-badge ok" title="Подпись отправителя подтверждена (оригинал)">🛡️</span>`
+      : (m.integrity_status === "tampered"
+        ? `<span class="sig-badge warn" title="Внимание: файл сообщения был изменён вручную после отправки!">⚠️ изменено вручную</span>`
+        : "");
     html += `<div class="msg-row ${isOut ? "out" : "in"}" data-msg-id="${esc(m.id)}" data-unread="${isUnreadIn ? "1" : "0"}">
       ${isOut ? "" : avatarHtml(m.sender_role, m.sender, "av-sm")}
       <div class="bubble">
@@ -503,6 +697,7 @@ function renderMessages(scrollBottom = false) {
         ${atts}
         <div class="bubble-meta">
           <button class="bubble-btn" type="button" data-reply="${esc(m.id)}" title="Ответить">↩️</button>
+          ${sigBadge}
           <span>${esc(fmtTime(m.timestamp_iso))}</span>
           ${ticks}
         </div>
@@ -513,6 +708,7 @@ function renderMessages(scrollBottom = false) {
   feed.innerHTML = html;
   if (scrollBottom) feed.scrollTop = feed.scrollHeight;
   attachReadObserver();
+  updateUnreadJumpBar();
 }
 
 function renderPendingBar() {
@@ -672,7 +868,26 @@ function updateSentinelBadge(st) {
   txt.textContent = st.running ? `Сторож активен · ${st.tracked_files ?? 0} файлов · Яндекс.Диск` : "Сторож на паузе";
 }
 
+function applyHealthState(h) {
+  state.diskRoot = h.disk_root || "";
+  state.roles = h.roles || [];
+  state.avatars = h.avatars || {};
+  state.hasCustomWallpaper = Boolean(h.has_custom_wallpaper);
+  state.sentinel = h.sentinel || null;
+  state.appVersion = h.version || "2.3.2";
+  state.githubRepo = h.github_repo || "Akir0us/JuggleHub";
+  state.pendingCrash = h.pending_crash || null;
+  $("appVersionLabel").textContent = `v${state.appVersion}`;
+  if ($("settingsVersionLabel")) $("settingsVersionLabel").textContent = `v${state.appVersion}`;
+  $("appRepoLabel").textContent = state.githubRepo;
+  $("crashBanner").hidden = !state.pendingCrash;
+  $("diskPathLabel").textContent = state.diskRoot ? `Диск: ${state.diskRoot}` : "Яндекс.Диск не выбран";
+  $("diskPathLabel").title = state.diskRoot;
+  updateSentinelBadge(state.sentinel);
+}
+
 async function loadAll(scrollBottom = false) {
+  if (!state.authenticated || !state.role) return;
   try {
     const [h, m, d, g] = await Promise.all([
       api("/api/hub/health"),
@@ -680,19 +895,13 @@ async function loadAll(scrollBottom = false) {
       api("/api/hub/docs"),
       api("/api/hub/gifs"),
     ]);
-    state.diskRoot = h.disk_root || "";
-    state.roles = h.roles || [];
-    state.avatars = h.avatars || {};
-    state.hasCustomWallpaper = Boolean(h.has_custom_wallpaper);
-    state.sentinel = h.sentinel || null;
-    state.appVersion = h.version || "2.2.0";
-    state.githubRepo = h.github_repo || "Akir0us/JuggleHub";
-    state.pendingCrash = h.pending_crash || null;
-    $("appVersionLabel").textContent = `v${state.appVersion}`;
-    $("appRepoLabel").textContent = state.githubRepo;
-    $("crashBanner").hidden = !state.pendingCrash;
-    if (!state.role && h.default_role) state.role = h.default_role;
-    state.messages = m.messages || [];
+    applyHealthState(h);
+    const now = Date.now();
+    state.messages = (m.messages || []).map((msg) => {
+      const markedTs = recentlyMarkedRead.get(msg.id);
+      if (markedTs && now - markedTs < 12000) return { ...msg, is_read: true };
+      return msg;
+    });
     state.docs = d.docs || [];
     state.gifs = g.gifs || [];
 
@@ -704,24 +913,19 @@ async function loadAll(scrollBottom = false) {
       if (freshIncoming.length) {
         playIcqUhOh();
         const top = freshIncoming[0];
-        toast(`💬 О-оу! Письмо от ${top.sender}: ${top.subject || top.filename}`);
+        const preview = top.subject || top.filename || "Новое сообщение";
+        toast(`💬 О-оу! Письмо от ${top.sender}: ${preview}`);
+        sendBrowserNotification(`Juggle Hub · ${top.sender}`, preview);
       }
     }
 
-    $("diskPathLabel").textContent = state.diskRoot ? `Диск: ${state.diskRoot}` : "Яндекс.Диск не выбран";
-    $("diskPathLabel").title = state.diskRoot;
-    const unreadCnt = state.messages.filter((x) => x.sender_role !== state.role && !x.is_read).length;
-    $("badgeUnread").textContent = String(unreadCnt);
-    $("badgeUnread").hidden = unreadCnt === 0;
-    cityCtrl?.setUnreadCount(unreadCnt);
     $("badgeDocs").textContent = String(state.docs.length);
     $("msgAttachDoc").innerHTML = `<option value="">📄 Док</option>` +
       state.docs.map((doc) => `<option value="${esc(doc.rel_path)}">${esc(doc.title.slice(0, 34))}</option>`).join("");
 
     renderRoleSelector();
-    updateSentinelBadge(state.sentinel);
     applyWallpaper(state.wallpaper);
-    renderSidebar();
+    updateUnreadBadges();
     renderMessages(scrollBottom);
     renderGifs();
     renderPendingBar();
@@ -796,17 +1000,29 @@ function connectSSE() {
       if (p.sentinel) { state.sentinel = p.sentinel; updateSentinelBadge(p.sentinel); }
     });
     es.addEventListener("sentinel_events", (ev) => {
+      if (!state.authenticated) return;
       const p = JSON.parse(ev.data || "{}");
       const list = p.events || [];
       const nonBridge = list.filter((x) => x.channel !== "bridge" && !x.is_own);
       if (nonBridge.length) {
         playIcqUhOh();
-        toast(`🛰️ О-оу! Новые файлы в Яндекс.Диске (${nonBridge.length})`);
+        const msg = `Новые файлы в Яндекс.Диске (${nonBridge.length})`;
+        toast(`🛰️ О-оу! ${msg}`);
+        sendBrowserNotification("Juggle Hub · Сторож", msg);
       }
       loadAll(false);
     });
     ["message_sent", "members_updated", "avatars_updated", "gifs_updated", "disk_changed", "read_updated"].forEach((t) => {
-      es.addEventListener(t, () => loadAll(t === "message_sent"));
+      es.addEventListener(t, () => {
+        if (!state.authenticated) {
+          if (t === "members_updated" || t === "avatars_updated" || t === "disk_changed") {
+            refreshLockScreenMembers();
+          }
+          return;
+        }
+        if (t === "read_updated" && readPostInFlight > 0) return;
+        loadAll(t === "message_sent");
+      });
     });
     es.addEventListener("update_changed", () => {
       if (typeof window._juggleCheckUpdates === "function") window._juggleCheckUpdates(true);
@@ -821,40 +1037,58 @@ function bindUiEvents() {
     if (b.dataset.tab === "chat") attachReadObserver();
   }));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && state.tab === "chat") attachReadObserver(); });
-  $("btnMarkAllRead").addEventListener("click", () => {
-    const ids = state.messages
-      .filter((m) => msgMatchesRoom(m, state.activeRoom) && m.sender_role !== state.role && !m.is_read)
-      .map((m) => m.id);
-    if (!ids.length) return;
-    ids.forEach((id) => pendingReadQueue.add(id));
-    flushReadQueue();
-    renderMessages(false);
-    toast("✓✓ Сообщения отмечены прочитанными");
+  $("btnMarkAllRead").addEventListener("click", () => { markAllInRoomRead(); });
+  $("btnJumpMarkAllRead")?.addEventListener("click", () => { markAllInRoomRead(); });
+  $("btnJumpFirstUnread")?.addEventListener("click", () => {
+    const first = $("chatFeed")?.querySelector('.msg-row.in[data-unread="1"]');
+    if (!first) { updateUnreadJumpBar(); return; }
+    first.scrollIntoView({ behavior: "smooth", block: "center" });
+    first.classList.remove("unread-flash");
+    void first.offsetWidth;
+    first.classList.add("unread-flash");
+    setTimeout(() => first.classList.remove("unread-flash"), 1900);
   });
-  $("btnThemeToggle").addEventListener("click", () => { applyTheme(state.theme === "dark" ? "light" : "dark"); applyWallpaper(state.wallpaper); });
+  $("chatFeed")?.addEventListener("scroll", () => updateUnreadJumpBar(), { passive: true });
+  $("btnThemeToggle").addEventListener("click", () => {
+    const next = THEME_ORDER[(THEME_ORDER.indexOf(state.theme) + 1) % THEME_ORDER.length];
+    applyTheme(next);
+    applyWallpaper(state.wallpaper);
+  });
   document.addEventListener("pointerdown", unlockAudioOnce, { once: true });
   document.addEventListener("keydown", unlockAudioOnce, { once: true });
   $("btnSoundToggle").addEventListener("click", () => {
     state.sound = !state.sound;
     localStorage.setItem("juggle_sound", state.sound ? "on" : "off");
     $("btnSoundToggle").textContent = state.sound ? "🔔" : "🔕";
+    if ($("setIcqSound")) $("setIcqSound").checked = state.sound;
     if (state.sound) {
       playIcqUhOh(true);
-      toast("🔔 Звук «Аськи» (О-оу!) включён");
+      toast("🔔 Звук «Аськи» (О-оу!) включён", true);
     } else {
-      toast("🔕 Звук уведомлений выключен");
+      toast("🔕 Звук уведомлений выключен", true);
     }
   });
   $("btnSoundTest").addEventListener("click", () => {
     playIcqUhOh(true);
-    toast("🔊 О-оу! (звук входящего письма Juggle Hub)");
+    toast("🔊 О-оу! (звук входящего письма Juggle Hub)", true);
   });
-  $("roleSelect").addEventListener("change", (e) => {
-    state.role = e.target.value;
-    localStorage.setItem("juggle_role", state.role);
+  $("btnLockSwitch")?.addEventListener("click", () => {
+    clearStoredAuth();
+    state.authenticated = false;
+    state.role = "";
+    state.authKey = "";
+    state.messages = [];
+    knownMsgIds = null;
+    pendingReadQueue.clear();
+    recentlyMarkedRead.clear();
+    if (readObserver) readObserver.disconnect();
     renderRoleSelector();
-    loadAll(false);
+    updateUnreadBadges();
+    updateUnreadJumpBar();
+    openAuthLockOverlay("");
+    toast("🔒 Профиль заблокирован — выберите аккаунт");
   });
+  $("btnChangeKey")?.addEventListener("click", () => openChangeKeyModal());
   $("searchInput").addEventListener("input", (e) => { state.search = e.target.value; renderSidebar(); renderMessages(false); });
   $("sidebarList").addEventListener("click", (e) => {
     const row = e.target.closest(".chat-row");
@@ -1142,21 +1376,44 @@ function bindPopoversAndModals() {
     } catch (err) { toast(`❌ ${err.message}`); }
   });
 
-  $("btnAddMember").addEventListener("click", () => { $("memberAlert").hidden = true; $("memberModal").hidden = false; $("memberLabel").focus(); });
+  $("btnAddMember").addEventListener("click", () => {
+    state.memberModalAutoUnlock = false;
+    $("memberAlert").hidden = true;
+    $("memberAccessKey").value = "";
+    $("memberAccessKey").type = "password";
+    $("memberModal").hidden = false;
+    $("memberLabel").focus();
+  });
+  $("btnToggleMemberKey")?.addEventListener("click", () => {
+    const inp = $("memberAccessKey");
+    inp.type = inp.type === "password" ? "text" : "password";
+  });
   ["btnCloseMember", "btnCancelMember"].forEach((id) => $(id).addEventListener("click", () => { $("memberModal").hidden = true; }));
   $("memberForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const rawKey = $("memberAccessKey").value;
     try {
-      await api("/api/hub/members", {
+      const res = await api("/api/hub/members", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label: $("memberLabel").value, prefix: $("memberPrefix").value }),
+        body: JSON.stringify({
+          label: $("memberLabel").value,
+          prefix: $("memberPrefix").value,
+          access_key: rawKey,
+        }),
       });
       $("memberLabel").value = "";
       $("memberPrefix").value = "";
+      $("memberAccessKey").value = "";
       $("memberModal").hidden = true;
+      if (state.memberModalAutoUnlock && res.member?.id) {
+        state.memberModalAutoUnlock = false;
+        await finishUnlockSession(res.member.id, rawKey.trim(), res.member.label);
+        return;
+      }
       toast("✅ Новый участник добавлен и синхронизируется через Яндекс.Диск!");
-      await loadAll(false);
+      if (state.authenticated) await loadAll(false);
+      else await refreshLockScreenMembers();
     } catch (err) { $("memberAlert").textContent = err.message; $("memberAlert").hidden = false; }
   });
 
@@ -1168,7 +1425,8 @@ function bindPopoversAndModals() {
       await api("/api/hub/settings/disk-root", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ disk_root: $("diskRootInput").value }) });
       $("diskModal").hidden = true;
       toast("📁 Папка Яндекс.Диска переподключена!");
-      await loadAll(true);
+      if (state.authenticated) await loadAll(true);
+      else await refreshLockScreenMembers();
     } catch (err) { $("diskAlert").textContent = err.message; $("diskAlert").hidden = false; }
   });
 
@@ -1204,6 +1462,8 @@ function bindSupportAndUpdates() {
     const banner = $("updateBanner");
     const cityBtn = $("btnCityUpdate");
     if (!banner) return;
+    const setUpdBtn = $("btnSettingsApplyUpd");
+    const setUpdTxt = $("settingsUpdStatus");
     if (updateAppliedVer) {
       banner.hidden = false;
       banner.classList.add("updated");
@@ -1211,6 +1471,8 @@ function bindSupportAndUpdates() {
       $("updateBannerMeta").textContent = "Перезапустите JuggleHub.exe, чтобы применить новую версию.";
       $("btnBannerApplyUpd").hidden = true;
       if (cityBtn) cityBtn.hidden = true;
+      if (setUpdBtn) setUpdBtn.hidden = true;
+      if (setUpdTxt) setUpdTxt.textContent = `✅ Обновлено до v${updateAppliedVer}. Перезапустите приложение.`;
       return;
     }
     if (u && u.has_update) {
@@ -1219,6 +1481,11 @@ function bindSupportAndUpdates() {
       if (cityBtn) {
         cityBtn.hidden = false;
         cityBtn.textContent = `⬆️ Обновить до v${u.latest_version}`;
+      }
+      if (setUpdBtn) {
+        setUpdBtn.hidden = false;
+        setUpdBtn.disabled = updateApplying;
+        setUpdBtn.textContent = updateApplying ? "⏳ Обновляю..." : `⬆️ Обновить до v${u.latest_version}`;
       }
       if (dismissedUpdateVer !== u.latest_version) {
         banner.hidden = false;
@@ -1235,13 +1502,18 @@ function bindSupportAndUpdates() {
     }
     banner.hidden = true;
     if (cityBtn) cityBtn.hidden = true;
+    if (setUpdBtn) setUpdBtn.hidden = true;
     $("btnUpdate").classList.remove("accent");
     $("btnUpdate").textContent = "⬆️";
   }
 
   async function checkUpdates(silent = false) {
     const stEl = $("updStatusText");
-    if (!silent) stEl.textContent = "Проверяю обновления в _JUGGLE_HUB и на GitHub...";
+    const setUpdTxt = $("settingsUpdStatus");
+    if (!silent) {
+      stEl.textContent = "Проверяю обновления в _JUGGLE_HUB и на GitHub...";
+      if (setUpdTxt) setUpdTxt.textContent = stEl.textContent;
+    }
     try {
       const u = await api("/api/hub/updates/check");
       state.lastUpdateInfo = u;
@@ -1269,6 +1541,8 @@ function bindSupportAndUpdates() {
       }
     } catch (err) {
       if (!silent) stEl.textContent = `Не удалось проверить обновления: ${err.message}`;
+    } finally {
+      if (setUpdTxt && stEl) setUpdTxt.textContent = stEl.textContent;
     }
   }
 
@@ -1283,10 +1557,29 @@ function bindSupportAndUpdates() {
     try {
       const res = await api("/api/hub/updates/apply", { method: "POST" });
       updateAppliedVer = res.updated_to || state.lastUpdateInfo?.latest_version || "";
-      $("updStatusText").textContent = `✅ Обновлено до v${updateAppliedVer} (${sourceLabel(res.source)})! Перезапустите JuggleHub.exe.`;
+      $("updStatusText").textContent = `⏳ Обновлено до v${updateAppliedVer} (${sourceLabel(res.source)}) — перезапускаю сервер...`;
       $("updActions").hidden = true;
       renderUpdateBanner(state.lastUpdateInfo);
-      toast(`✅ Обновление v${updateAppliedVer} установлено! Перезапустите JuggleHub.exe.`);
+      toast(`⏳ Обновление v${updateAppliedVer} установлено — перезапуск...`);
+      await new Promise((r) => setTimeout(r, 900));
+      let restarted = false;
+      for (let i = 0; i < 16; i += 1) {
+        try {
+          const r = await fetch(`/api/hub/health?t=${Date.now()}`, { cache: "no-store" });
+          if (r.ok) {
+            const h = await r.json();
+            if (!updateAppliedVer || h.version === updateAppliedVer) {
+              restarted = true;
+              window.location.reload();
+              return;
+            }
+          }
+        } catch (_) {}
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      if (!restarted) {
+        $("updStatusText").textContent = `✅ Обновлено до v${updateAppliedVer}! Перезапустите JuggleHub.exe.`;
+      }
     } catch (err) {
       $("updStatusText").textContent = `❌ Ошибка обновления: ${err.message}`;
       toast(`❌ Ошибка обновления: ${err.message}`);
@@ -1317,6 +1610,7 @@ function bindSupportAndUpdates() {
   $("btnCheckUpdNow").addEventListener("click", () => checkUpdates(false));
   $("btnApplyUpd").addEventListener("click", runApplyUpdate);
   window._juggleCheckUpdates = checkUpdates;
+  window._juggleApplyUpdate = runApplyUpdate;
   $("btnSendCrash").addEventListener("click", () => {
     const c = state.pendingCrash || {};
     openSupport("crash", `Краш Juggle Hub v${c.app_version || state.appVersion}`, `Источник: ${c.source || "app"}\n\n${(c.traceback || "").slice(-600)}`);
@@ -1414,13 +1708,226 @@ function createBrandSplash() {
 
 let cityCtrl = null;
 let currentWipBuilding = null;
+let sidebarSnowCtrl = null;
+
+function createSidebarSnow() {
+  const cv = $("sidebarSnowCanvas");
+  const ctx = cv ? cv.getContext("2d") : null;
+  let raf = 0;
+  let running = false;
+  let w = 310;
+  let h = 760;
+  let lastTs = 0;
+  let intensity = Math.max(0, Math.min(2, (state.weatherIntensity ?? 100) / 100));
+  const flakes = Array.from({ length: 76 }, (_, i) => ({
+    x: (i * 47.3) % 310,
+    y: (i * 61.7) % 760,
+    r: 1.2 + (i % 5) * 0.45,
+    vy: 14 + (i % 7) * 4.5,
+    vx: ((i % 3) - 1) * 5,
+    phase: i * 0.85,
+    alpha: 0.28 + (i % 4) * 0.14,
+    star: i % 5 === 0,
+  }));
+
+  function resize() {
+    if (!cv || !cv.parentElement) return;
+    const nw = Math.max(120, Math.round(cv.parentElement.clientWidth));
+    const nh = Math.max(240, Math.round(cv.parentElement.clientHeight));
+    if (nw !== w || nh !== h || cv.width !== nw || cv.height !== nh) {
+      w = nw;
+      h = nh;
+      cv.width = nw;
+      cv.height = nh;
+    }
+  }
+
+  function frame(ts) {
+    if (!running || !ctx) return;
+    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+    lastTs = ts;
+    resize();
+    ctx.clearRect(0, 0, w, h);
+    const activeCount = Math.min(flakes.length, Math.round(38 * intensity));
+    const speedScale = 0.55 + 0.45 * intensity;
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    for (let i = 0; i < activeCount; i += 1) {
+      const f = flakes[i];
+      f.phase += dt * 1.1;
+      f.y += f.vy * speedScale * dt;
+      f.x += (f.vx + Math.sin(f.phase) * 9) * dt;
+      if (f.y > h + 8) { f.y = -8; f.x = ((f.x % w) + w) % w; }
+      if (f.x < -8) f.x = w + 8;
+      if (f.x > w + 8) f.x = -8;
+      const col = isLight
+        ? `rgba(100, 165, 232, ${(f.alpha * 0.92).toFixed(2)})`
+        : `rgba(218, 240, 255, ${f.alpha.toFixed(2)})`;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+      if (f.star) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 0.85;
+        const s = f.r * 2.1;
+        ctx.beginPath();
+        ctx.moveTo(f.x - s, f.y); ctx.lineTo(f.x + s, f.y);
+        ctx.moveTo(f.x, f.y - s); ctx.lineTo(f.x, f.y + s);
+        ctx.stroke();
+      }
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  return {
+    setIntensity(mult) {
+      intensity = Math.max(0, Math.min(2, Number(mult) || 0));
+      if (intensity <= 0 && ctx) ctx.clearRect(0, 0, w, h);
+    },
+    setActive(on) {
+      const want = Boolean(on && ctx && !state.reducedMotion && intensity > 0);
+      if (want === running) return;
+      running = want;
+      if (running) {
+        lastTs = 0;
+        resize();
+        raf = requestAnimationFrame(frame);
+      } else {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        if (ctx) ctx.clearRect(0, 0, w, h);
+      }
+    },
+  };
+}
+
+function syncSidebarSnow() {
+  const scr = $("cityScreen");
+  const authLocked = !$("authLockOverlay")?.hidden;
+  const inChatShell = Boolean((!scr || scr.classList.contains("closed")) && !authLocked);
+  const isWinter = document.documentElement.classList.contains("winter-mode");
+  sidebarSnowCtrl?.setActive(inChatShell && isWinter && !state.reducedMotion && state.weatherIntensity > 0);
+}
+
+function syncCityAudioVisibility() {
+  const scr = $("cityScreen");
+  const authLocked = !$("authLockOverlay")?.hidden;
+  const visible = Boolean(scr && !scr.classList.contains("closed") && !authLocked);
+  window.JuggleCityAudio?.setCityVisible(visible);
+  syncSidebarSnow();
+  window._juggleSyncIslands?.();
+}
 
 function openCityScreen(show) {
   const scr = $("cityScreen");
   if (!scr) return;
   scr.classList.toggle("closed", !show);
   cityCtrl?.setActive(show);
+  syncCityAudioVisibility();
   if (!show && state.tab === "chat") attachReadObserver();
+}
+
+function initJuggleIslands() {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const pt = (t) => {
+    const s = Math.sin(t);
+    const c = Math.cos(t);
+    const d = 1 + s * s;
+    return [124 + (68 * c) / d, 25.5 + (38 * s * c) / d];
+  };
+  let pathD = "";
+  for (let i = 0; i <= 80; i += 1) {
+    const [x, y] = pt((i / 80) * Math.PI * 2);
+    pathD += `${i === 0 ? "M" : "L"} ${x.toFixed(2)},${y.toFixed(2)} `;
+  }
+  pathD += "Z";
+
+  const ballSpecs = [
+    { glow: "#f3921e", core: "#fff7dc" },
+    { glow: "#eb412b", core: "#ffffff" },
+    { glow: "#38e8ff", core: "#f0fcff" },
+  ];
+  const islands = [
+    { el: $("cityJuggleIsland"), mode: "city", balls: [] },
+    { el: $("stageJuggleIsland"), mode: "stage", balls: [] },
+  ].filter((x) => x.el);
+
+  islands.forEach((isl) => {
+    isl.el.querySelectorAll(".island-inf-glow, .island-inf-groove, .island-inf-track").forEach((p) => p.setAttribute("d", pathD));
+    const grp = isl.el.querySelector(".island-balls");
+    if (!grp) return;
+    grp.innerHTML = "";
+    isl.balls = ballSpecs.map((spec) => {
+      const g = document.createElementNS(SVG_NS, "g");
+      const trail = document.createElementNS(SVG_NS, "circle");
+      trail.setAttribute("r", "3.0");
+      trail.setAttribute("fill", spec.glow);
+      trail.setAttribute("fill-opacity", "0.55");
+      const aura = document.createElementNS(SVG_NS, "circle");
+      aura.setAttribute("r", "8.2");
+      aura.setAttribute("fill", spec.glow);
+      aura.setAttribute("fill-opacity", "0.48");
+      const core = document.createElementNS(SVG_NS, "circle");
+      core.setAttribute("r", "4.5");
+      core.setAttribute("fill", spec.core);
+      core.setAttribute("stroke", spec.glow);
+      core.setAttribute("stroke-width", "1.6");
+      g.appendChild(trail);
+      g.appendChild(aura);
+      g.appendChild(core);
+      grp.appendChild(g);
+      return { g, trail, aura, core };
+    });
+    isl.el.addEventListener("click", () => {
+      isl.el.classList.remove("is-pulsing");
+      void isl.el.offsetWidth;
+      isl.el.classList.add("is-pulsing");
+      if (isl.mode === "city") {
+        switchTab("chat");
+        openCityScreen(false);
+      } else {
+        openCityScreen(true);
+      }
+    });
+  });
+
+  let phase = 0;
+  let lastTs = 0;
+  let raf = 0;
+  function placeAt(p) {
+    islands.forEach((isl) => {
+      isl.balls.forEach((b, idx) => {
+        const ang = p + (idx * Math.PI * 2) / 3;
+        const [bx, by] = pt(ang);
+        const [tx, ty] = pt(ang - 0.19);
+        b.g.setAttribute("transform", `translate(${bx.toFixed(2)}, ${by.toFixed(2)})`);
+        b.trail.setAttribute("cx", (tx - bx).toFixed(2));
+        b.trail.setAttribute("cy", (ty - by).toFixed(2));
+      });
+    });
+  }
+  function tick(ts) {
+    if (state.reducedMotion || document.hidden) { raf = 0; return; }
+    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+    lastTs = ts;
+    phase += dt * 1.95;
+    placeAt(phase);
+    raf = requestAnimationFrame(tick);
+  }
+  function sync() {
+    if (state.reducedMotion || document.hidden) {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      placeAt(0.45);
+      return;
+    }
+    if (!raf) {
+      lastTs = 0;
+      raf = requestAnimationFrame(tick);
+    }
+  }
+  document.addEventListener("visibilitychange", sync);
+  window._juggleSyncIslands = sync;
+  sync();
 }
 
 function initCityScreen() {
@@ -1452,6 +1959,52 @@ function initCityScreen() {
     },
   });
   if (!cityCtrl) openCityScreen(false);
+
+  const winterBtn = $("cityWinterToggle");
+  const chatWinterBtn = $("btnChatWinter");
+  sidebarSnowCtrl = createSidebarSnow();
+  const applyWinterMode = (on) => {
+    const flag = Boolean(on);
+    document.documentElement.classList.toggle("winter-mode", flag);
+    localStorage.setItem("juggle_city_winter", flag ? "1" : "0");
+    if (cityCtrl && cityCtrl.isWinterMode() !== flag) cityCtrl.setWinterMode(flag);
+    else window.JuggleCityAudio?.setWinterMode(flag);
+    if (winterBtn) {
+      winterBtn.classList.toggle("is-on", flag);
+      winterBtn.textContent = flag ? "❄️ Зима" : "🌃 Ночь";
+      winterBtn.setAttribute("aria-pressed", String(flag));
+    }
+    if (chatWinterBtn) {
+      chatWinterBtn.classList.toggle("is-on", flag);
+      chatWinterBtn.textContent = flag ? "❄️ Зима" : "❄️";
+      chatWinterBtn.setAttribute("aria-pressed", String(flag));
+    }
+    if ($("setWinterMode")) $("setWinterMode").checked = flag;
+    syncSidebarSnow();
+  };
+  window._juggleApplyWinterMode = applyWinterMode;
+  const initialWinter = cityCtrl ? cityCtrl.isWinterMode() : (localStorage.getItem("juggle_city_winter") !== "0");
+  applyWinterMode(initialWinter);
+  winterBtn?.addEventListener("click", () => applyWinterMode(!document.documentElement.classList.contains("winter-mode")));
+  chatWinterBtn?.addEventListener("click", () => applyWinterMode(!document.documentElement.classList.contains("winter-mode")));
+
+  const soundBtn = $("citySoundToggle");
+  const syncSoundBtn = (snap) => {
+    if (!soundBtn || !snap) return;
+    soundBtn.classList.toggle("is-on", snap.enabled);
+    soundBtn.classList.toggle("is-waiting", snap.enabled && !snap.unlocked);
+    soundBtn.textContent = snap.enabled ? "🔔 Звук" : "🔇 Тихо";
+    soundBtn.title = snap.enabled
+      ? (snap.unlocked ? "Музыка «Щелкунчик» и звуки города включены (клик — выключить)" : "Кликните в любом месте для запуска музыки «Щелкунчик»")
+      : "Звуки города выключены (клик — включить)";
+    soundBtn.setAttribute("aria-pressed", String(snap.enabled));
+    state.musicEnabled = Boolean(snap.enabled);
+    if ($("setCityMusic")) $("setCityMusic").checked = state.musicEnabled;
+  };
+  window.JuggleCityAudio?.onChange(syncSoundBtn);
+  window.JuggleCityAudio?.setWinterMode(cityCtrl ? cityCtrl.isWinterMode() : true);
+  soundBtn?.addEventListener("click", () => { window.JuggleCityAudio?.toggle(); });
+  syncCityAudioVisibility();
   $("btnOpenCity").addEventListener("click", () => openCityScreen(true));
   $("btnCityEnterChat").addEventListener("click", () => { switchTab("chat"); openCityScreen(false); });
   $("cityClubBadge").addEventListener("click", () => { switchTab("chat"); openCityScreen(false); });
@@ -1466,17 +2019,432 @@ function initCityScreen() {
   });
 }
 
+function selectAuthMemberCard(roleId) {
+  state.selectedLockRole = roleId;
+  document.querySelectorAll(".auth-member-card").forEach((el) => {
+    el.classList.toggle("selected", el.dataset.authRole === roleId);
+  });
+  const form = $("authKeyForm");
+  const info = state.roles.find((r) => r.id === roleId);
+  if (!info || !form) {
+    if (form) form.hidden = true;
+    return;
+  }
+  const hasKey = info.has_key === "true";
+  $("authSelectedInfo").innerHTML = `${avatarHtml(info.id, info.label, "av-sm")} <span>${esc(info.label)}</span> <span class="auth-prefix-pill">${esc(info.prefix)}</span>`;
+  $("authKeyLabel").textContent = hasKey
+    ? "🔑 Ключ доступа (PIN или кодовое слово)"
+    : "🔓 У профиля пока нет ключа — нажмите «Открыть замок», чтобы войти";
+  $("authKeyInput").placeholder = hasKey ? "Введите ключик..." : "Ключ пока не задан (необязательно)";
+  $("authKeyInput").value = info.prefill_key || "";
+  $("authKeyInput").type = "password";
+  $("authError").hidden = true;
+  form.hidden = false;
+  $("authKeyInput").focus();
+}
+
+function renderAuthLockOverlay() {
+  const grid = $("authMemberGrid");
+  if (!grid) return;
+  if (!state.roles.length) {
+    grid.innerHTML = `<div class="muted-sm">Участники не найдены — проверьте папку Яндекс.Диска или добавьте первого участника.</div>`;
+    $("authKeyForm").hidden = true;
+    return;
+  }
+  grid.innerHTML = state.roles.map((r) => {
+    const hasKey = r.has_key === "true";
+    const sel = state.selectedLockRole === r.id ? " selected" : "";
+    return `<button type="button" class="auth-member-card${sel}" data-auth-role="${esc(r.id)}">
+      ${avatarHtml(r.id, r.label, "av-sm")}
+      <div class="auth-card-body">
+        <div class="auth-card-name" title="${esc(r.label)}">${esc(r.label)}</div>
+        <div class="auth-card-meta"><span class="auth-prefix-pill">${esc(r.prefix)}</span><span>${hasKey ? "С ключом" : "Без ключа"}</span></div>
+      </div>
+      <span class="auth-lock-badge" title="${hasKey ? "Защищён ключом" : "Открытый профиль"}">${hasKey ? "🔑" : "🔓"}</span>
+    </button>`;
+  }).join("");
+  if (state.selectedLockRole && state.roles.some((r) => r.id === state.selectedLockRole)) {
+    selectAuthMemberCard(state.selectedLockRole);
+  } else {
+    $("authKeyForm").hidden = true;
+  }
+}
+
+function openAuthLockOverlay(preselectRole = "") {
+  state.selectedLockRole = preselectRole || "";
+  $("authError").hidden = true;
+  renderAuthLockOverlay();
+  $("authLockOverlay").hidden = false;
+  syncCityAudioVisibility();
+}
+
+async function refreshLockScreenMembers() {
+  try {
+    const h = await api("/api/hub/health");
+    applyHealthState(h);
+    renderAuthLockOverlay();
+  } catch (_) {}
+}
+
+async function finishUnlockSession(roleId, accessKey, label = "") {
+  saveStoredAuth(roleId, accessKey);
+  state.role = roleId;
+  state.authKey = accessKey;
+  state.authenticated = true;
+  state.selectedLockRole = "";
+  knownMsgIds = null;
+  $("authLockOverlay").hidden = true;
+  syncCityAudioVisibility();
+  renderRoleSelector();
+  await loadAll(true);
+  const shortName = (label || roleInfo(roleId).label || roleId).split(" (")[0];
+  toast(`🔓 Добро пожаловать, ${shortName}!`);
+}
+
+function openChangeKeyModal() {
+  if (!state.authenticated || !state.role) return;
+  const info = roleInfo(state.role);
+  const hasKey = info.has_key === "true";
+  $("changeKeyProfileLabel").textContent = `Профиль: ${info.label} (${info.prefix})`;
+  $("currentKeyWrap").hidden = !hasKey;
+  $("currentKeyInput").value = "";
+  $("currentKeyInput").required = hasKey;
+  $("newKeyInput").value = "";
+  $("confirmKeyInput").value = "";
+  $("changeKeyAlert").hidden = true;
+  ["currentKeyInput", "newKeyInput", "confirmKeyInput"].forEach((id) => { $(id).type = "password"; });
+  $("changeKeyModal").hidden = false;
+  (hasKey ? $("currentKeyInput") : $("newKeyInput")).focus();
+}
+
+function bindAuthAndKeyEvents() {
+  $("authMemberGrid")?.addEventListener("click", (e) => {
+    const card = e.target.closest(".auth-member-card");
+    if (card?.dataset.authRole) selectAuthMemberCard(card.dataset.authRole);
+  });
+  $("btnToggleAuthKey")?.addEventListener("click", () => {
+    const inp = $("authKeyInput");
+    inp.type = inp.type === "password" ? "text" : "password";
+  });
+  $("authKeyForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const roleId = state.selectedLockRole;
+    if (!roleId) return;
+    const keyVal = $("authKeyInput").value;
+    $("authError").hidden = true;
+    try {
+      const res = await api("/api/hub/auth/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role_id: roleId, access_key: keyVal }),
+      });
+      await finishUnlockSession(roleId, keyVal.trim(), res.role?.label || "");
+    } catch (err) {
+      $("authError").textContent = err.message || "Неверный ключ доступа 🔑";
+      $("authError").hidden = false;
+      const panel = $("authKeyForm");
+      panel.classList.remove("shake");
+      void panel.offsetWidth;
+      panel.classList.add("shake");
+      $("authKeyInput").select();
+      $("authKeyInput").focus();
+    }
+  });
+  $("btnAuthNewMember")?.addEventListener("click", () => {
+    state.memberModalAutoUnlock = true;
+    $("memberAlert").hidden = true;
+    $("memberAccessKey").value = "";
+    $("memberAccessKey").type = "password";
+    $("memberModal").hidden = false;
+    $("memberLabel").focus();
+  });
+  $("btnAuthDiskRoot")?.addEventListener("click", () => {
+    $("diskAlert").hidden = true;
+    $("diskRootInput").value = state.diskRoot;
+    $("diskModal").hidden = false;
+  });
+  ["btnCloseChangeKey", "btnCancelChangeKey"].forEach((id) => {
+    $(id)?.addEventListener("click", () => { $("changeKeyModal").hidden = true; });
+  });
+  document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const inp = $(btn.dataset.togglePw);
+      if (inp) inp.type = inp.type === "password" ? "text" : "password";
+    });
+  });
+  $("changeKeyForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("changeKeyAlert").hidden = true;
+    const cur = $("currentKeyInput").value;
+    const nw = $("newKeyInput").value.trim();
+    const cf = $("confirmKeyInput").value.trim();
+    if (nw !== cf) {
+      $("changeKeyAlert").textContent = "Новые ключи доступа не совпадают.";
+      $("changeKeyAlert").hidden = false;
+      return;
+    }
+    try {
+      await api("/api/hub/auth/change-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role_id: state.role, current_key: cur, new_key: nw }),
+      });
+      state.authKey = nw;
+      saveStoredAuth(state.role, nw);
+      $("changeKeyModal").hidden = true;
+      await loadAll(false);
+      toast("🔑 Ключ доступа успешно обновлён!");
+    } catch (err) {
+      $("changeKeyAlert").textContent = err.message;
+      $("changeKeyAlert").hidden = false;
+    }
+  });
+}
+
+async function bootApp() {
+  try {
+    const h = await api("/api/hub/health");
+    applyHealthState(h);
+    const saved = loadStoredAuth();
+    if (saved && state.roles.some((r) => r.id === saved.role)) {
+      try {
+        const res = await api("/api/hub/auth/unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role_id: saved.role, access_key: saved.key }),
+        });
+        if (res.ok) {
+          state.role = saved.role;
+          state.authKey = saved.key;
+          state.authenticated = true;
+          $("authLockOverlay").hidden = true;
+          syncCityAudioVisibility();
+          await loadAll(true);
+          return;
+        }
+      } catch (_) {
+        clearStoredAuth();
+      }
+      openAuthLockOverlay(saved.role);
+      return;
+    }
+    clearStoredAuth();
+    renderRoleSelector();
+    openAuthLockOverlay("");
+  } catch (err) {
+    toast(`Ошибка подключения: ${err.message}`);
+    openAuthLockOverlay("");
+  }
+}
+
+function applyWeatherIntensity(val) {
+  const pct = Math.max(0, Math.min(200, Math.round(Number(val) || 0)));
+  state.weatherIntensity = pct;
+  localStorage.setItem("juggle_weather_intensity", String(pct));
+  if ($("setWeatherIntensity")) $("setWeatherIntensity").value = String(pct);
+  if ($("setWeatherIntensityVal")) $("setWeatherIntensityVal").textContent = `${pct}%`;
+  const mult = pct / 100;
+  sidebarSnowCtrl?.setIntensity?.(mult);
+  cityCtrl?.setWeatherIntensity?.(mult);
+  window.JuggleCity3D?.setWeatherIntensity?.(mult);
+  syncSidebarSnow();
+}
+
+function applyAudioSettings() {
+  localStorage.setItem("juggle_music_vol", String(state.musicVolume));
+  localStorage.setItem("juggle_sfx_enabled", state.sfxEnabled ? "on" : "off");
+  localStorage.setItem("juggle_sfx_vol", String(state.sfxVolume));
+  localStorage.setItem("juggle_icq_vol", String(state.icqVolume));
+  window.JuggleCityAudio?.setMusicVolume?.(state.musicVolume / 100);
+  window.JuggleCityAudio?.setSfxEnabled?.(state.sfxEnabled);
+  window.JuggleCityAudio?.setSfxVolume?.(state.sfxVolume / 100);
+  if (icqAudio) icqAudio.volume = Math.max(0, Math.min(1, state.icqVolume / 100));
+}
+
+function syncSettingsUi() {
+  applyTheme(state.theme);
+  applyWallpaper(state.wallpaper);
+  applyChatFontSize(state.chatFontSize);
+  applyReducedMotion(state.reducedMotion);
+  applyWeatherIntensity(state.weatherIntensity);
+  applyAudioSettings();
+  if ($("setEcoMode")) $("setEcoMode").checked = state.reducedMotion;
+  if ($("setWinterMode")) $("setWinterMode").checked = document.documentElement.classList.contains("winter-mode");
+  if ($("setCityMusic")) $("setCityMusic").checked = window.JuggleCityAudio ? window.JuggleCityAudio.isEnabled() : state.musicEnabled;
+  if ($("setMusicVolume")) $("setMusicVolume").value = String(state.musicVolume);
+  if ($("setMusicVolumeVal")) $("setMusicVolumeVal").textContent = `${state.musicVolume}%`;
+  if ($("setCitySfx")) $("setCitySfx").checked = state.sfxEnabled;
+  if ($("setSfxVolume")) $("setSfxVolume").value = String(state.sfxVolume);
+  if ($("setSfxVolumeVal")) $("setSfxVolumeVal").textContent = `${state.sfxVolume}%`;
+  if ($("setIcqSound")) $("setIcqSound").checked = state.sound;
+  if ($("btnSoundToggle")) $("btnSoundToggle").textContent = state.sound ? "🔔" : "🔕";
+  if ($("setIcqVolume")) $("setIcqVolume").value = String(state.icqVolume);
+  if ($("setIcqVolumeVal")) $("setIcqVolumeVal").textContent = `${state.icqVolume}%`;
+  if ($("setToastsEnabled")) $("setToastsEnabled").checked = state.toastsEnabled;
+  if ($("setBrowserNotify")) $("setBrowserNotify").checked = state.browserNotify;
+  if ($("setDndMode")) $("setDndMode").checked = state.dnd;
+}
+
+function initSettingsModal() {
+  const modal = $("settingsModal");
+  if (!modal) return;
+  const openSettings = () => {
+    syncSettingsUi();
+    modal.hidden = false;
+  };
+  const closeSettings = () => { modal.hidden = true; };
+
+  ["btnCitySettings", "btnSidebarSettings", "btnChatSettings"].forEach((id) => {
+    $(id)?.addEventListener("click", openSettings);
+  });
+  $("btnCloseSettings")?.addEventListener("click", closeSettings);
+  modal.addEventListener("click", (e) => { if (e.target === modal) closeSettings(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeSettings(); });
+
+  $("settingsSkinGrid")?.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-skin]");
+    if (!card) return;
+    applyTheme(card.dataset.skin);
+    applyWallpaper(state.wallpaper);
+  });
+  $("settingsWpRow")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-set-wp]");
+    if (!btn) return;
+    if (btn.dataset.setWp === "custom") { $("wallPicker")?.click(); return; }
+    applyWallpaper(btn.dataset.setWp);
+  });
+  $("settingsFontRow")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-font-size]");
+    if (!btn) return;
+    applyChatFontSize(btn.dataset.fontSize);
+  });
+  $("setEcoMode")?.addEventListener("change", (e) => applyReducedMotion(e.target.checked));
+  $("setWinterMode")?.addEventListener("change", (e) => window._juggleApplyWinterMode?.(e.target.checked));
+  $("setWeatherIntensity")?.addEventListener("input", (e) => applyWeatherIntensity(e.target.value));
+
+  $("setCityMusic")?.addEventListener("change", (e) => {
+    state.musicEnabled = e.target.checked;
+    window.JuggleCityAudio?.setEnabled?.(state.musicEnabled);
+  });
+  $("setMusicVolume")?.addEventListener("input", (e) => {
+    state.musicVolume = Number(e.target.value);
+    if ($("setMusicVolumeVal")) $("setMusicVolumeVal").textContent = `${state.musicVolume}%`;
+    applyAudioSettings();
+  });
+  $("setCitySfx")?.addEventListener("change", (e) => {
+    state.sfxEnabled = e.target.checked;
+    applyAudioSettings();
+  });
+  $("setSfxVolume")?.addEventListener("input", (e) => {
+    state.sfxVolume = Number(e.target.value);
+    if ($("setSfxVolumeVal")) $("setSfxVolumeVal").textContent = `${state.sfxVolume}%`;
+    applyAudioSettings();
+  });
+  $("setIcqSound")?.addEventListener("change", (e) => {
+    state.sound = e.target.checked;
+    localStorage.setItem("juggle_sound", state.sound ? "on" : "off");
+    if ($("btnSoundToggle")) $("btnSoundToggle").textContent = state.sound ? "🔔" : "🔕";
+  });
+  $("setIcqVolume")?.addEventListener("input", (e) => {
+    state.icqVolume = Number(e.target.value);
+    if ($("setIcqVolumeVal")) $("setIcqVolumeVal").textContent = `${state.icqVolume}%`;
+    applyAudioSettings();
+  });
+  $("btnTestIcqSettings")?.addEventListener("click", () => {
+    playIcqUhOh(true);
+    toast("🔊 О-оу! Тест звука входящих писем", true);
+  });
+  $("setToastsEnabled")?.addEventListener("change", (e) => {
+    state.toastsEnabled = e.target.checked;
+    localStorage.setItem("juggle_toasts", state.toastsEnabled ? "on" : "off");
+  });
+  $("setBrowserNotify")?.addEventListener("change", async (e) => {
+    if (!("Notification" in window)) {
+      e.target.checked = false;
+      toast("⚠️ Системные уведомления не поддерживаются этим окном", true);
+      return;
+    }
+    if (e.target.checked) {
+      const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      state.browserNotify = perm === "granted";
+      e.target.checked = state.browserNotify;
+      if (!state.browserNotify) toast("🚫 Доступ к системным уведомлениям запрещён в браузере", true);
+    } else {
+      state.browserNotify = false;
+    }
+    localStorage.setItem("juggle_browser_notify", state.browserNotify ? "1" : "0");
+  });
+  $("btnTestNotifySettings")?.addEventListener("click", async () => {
+    if (!("Notification" in window)) {
+      toast("⚠️ Уведомления браузера не поддерживаются", true);
+      return;
+    }
+    const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (perm !== "granted") {
+      toast("🚫 Разрешите уведомления для этого окна", true);
+      return;
+    }
+    new Notification("Juggle Hub · Тест уведомлений", { body: "О-оу! Системные уведомления работают отлично.", icon: "./juggle_logo.png" });
+  });
+  $("setDndMode")?.addEventListener("change", (e) => {
+    state.dnd = e.target.checked;
+    localStorage.setItem("juggle_dnd", state.dnd ? "1" : "0");
+    toast(state.dnd ? "🌙 Режим «Не беспокоить» включён" : "🔔 Уведомления снова активны", true);
+  });
+  $("btnSettingsCheckUpd")?.addEventListener("click", () => window._juggleCheckUpdates?.(false));
+  $("btnSettingsApplyUpd")?.addEventListener("click", () => window._juggleApplyUpdate?.());
+  $("btnSettingsDiskRoot")?.addEventListener("click", () => {
+    closeSettings();
+    $("diskAlert").hidden = true;
+    $("diskRootInput").value = state.diskRoot;
+    $("diskModal").hidden = false;
+  });
+  $("btnSettingsReset")?.addEventListener("click", () => {
+    [
+      "juggle_theme", "juggle_wp", "juggle_chat_font_size", "juggle_reduced_motion",
+      "juggle_weather_intensity", "juggle_sound", "juggle_icq_vol", "juggle_music_vol",
+      "juggle_sfx_enabled", "juggle_sfx_vol", "juggle_toasts", "juggle_browser_notify", "juggle_dnd",
+    ].forEach((k) => localStorage.removeItem(k));
+    state.theme = "dark";
+    state.wallpaper = "pattern";
+    state.chatFontSize = "14px";
+    state.reducedMotion = false;
+    state.weatherIntensity = 100;
+    state.sound = true;
+    state.icqVolume = 88;
+    state.musicEnabled = true;
+    state.musicVolume = 80;
+    state.sfxEnabled = true;
+    state.sfxVolume = 85;
+    state.toastsEnabled = true;
+    state.browserNotify = false;
+    state.dnd = false;
+    window.JuggleCityAudio?.setEnabled?.(true);
+    window._juggleApplyWinterMode?.(true);
+    syncSettingsUi();
+    toast("↺ Настройки сброшены по умолчанию", true);
+  });
+}
+
 const splash = createBrandSplash();
 applyTheme(state.theme);
+applyChatFontSize(state.chatFontSize);
+applyReducedMotion(state.reducedMotion);
 $("btnSoundToggle").textContent = state.sound ? "🔔" : "🔕";
 bindUiEvents();
 bindPopoversAndModals();
+bindAuthAndKeyEvents();
 bindSupportAndUpdates();
 splash.setProgress(42, "Строим 3D Джагл-Сити...");
 initCityScreen();
+initJuggleIslands();
+initSettingsModal();
+syncSettingsUi();
 splash.setProgress(75, "Синхронизация с Яндекс.Диском...");
-loadAll(true).finally(() => {
-  cityCtrl?.setUnreadCount(state.messages.filter((x) => x.sender_role !== state.role && !x.is_read).length);
+bootApp().finally(() => {
+  if (state.authenticated) {
+    cityCtrl?.setUnreadCount(state.messages.filter((x) => x.sender_role !== state.role && !x.is_read).length);
+  }
   splash.finish();
 });
 connectSSE();

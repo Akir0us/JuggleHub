@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -63,7 +64,7 @@ def _extract_body(payload: Dict[str, Any]) -> str:
             parts.append(val.strip())
     if not parts:
         # Компактное человекочитаемое резюме остальных верхнеуровневых ключей
-        skip = {"id", "date", "from", "to", "type", "status", "mode", "no_auto_exec", "in_reply_to", "subject", "attachments"}
+        skip = {"id", "date", "created_at", "from", "to", "type", "status", "mode", "no_auto_exec", "in_reply_to", "subject", "attachments", "sig"}
         for k, v in payload.items():
             if k in skip:
                 continue
@@ -86,15 +87,34 @@ def _extract_title(md_path: Path) -> str:
     return md_path.stem
 
 
+def _compute_msg_sig(payload: Dict[str, Any], secret_key: str) -> str:
+    canonical = (
+        f"{payload.get('id', '')}|{payload.get('created_at', '')}|"
+        f"{payload.get('from', '')}|{payload.get('subject', '')}|{payload.get('message', '')}"
+    )
+    return hmac.new(secret_key.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
+
+
+def _signing_key_for_role(role_id: str, raw_members: Optional[List[Dict[str, str]]]) -> str:
+    if raw_members:
+        for m in raw_members:
+            if m.get("id") == role_id:
+                ak = str(m.get("access_key") or "").strip()
+                if ak:
+                    return ak
+                break
+    return f"juggle-msg:{role_id}"
+
+
 class BridgeStorage:
     """Чтение и безопасная атомарная запись писем моста, реестра участников и витрины документов."""
 
     def __init__(self, config: HubConfig) -> None:
         self.config = config
 
-    def list_members(self) -> List[Dict[str, str]]:
-        """Возвращает участников из _JUGGLE_HUB/members.json или базовые пресеты."""
-        merged: Dict[str, Dict[str, str]] = {}
+    def _load_members_raw(self) -> List[Dict[str, Any]]:
+        """Загружает сырых участников из _JUGGLE_HUB/members.json (включая access_key) или базовые пресеты."""
+        merged: Dict[str, Dict[str, Any]] = {}
         mf = self.config.members_file
         if mf.exists():
             try:
@@ -109,29 +129,108 @@ class BridgeStorage:
                             "prefix": str(item["prefix"]).strip().upper(),
                             "from_name": str(item.get("from_name") or item["label"]).strip(),
                             "own_prefixes": str(item.get("own_prefixes") or f"{str(item['prefix']).strip().upper()}-"),
+                            "access_key": str(item.get("access_key") or "").strip(),
+                            "demo_prefill": bool(item.get("demo_prefill")),
                             "custom": "true",
                         }
             except Exception:
                 pass
         if not merged:
-            return [{**v, "custom": "false"} for v in ROLE_PRESETS.values()]
+            return [{**v, "access_key": "", "demo_prefill": False, "custom": "false"} for v in ROLE_PRESETS.values()]
         if "ai_bridge" not in merged:
-            merged["ai_bridge"] = {**ROLE_PRESETS["ai_bridge"], "custom": "false"}
+            merged["ai_bridge"] = {**ROLE_PRESETS["ai_bridge"], "access_key": "", "demo_prefill": False, "custom": "false"}
         return list(merged.values())
 
-    def add_member(self, label: str, prefix: str, from_name: Optional[str] = None) -> Dict[str, Any]:
-        """Добавляет нового участника в общий файл _JUGGLE_HUB/members.json (синхронизируется всем)."""
+    @staticmethod
+    def _to_public_member(member: Dict[str, Any]) -> Dict[str, str]:
+        """Возвращает публичную карточку участника без сырого ключа доступа (кроме стартового demo_prefill)."""
+        ak = str(member.get("access_key") or "").strip()
+        has_key = "true" if ak else "false"
+        prefill_key = ak if (bool(member.get("demo_prefill")) and ak) else ""
+        return {
+            "id": str(member["id"]),
+            "label": str(member["label"]),
+            "prefix": str(member["prefix"]),
+            "from_name": str(member["from_name"]),
+            "own_prefixes": str(member["own_prefixes"]),
+            "custom": str(member.get("custom", "true")),
+            "has_key": has_key,
+            "prefill_key": prefill_key,
+        }
+
+    def _write_members_file(self, raw_members: List[Dict[str, Any]]) -> None:
+        """Атомарно сохраняет пользовательских участников (вместе с ключами доступа) в members.json."""
+        payload_members: List[Dict[str, Any]] = []
+        for m in raw_members:
+            if m.get("custom") != "true":
+                continue
+            entry: Dict[str, Any] = {
+                "id": m["id"],
+                "label": m["label"],
+                "prefix": m["prefix"],
+                "from_name": m["from_name"],
+                "own_prefixes": m["own_prefixes"],
+            }
+            ak = str(m.get("access_key") or "").strip()
+            if ak:
+                entry["access_key"] = ak
+            if bool(m.get("demo_prefill")):
+                entry["demo_prefill"] = True
+            payload_members.append(entry)
+        self._atomic_write_text(
+            self.config.members_file,
+            json.dumps(
+                {
+                    "mode": "data_only",
+                    "no_auto_exec": True,
+                    "updated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                    "members": payload_members,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+        )
+
+    def _validate_access_key(self, raw_key: str, *, required: bool = False, strip_ok: bool = False) -> str:
+        val = "" if raw_key is None else str(raw_key)
+        if not strip_ok and val and val != val.strip():
+            raise ValueError("Ключ доступа не должен начинаться или заканчиваться пробелом.")
+        clean = val.strip()
+        if not clean:
+            if required:
+                raise ValueError("Ключ доступа должен содержать от 2 до 32 символов.")
+            return ""
+        if len(clean) < 2 or len(clean) > 32:
+            raise ValueError("Ключ доступа должен содержать от 2 до 32 символов.")
+        if scan_sensitive_text(clean, extra_terms=self.config.extra_sensitive_terms):
+            raise ValueError("Предохранитель 152-ФЗ: не указывайте секреты или паспортные данные в ключе доступа.")
+        return clean
+
+    def list_members(self) -> List[Dict[str, str]]:
+        """Возвращает публичный список участников из _JUGGLE_HUB/members.json (без access_key)."""
+        return [self._to_public_member(m) for m in self._load_members_raw()]
+
+    def add_member(
+        self,
+        label: str,
+        prefix: str,
+        from_name: Optional[str] = None,
+        access_key: str = "",
+    ) -> Dict[str, Any]:
+        """Добавляет нового участника в общий файл _JUGGLE_HUB/members.json (сохраняя ключи всех участников)."""
         lbl = label.strip()
         pref = re.sub(r"[^A-Za-z0-9_]", "", prefix.strip().upper())
         if len(lbl) < 2 or len(lbl) > 80:
             raise ValueError("Укажите имя и роль участника (от 2 до 80 символов).")
         if not re.fullmatch(r"[A-Z][A-Z0-9_]{1,11}", pref):
             raise ValueError("Префикс должен начинаться с латинской буквы и содержать 2–12 символов (A-Z, 0-9, _).")
-        if scan_sensitive_text(lbl):
+        if scan_sensitive_text(lbl, extra_terms=self.config.extra_sensitive_terms):
             raise ValueError("Предохранитель 152-ФЗ: не указывайте секреты или паспортные данные в имени.")
+        clean_key = self._validate_access_key(access_key, required=False, strip_ok=False)
 
-        current = self.list_members()
-        if any(m["prefix"].upper() == pref or m["id"] == pref.lower() for m in current):
+        current_raw = self._load_members_raw()
+        if any(m["prefix"].upper() == pref or m["id"] == pref.lower() for m in current_raw):
             raise ValueError(f"Участник с префиксом «{pref}» уже существует.")
 
         new_item = {
@@ -140,25 +239,46 @@ class BridgeStorage:
             "prefix": pref,
             "from_name": (from_name or lbl).strip(),
             "own_prefixes": f"{pref}-",
+            "access_key": clean_key,
             "custom": "true",
         }
-        custom_only = [m for m in current if m.get("custom") == "true"]
-        custom_only.append(new_item)
-        self._atomic_write_text(
-            self.config.members_file,
-            json.dumps(
-                {
-                    "mode": "data_only",
-                    "no_auto_exec": True,
-                    "updated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-                    "members": custom_only,
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
-            + "\n",
-        )
-        return {"ok": True, "member": new_item, "members": self.list_members()}
+        current_raw.append(new_item)
+        self._write_members_file(current_raw)
+        return {"ok": True, "member": self._to_public_member(new_item), "members": self.list_members()}
+
+    def verify_access_key(self, role_id: str, access_key: str = "") -> Dict[str, Any]:
+        """Проверяет ключ доступа профиля (Замок и ключик)."""
+        rid = re.sub(r"[^a-z0-9_]", "", str(role_id or "").strip().lower())
+        if not rid:
+            raise ValueError("Участник не найден.")
+        target = next((m for m in self._load_members_raw() if m["id"] == rid), None)
+        if not target:
+            raise ValueError("Участник не найден.")
+        expected = str(target.get("access_key") or "").strip()
+        if expected:
+            provided = str(access_key or "").strip()
+            if not hmac.compare_digest(expected, provided):
+                return {"ok": False, "error": "Неверный ключ доступа 🔑"}
+        return {"ok": True, "role": self._to_public_member(target), "has_key": bool(expected)}
+
+    def set_access_key(self, role_id: str, current_key: str, new_key: str) -> Dict[str, Any]:
+        """Устанавливает или меняет ключ доступа участника в _JUGGLE_HUB/members.json."""
+        rid = re.sub(r"[^a-z0-9_]", "", str(role_id or "").strip().lower())
+        if not rid:
+            raise ValueError("Участник не найден.")
+        raw_members = self._load_members_raw()
+        target = next((m for m in raw_members if m["id"] == rid), None)
+        if not target:
+            raise ValueError("Участник не найден.")
+        expected = str(target.get("access_key") or "").strip()
+        if expected and not hmac.compare_digest(expected, str(current_key or "").strip()):
+            raise PermissionError("Текущий ключ доступа неверный.")
+        clean_new = self._validate_access_key(new_key, required=True, strip_ok=True)
+        target["access_key"] = clean_new
+        target["demo_prefill"] = False
+        target["custom"] = "true"
+        self._write_members_file(raw_members)
+        return {"ok": True, "role_id": rid, "has_key": True}
 
     def _norm_role(self, role_id: Optional[str]) -> str:
         raw = (role_id or self.config.default_role or "member").strip().lower()
@@ -258,14 +378,14 @@ class BridgeStorage:
         viewer = self._norm_role(viewer_role)
         receipts = self.load_all_read_receipts()
         viewer_read = receipts.get(viewer, set())
-        members = self.list_members()
+        raw_members = self._load_members_raw()
         messages: List[BridgeMessage] = []
         for f in sorted(bdir.iterdir()):
             if not f.is_file() or is_temp_sync_file(f):
                 continue
             if f.suffix.lower() not in MESSAGE_SUFFIXES:
                 continue
-            msg = self._parse_message_file(f, viewer_read, members)
+            msg = self._parse_message_file(f, viewer_read, raw_members)
             if not msg:
                 continue
             msg.read_by = sorted(r for r, ids in receipts.items() if msg.id in ids and r != msg.sender_role)
@@ -309,13 +429,20 @@ class BridgeStorage:
             subject = str(raw.get("subject") or raw.get("type") or msg_id)
             created_at = str(raw.get("created_at") or "")
             ts_iso = created_at if len(created_at) >= 19 else mtime_iso
+            sender_role = _infer_role_from_name(f.name, sender, members)
+            sig_val = str(raw.get("sig") or "").strip()
+            if not sig_val:
+                integrity_status = "legacy"
+            else:
+                expected_sig = _compute_msg_sig(raw, _signing_key_for_role(sender_role, members))
+                integrity_status = "verified" if hmac.compare_digest(sig_val, expected_sig) else "tampered"
             return BridgeMessage(
                 id=msg_id,
                 filename=f.name,
                 date=str(raw.get("date") or ts_iso[:10]),
                 timestamp_iso=ts_iso,
                 sender=sender,
-                sender_role=_infer_role_from_name(f.name, sender, members),
+                sender_role=sender_role,
                 recipients=recipients,
                 msg_type=str(raw.get("type") or "message"),
                 subject=subject,
@@ -328,6 +455,7 @@ class BridgeStorage:
                 size_bytes=st.st_size,
                 sha256_short=h_short,
                 is_read=(msg_id in read_ids),
+                integrity_status=integrity_status,
                 raw_preview=raw,
             )
 
@@ -384,9 +512,9 @@ class BridgeStorage:
         if warnings and not allow_sensitive:
             raise ValueError(f"Предохранитель 152-ФЗ/секретов: обнаружено ({', '.join(warnings)}). Очистите текст или подтвердите отправку.")
 
-        members_list = self.list_members()
-        members_map = {m["id"]: m for m in members_list}
-        role = members_map.get(role_id) or (members_list[0] if members_list else ROLE_PRESETS["member"])
+        raw_members = self._load_members_raw()
+        members_map = {m["id"]: m for m in raw_members}
+        role = members_map.get(role_id) or (raw_members[0] if raw_members else ROLE_PRESETS["member"])
         now = datetime.now().astimezone()
         stamp = now.strftime("%Y%m%d-%H%M%S")
         suffix = secrets.token_hex(2)
@@ -412,9 +540,14 @@ class BridgeStorage:
             "no_auto_exec": True,
             "status": "sent",
         }
+        payload["sig"] = _compute_msg_sig(payload, _signing_key_for_role(str(role["id"]), raw_members))
         self._atomic_write_text(target, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+        try:
+            os.chmod(target, 0o444)
+        except OSError:
+            pass
         self.mark_read(msg_id, role_id=role_id)
-        parsed = self._parse_message_file(target, self.load_read_markers(role_id), self.list_members())
+        parsed = self._parse_message_file(target, self.load_read_markers(role_id), raw_members)
         if parsed:
             parsed.is_read = True
             parsed.read_by = []
