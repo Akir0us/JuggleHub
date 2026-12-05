@@ -1,17 +1,20 @@
 /* Звуковой движок «Джагл-Сити» v2.3.4: «Танец феи Драже», FX зданий, громкость и Bouncing-Yaris грув Барона */
 (function () {
   const LS_SOUND = "juggle_city_sound";
-  const LS_MUSIC_VOL = "juggle_music_vol";
-  const LS_SFX_VOL = "juggle_sfx_vol";
+  const LS_MUSIC_VOL = "juggle_city_music_gain";
+  const LS_SFX_VOL = "juggle_city_sfx_gain";
   const LS_SFX_ON = "juggle_sfx_on";
   const NIGHT_NOTES = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
-  const AMBIENT_LEVEL = 0.14;
-  const AMBIENT_DUCKED = 0.02;
-  const BARON_LEVEL = 0.26;
-  const FX_BASE_GAIN = 0.1625;
+  const WINTER_MP3_LEVEL = 0.76;
+  const AMBIENT_LEVEL = 0.28;
+  const AMBIENT_DUCKED = 0.04;
+  const BARON_LEVEL = 0.84;
+  const FX_BASE_GAIN = 0.42;
 
   function readClampedVol(key, defVal) {
-    const raw = Number(localStorage.getItem(key));
+    const item = localStorage.getItem(key);
+    if (item === null || item === "") return defVal;
+    const raw = Number(item);
     return Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : defVal;
   }
 
@@ -48,7 +51,7 @@
   let enabled = localStorage.getItem(LS_SOUND) !== "0";
   let winterMode = localStorage.getItem("juggle_city_winter") !== "0";
   let musicVolume = readClampedVol(LS_MUSIC_VOL, 0.7);
-  let sfxVolume = readClampedVol(LS_SFX_VOL, 0.8);
+  let sfxVolume = readClampedVol(LS_SFX_VOL, 0.7);
   let sfxEnabled = localStorage.getItem(LS_SFX_ON) !== "0";
   let winterSeqStep = 0;
   let cityVisible = true;
@@ -414,6 +417,7 @@
       loadWinterBuffer();
     }
     const useWinterMp3 = Boolean(winterMode && winterBuf);
+    const targetMp3 = (baronHover ? AMBIENT_DUCKED : WINTER_MP3_LEVEL) * musicVolume;
     const targetAmb = (baronHover ? AMBIENT_DUCKED : AMBIENT_LEVEL) * musicVolume;
     if (ctx && fxGain) {
       rampGain(fxGain, sfxEnabled ? FX_BASE_GAIN * sfxVolume : 0.0001, 0.06);
@@ -427,7 +431,7 @@
       clearTimeout(ambTimer);
       ambTimer = null;
       rampGain(ambGain, 0.0001, 0.25);
-      startWinterBgm(targetAmb);
+      startWinterBgm(targetMp3);
     } else {
       stopWinterBgm(0.30);
       rampGain(ambGain, targetAmb, baronHover ? 0.25 : 0.45);

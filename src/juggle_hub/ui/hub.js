@@ -25,13 +25,13 @@ const state = {
   wallpaper: localStorage.getItem("juggle_wp") || "pattern",
   chatFontSize: localStorage.getItem("juggle_chat_font_size") || "14px",
   reducedMotion: localStorage.getItem("juggle_reduced_motion") === "1",
-  weatherIntensity: Math.max(0, Math.min(200, Number(localStorage.getItem("juggle_weather_intensity") ?? 100) || 0)),
+  weatherIntensity: Math.max(0, Math.min(200, Number(localStorage.getItem("juggle_weather_pct") ?? 100))),
   sound: localStorage.getItem("juggle_sound") !== "off",
-  icqVolume: Math.max(0, Math.min(100, Number(localStorage.getItem("juggle_icq_vol") ?? 88))),
+  icqVolume: Math.max(0, Math.min(100, Number(localStorage.getItem("juggle_icq_pct") ?? 70))),
   musicEnabled: localStorage.getItem("juggle_city_sound") !== "0",
-  musicVolume: Math.max(0, Math.min(100, Number(localStorage.getItem("juggle_music_vol") ?? 80))),
+  musicVolume: Math.max(0, Math.min(100, Number(localStorage.getItem("juggle_music_pct") ?? 70))),
   sfxEnabled: localStorage.getItem("juggle_sfx_enabled") !== "off",
-  sfxVolume: Math.max(0, Math.min(100, Number(localStorage.getItem("juggle_sfx_vol") ?? 85))),
+  sfxVolume: Math.max(0, Math.min(100, Number(localStorage.getItem("juggle_sfx_pct") ?? 70))),
   toastsEnabled: localStorage.getItem("juggle_toasts") !== "off",
   browserNotify: localStorage.getItem("juggle_browser_notify") === "1",
   dnd: localStorage.getItem("juggle_dnd") === "1",
@@ -123,7 +123,7 @@ function _ensureIcqAudio() {
   if (!icqAudio) {
     icqAudio = new Audio("./icq_uhoh.wav?v=240");
     icqAudio.preload = "auto";
-    icqAudio.volume = Math.max(0, Math.min(1, (state.icqVolume ?? 88) / 100));
+    icqAudio.volume = Math.max(0, Math.min(1, (state.icqVolume ?? 70) / 100));
   }
   return icqAudio;
 }
@@ -142,7 +142,7 @@ function _playIcqSynthFallback() {
       flt.type = "bandpass";
       flt.frequency.setValueAtTime(f0 * 2.1, t0);
       flt.Q.setValueAtTime(2.6, t0);
-      const vol = Math.max(0.02, Math.min(1, (state.icqVolume ?? 88) / 100));
+      const vol = Math.max(0.02, Math.min(1, (state.icqVolume ?? 70) / 100));
       g.gain.setValueAtTime(0.001, t0);
       g.gain.linearRampToValueAtTime(0.22 * vol, t0 + 0.014);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
@@ -161,7 +161,7 @@ function playIcqUhOh(force = false) {
   if (!force && (state.dnd || !state.sound)) return;
   try {
     const a = _ensureIcqAudio();
-    a.volume = Math.max(0, Math.min(1, (state.icqVolume ?? 88) / 100));
+    a.volume = Math.max(0, Math.min(1, (state.icqVolume ?? 70) / 100));
     a.currentTime = 0;
     const p = a.play();
     if (p && typeof p.catch === "function") p.catch(() => _playIcqSynthFallback());
@@ -2238,9 +2238,9 @@ async function bootApp() {
 }
 
 function applyWeatherIntensity(val) {
-  const pct = Math.max(0, Math.min(200, Math.round(Number(val) || 0)));
+  const pct = Math.max(0, Math.min(200, Math.round(Number(val) ?? 100)));
   state.weatherIntensity = pct;
-  localStorage.setItem("juggle_weather_intensity", String(pct));
+  localStorage.setItem("juggle_weather_pct", String(pct));
   if ($("setWeatherIntensity")) $("setWeatherIntensity").value = String(pct);
   if ($("setWeatherIntensityVal")) $("setWeatherIntensityVal").textContent = `${pct}%`;
   const mult = pct / 100;
@@ -2251,10 +2251,10 @@ function applyWeatherIntensity(val) {
 }
 
 function applyAudioSettings() {
-  localStorage.setItem("juggle_music_vol", String(state.musicVolume));
+  localStorage.setItem("juggle_music_pct", String(state.musicVolume));
   localStorage.setItem("juggle_sfx_enabled", state.sfxEnabled ? "on" : "off");
-  localStorage.setItem("juggle_sfx_vol", String(state.sfxVolume));
-  localStorage.setItem("juggle_icq_vol", String(state.icqVolume));
+  localStorage.setItem("juggle_sfx_pct", String(state.sfxVolume));
+  localStorage.setItem("juggle_icq_pct", String(state.icqVolume));
   window.JuggleCityAudio?.setMusicVolume?.(state.musicVolume / 100);
   window.JuggleCityAudio?.setSfxEnabled?.(state.sfxEnabled);
   window.JuggleCityAudio?.setSfxVolume?.(state.sfxVolume / 100);
@@ -2402,8 +2402,9 @@ function initSettingsModal() {
   $("btnSettingsReset")?.addEventListener("click", () => {
     [
       "juggle_theme", "juggle_wp", "juggle_chat_font_size", "juggle_reduced_motion",
-      "juggle_weather_intensity", "juggle_sound", "juggle_icq_vol", "juggle_music_vol",
-      "juggle_sfx_enabled", "juggle_sfx_vol", "juggle_toasts", "juggle_browser_notify", "juggle_dnd",
+      "juggle_weather_intensity", "juggle_weather_pct", "juggle_sound", "juggle_icq_vol", "juggle_icq_pct",
+      "juggle_music_vol", "juggle_music_pct", "juggle_city_music_gain", "juggle_city_sfx_gain",
+      "juggle_sfx_enabled", "juggle_sfx_vol", "juggle_sfx_pct", "juggle_toasts", "juggle_browser_notify", "juggle_dnd",
     ].forEach((k) => localStorage.removeItem(k));
     state.theme = "dark";
     state.wallpaper = "pattern";
@@ -2411,11 +2412,11 @@ function initSettingsModal() {
     state.reducedMotion = false;
     state.weatherIntensity = 100;
     state.sound = true;
-    state.icqVolume = 88;
+    state.icqVolume = 70;
     state.musicEnabled = true;
-    state.musicVolume = 80;
+    state.musicVolume = 70;
     state.sfxEnabled = true;
-    state.sfxVolume = 85;
+    state.sfxVolume = 70;
     state.toastsEnabled = true;
     state.browserNotify = false;
     state.dnd = false;
@@ -2439,6 +2440,8 @@ splash.setProgress(42, "Строим 3D Джагл-Сити...");
 initCityScreen();
 initJuggleIslands();
 initSettingsModal();
+applyAudioSettings();
+applyWeatherIntensity(state.weatherIntensity);
 syncSettingsUi();
 splash.setProgress(75, "Синхронизация с Яндекс.Диском...");
 bootApp().finally(() => {
