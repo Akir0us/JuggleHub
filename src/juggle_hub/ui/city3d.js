@@ -1,9 +1,9 @@
-/* Живой «Джагл-Сити» v2.3.3 (Akira × Blade Runner) — Новогодний снег 2.5D, гирлянды, шапка Санты Барону, звук */
+/* Живой «Джагл-Сити» v2.4.7 (Akira × Blade Runner) — 2.5D параллакс без искажений, сугробы, жонглёр на крыше, робот-школа */
 (function () {
   const W = 1600;
   const H = 900;
-  const PAR_X = 0.020;
-  const PAR_Y = 0.014;
+  const PAR_X = 0.010;
+  const PAR_Y = 0.006;
   const LS_WEATHER_INTENSITY = "juggle_weather_intensity";
   const LS_REDUCED_MOTION = "juggle_reduced_motion";
 
@@ -116,9 +116,17 @@
   // Точные 4 угла LED-экрана NEWS на city_akira_base.webp (1600×900)
   const NEWS_QUAD = [[481, 232], [640, 244], [623, 405], [462, 415]];
 
-  // Точные координаты обеих спиралей памятника ДНК (снизу вверх)
-  const DNA_A = [[1024,462],[1014,424],[1024,382],[1052,344],[1096,306],[1124,268],[1122,232],[1092,208],[1034,196]];
-  const DNA_B = [[1066,464],[1082,424],[1106,384],[1098,344],[1062,306],[1036,268],[1052,232],[1092,216],[1142,226]];
+  // Точные координаты обеих спиралей памятника ДНК (сэмплировано по city_akira_base.webp)
+  const DNA_A = [
+    [1018, 193], [1052, 200], [1084, 212], [1106, 232], [1118, 260],
+    [1113, 288], [1092, 314], [1066, 338], [1038, 362], [1020, 388],
+    [1018, 416], [1026, 444], [1038, 468],
+  ];
+  const DNA_B = [
+    [1142, 224], [1106, 225], [1082, 232], [1056, 254], [1044, 284],
+    [1054, 312], [1074, 338], [1095, 362], [1104, 388], [1096, 410],
+    [1082, 436], [1068, 454], [1058, 468],
+  ];
 
   // Маячки на антеннах и тарелках крыши переднего плана fg_roof.webp (%)
   const ROOF_BEACONS = [
@@ -201,12 +209,20 @@
   }
 
   function samplePolyline(pts, u) {
-    const t = Math.max(0, Math.min(0.9999, u)) * (pts.length - 1);
+    const n = pts.length - 1;
+    const t = Math.max(0, Math.min(0.9999, u)) * n;
     const i = Math.floor(t);
     const f = t - i;
-    const p0 = pts[i];
-    const p1 = pts[Math.min(pts.length - 1, i + 1)];
-    return [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f];
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[Math.min(n, i + 1)];
+    const p3 = pts[Math.min(n, i + 2)];
+    const f2 = f * f;
+    const f3 = f2 * f;
+    return [
+      0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * f + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * f2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * f3),
+      0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * f + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * f2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * f3),
+    ];
   }
 
   function solveLinear8(A, b) {
@@ -250,12 +266,27 @@
     const fsSrc = `precision mediump float;
       uniform sampler2D uBase; uniform sampler2D uDepth;
       uniform vec2 uMouse; uniform vec2 uStr; varying vec2 vUv;
+      float sampleSmoothDepth(vec2 uv) {
+        float r = 0.008;
+        float s = texture2D(uDepth, clamp(uv, 0.002, 0.998)).r * 4.0;
+        s += texture2D(uDepth, clamp(uv + vec2(-r, 0.0), 0.002, 0.998)).r * 2.0;
+        s += texture2D(uDepth, clamp(uv + vec2( r, 0.0), 0.002, 0.998)).r * 2.0;
+        s += texture2D(uDepth, clamp(uv + vec2(0.0, -r), 0.002, 0.998)).r * 2.0;
+        s += texture2D(uDepth, clamp(uv + vec2(0.0,  r), 0.002, 0.998)).r * 2.0;
+        s += texture2D(uDepth, clamp(uv + vec2(-r, -r), 0.002, 0.998)).r;
+        s += texture2D(uDepth, clamp(uv + vec2( r, -r), 0.002, 0.998)).r;
+        s += texture2D(uDepth, clamp(uv + vec2(-r,  r), 0.002, 0.998)).r;
+        s += texture2D(uDepth, clamp(uv + vec2( r,  r), 0.002, 0.998)).r;
+        return s / 16.0;
+      }
       void main(){
-        float d1 = texture2D(uDepth, vUv).r;
+        float d1 = sampleSmoothDepth(vUv);
         vec2 off1 = (d1 - 0.5) * uMouse * uStr;
-        float d2 = texture2D(uDepth, clamp(vUv + off1 * 0.5, 0.002, 0.998)).r;
+        float d2 = sampleSmoothDepth(vUv + off1 * 0.5);
         float d = mix(d1, d2, 0.5);
-        vec2 uv = clamp(vUv + (d - 0.5) * uMouse * uStr, 0.002, 0.998);
+        float edge = smoothstep(0.0, 0.038, vUv.x) * smoothstep(1.0, 0.962, vUv.x)
+                   * smoothstep(0.0, 0.038, vUv.y) * smoothstep(1.0, 0.962, vUv.y);
+        vec2 uv = clamp(vUv + (d - 0.5) * uMouse * uStr * edge, 0.001, 0.999);
         gl_FragColor = texture2D(uBase, uv);
       }`;
     const compile = (type, src) => {
@@ -317,82 +348,114 @@
     return api;
   }
 
-  // 3 медленных контактных шара над крышей STORE / магазин (строгий контакт dist == 2*R)
-  function drawContactBalls(ctx, cx, roofY, R, t, boost) {
-    const rC = (2 * R) / Math.sqrt(3);
-    const baseAngle = t * 0.34 + Math.sin(t * 0.68) * 0.24;
-    const cy = roofY - 102 + Math.sin(t * 0.68) * 6;
-    const tints = [
-      { hi: "#ffffff", mid: "#e8c8ff", rim: "#ff5cf0", refl: "rgba(56,232,255,0.48)" },
-      { hi: "#ffffff", mid: "#ccf6ff", rim: "#38e8ff", refl: "rgba(255,92,240,0.45)" },
-      { hi: "#ffffff", mid: "#ffe8cc", rim: "#ff9e44", refl: "rgba(180,110,255,0.45)" },
-    ];
-    // Мягкий неон-блик от шаров на крыше магазина
-    const pool = ctx.createRadialGradient(cx, roofY + 2, 6, cx, roofY + 2, 130);
-    pool.addColorStop(0, `rgba(255, 110, 240, ${(0.28 + boost * 0.16).toFixed(2)})`);
-    pool.addColorStop(0.55, `rgba(56, 232, 255, ${(0.14 + boost * 0.08).toFixed(2)})`);
+  const CLUB_POLY = [
+    [774, 52], [834, 52], [840, 76], [876, 218], [876, 286], [860, 374],
+    [836, 545], [772, 545], [748, 374], [732, 286], [732, 218], [768, 76],
+  ];
+
+  function pointInPoly(px, py, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-6) + xi)) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  function createDepthSampler(depthUrl) {
+    const DW = 320, DH = 180;
+    const depthGrid = new Uint8Array(DW * DH);
+    let ready = false;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = DW;
+      c.height = DH;
+      const g = c.getContext("2d");
+      if (!g) return;
+      g.drawImage(img, 0, 0, DW, DH);
+      const px = g.getImageData(0, 0, DW, DH).data;
+      for (let i = 0; i < DW * DH; i++) depthGrid[i] = px[i * 4];
+      ready = true;
+    };
+    img.src = depthUrl;
+    return function sceneDepthAt(x, y) {
+      if (!ready) return 1;
+      const fx = Math.max(0, Math.min(DW - 1, (x / W) * (DW - 1)));
+      const fy = Math.max(0, Math.min(DH - 1, (y / H) * (DH - 1)));
+      const x0 = Math.floor(fx), y0 = Math.floor(fy);
+      const x1 = Math.min(DW - 1, x0 + 1), y1 = Math.min(DH - 1, y0 + 1);
+      const tx = fx - x0, ty = fy - y0;
+      const d0 = depthGrid[y0 * DW + x0] + (depthGrid[y0 * DW + x1] - depthGrid[y0 * DW + x0]) * tx;
+      const d1 = depthGrid[y1 * DW + x0] + (depthGrid[y1 * DW + x1] - depthGrid[y1 * DW + x0]) * tx;
+      return (d0 + (d1 - d0) * ty) / 255;
+    };
+  }
+
+  // Настоящий 3D-каскад из 3 глянцевых шаров над вывеской STORE (siteswap 3, сортировка по z)
+  function drawStoreCascade3D(ctx, cx, handY, t, boost) {
+    const pool = ctx.createRadialGradient(cx, handY + 28, 6, cx, handY + 28, 118);
+    pool.addColorStop(0, `rgba(210, 95, 255, ${(0.24 + boost * 0.16).toFixed(2)})`);
+    pool.addColorStop(0.55, `rgba(56, 232, 255, ${(0.12 + boost * 0.08).toFixed(2)})`);
     pool.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = pool;
     ctx.beginPath();
-    ctx.ellipse(cx, roofY + 2, 128, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, handY + 28, 116, 16, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const balls = [0, 1, 2].map((i) => {
-      const a = baseAngle + (i * Math.PI * 2) / 3;
-      return { x: cx + Math.cos(a) * rC, y: cy + Math.sin(a) * rC, a, tint: tints[i] };
-    });
+    const palette = [
+      { hi: "#ffffff", mid: "#d78eff", dark: "#341458", rim: "#d25eff" },
+      { hi: "#ffffff", mid: "#ffd17a", dark: "#5c2a0c", rim: "#ffaa3b" },
+      { hi: "#ffffff", mid: "#80f3ff", dark: "#0f3354", rim: "#38e8ff" },
+    ];
+    const throwW = 64;
+    const gAcc = 480;
+    const vY = 392; // flight time T_f = 2*vY/g ≈ 1.63s; normalized u in [0,1]: y = handY - vY*tf*u + 0.5*g*(tf*u)^2
+    const tf = (2 * vY) / gAcc;
+    const baseR = 16.5;
+
+    const balls = palette.map((pal, i) => {
+      const cyc = (t * 0.44 + i / 3) % 1;
+      const toRight = cyc < 0.5;
+      const u = toRight ? cyc * 2 : (cyc - 0.5) * 2;
+      const s = toRight ? -1 + 2 * u : 1 - 2 * u;
+      const tau = u * tf;
+      const x = cx + s * throwW;
+      const y = handY - vY * tau + 0.5 * gAcc * tau * tau;
+      const z = Math.sin(cyc * Math.PI * 2) * 0.92;
+      return { x, y, z, r: baseR * (1 + 0.18 * z), pal };
+    }).sort((a, b) => a.z - b.z);
 
     balls.forEach((b) => {
       ctx.save();
-      const aura = ctx.createRadialGradient(b.x, b.y, R * 0.72, b.x, b.y, R * 1.48);
-      aura.addColorStop(0, boost ? "rgba(255,120,245,0.28)" : "rgba(160,210,255,0.16)");
+      const aura = ctx.createRadialGradient(b.x, b.y, b.r * 0.65, b.x, b.y, b.r * 1.65);
+      aura.addColorStop(0, boost ? "rgba(255,150,250,0.34)" : "rgba(155,215,255,0.20)");
       aura.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, R * 1.48, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, b.r * 1.65, 0, Math.PI * 2);
       ctx.fill();
 
-      const g = ctx.createRadialGradient(b.x - R * 0.34, b.y - R * 0.36, R * 0.08, b.x, b.y, R);
-      g.addColorStop(0, b.tint.hi);
-      g.addColorStop(0.32, b.tint.mid);
-      g.addColorStop(0.76, "#282b5a");
-      g.addColorStop(0.94, b.tint.rim);
-      g.addColorStop(1, "rgba(20, 16, 48, 0.92)");
+      const g = ctx.createRadialGradient(b.x - b.r * 0.34, b.y - b.r * 0.36, b.r * 0.08, b.x, b.y, b.r);
+      g.addColorStop(0, b.pal.hi);
+      g.addColorStop(0.28, b.pal.mid);
+      g.addColorStop(0.76, b.pal.dark);
+      g.addColorStop(0.95, b.pal.rim);
+      g.addColorStop(1, "rgba(12,14,32,0.95)");
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, R, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Внутренний перекатывающийся блик кристалла (показывает медленное качение)
-      const rollX = b.x + Math.cos(b.a * 1.6) * R * 0.28;
-      const rollY = b.y + Math.sin(b.a * 1.6) * R * 0.24;
-      const caust = ctx.createRadialGradient(rollX, rollY, 2, rollX, rollY, R * 0.55);
-      caust.addColorStop(0, b.tint.refl);
-      caust.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = caust;
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
       ctx.beginPath();
-      ctx.arc(b.x, b.y, R * 0.96, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-      ctx.beginPath();
-      ctx.ellipse(b.x - R * 0.34, b.y - R * 0.36, R * 0.22, R * 0.13, -0.55, 0, Math.PI * 2);
+      ctx.ellipse(b.x - b.r * 0.34, b.y - b.r * 0.36, b.r * 0.23, b.r * 0.13, -0.55, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     });
-
-    // Тонкие искры в 3 точках идеального касания шаров
-    for (let i = 0; i < 3; i++) {
-      const p1 = balls[i], p2 = balls[(i + 1) % 3];
-      const mx = (p1.x + p2.x) * 0.5, my = (p1.y + p2.y) * 0.5;
-      const kg = ctx.createRadialGradient(mx, my, 1, mx, my, 13);
-      kg.addColorStop(0, "rgba(255,255,255,0.78)");
-      kg.addColorStop(1, "rgba(255,92,240,0)");
-      ctx.fillStyle = kg;
-      ctx.beginPath();
-      ctx.arc(mx, my, 13, 0, Math.PI * 2);
-      ctx.fill();
-    }
   }
 
   function drawBeam(ctx, x1, y1, x2, y2, rgbaTpl, width) {
@@ -408,6 +471,488 @@
     ctx.stroke();
   }
 
+  // (#1) Оборачивающаяся LED-строка МАГАЗИН (372 -> 201 -> 134) с перспективой и сканлайнами
+  function drawStoreMarquee(ctx, mCanvas, dx, dy, t, boost) {
+    const mCtx = mCanvas.getContext("2d");
+    const mw = mCanvas.width, mh = mCanvas.height;
+    const msg = "МАГАЗИН · JUGGLE STORE · БУЛАВЫ · МЯЧИ · КОЛЬЦА · ";
+    mCtx.clearRect(0, 0, mw, mh);
+    mCtx.font = "900 28px 'Segoe UI', system-ui, sans-serif";
+    const textW = mCtx.measureText(msg).width;
+    const scroll = (t * (boost ? 76 : 52)) % textW;
+    mCtx.textBaseline = "middle";
+    mCtx.shadowColor = "rgba(65, 245, 255, 0.9)";
+    mCtx.shadowBlur = boost ? 11 : 7;
+    mCtx.fillStyle = "#b8fbff";
+    for (let rep = -1; rep < 3; rep++) {
+      mCtx.fillText(msg, rep * textW - scroll, mh * 0.52);
+    }
+    mCtx.shadowBlur = 0;
+    mCtx.fillStyle = "rgba(6, 22, 34, 0.36)";
+    for (let y = 0; y < mh; y += 3) mCtx.fillRect(0, y, mw, 1);
+
+    const drawFace = (x0, x1, yT0, yT1, yB0, yB1, u0, u1, alpha, foreshorten) => {
+      const span = Math.max(1, x1 - x0);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < span; i++) {
+        const f = i / span;
+        const pf = foreshorten < 1 ? Math.pow(f, foreshorten) : 1 - Math.pow(1 - f, 1 / foreshorten);
+        const u = u0 + (u1 - u0) * pf;
+        const sx = Math.min(mw - 2, Math.max(0, u * mw));
+        const yt = yT0 + (yT1 - yT0) * f + dy;
+        const yb = yB0 + (yB1 - yB0) * f + dy;
+        ctx.drawImage(mCanvas, sx, 0, 1.5, mh, x0 + i + dx, yt, 1.4, yb - yt);
+      }
+      ctx.restore();
+    };
+    // Левая грань (136..199, укорочение влево) и правая грань (203..369), угол 201 чистый
+    drawFace(137, 199, 454, 466, 482, 499, 0.0, 0.29, 0.84 + boost * 0.12, 0.82);
+    drawFace(203, 369, 467, 457, 501, 490, 0.29, 1.0, 0.94 + boost * 0.06, 1.06);
+  }
+
+  // (#2) Табло A1612 с формулами сайтов (465,587 -> 610,557) и параболами бросков
+  function drawA1612Sign(ctx, sCanvas, dx, dy, t) {
+    const sCtx = sCanvas.getContext("2d");
+    const sw = sCanvas.width, sh = sCanvas.height;
+    const slides = ["A1612 · SITESWAP", "531 · КАСКАД", "97531 · 5 МЯЧЕЙ", "441 · ТРЮК", "(6x,4)*"];
+    const dur = 3.2;
+    const idx = Math.floor(t / dur) % slides.length;
+    const local = (t % dur) / dur;
+    const alpha = local < 0.1 ? local / 0.1 : local > 0.88 ? (1 - local) / 0.12 : 1;
+
+    sCtx.clearRect(0, 0, sw, sh);
+    // Мини-дуги сайтов
+    sCtx.strokeStyle = "rgba(255, 225, 255, 0.42)";
+    sCtx.lineWidth = 2;
+    for (let k = 0; k < 3; k++) {
+      const ph = (t * 0.8 + k * 0.33) % 1;
+      const ax = 22 + k * 54;
+      sCtx.beginPath();
+      sCtx.moveTo(ax, sh - 10);
+      sCtx.quadraticCurveTo(ax + 24, 6 + Math.sin(t * 2 + k) * 4, ax + 48, sh - 10);
+      sCtx.stroke();
+      const bx = ax + 48 * ph;
+      const by = (1 - ph) * (1 - ph) * (sh - 10) + 2 * (1 - ph) * ph * 8 + ph * ph * (sh - 10);
+      sCtx.fillStyle = "#ffe6ff";
+      sCtx.beginPath(); sCtx.arc(bx, by, 3, 0, Math.PI * 2); sCtx.fill();
+    }
+    sCtx.globalAlpha = alpha;
+    sCtx.font = "900 27px 'Segoe UI', system-ui, sans-serif";
+    sCtx.textAlign = "center";
+    sCtx.textBaseline = "middle";
+    sCtx.shadowColor = "rgba(255, 195, 255, 0.9)";
+    sCtx.shadowBlur = 9;
+    sCtx.fillStyle = "#fff0ff";
+    sCtx.fillText(slides[idx], sw * 0.52, sh * 0.52);
+    sCtx.shadowBlur = 0;
+    sCtx.globalAlpha = 1;
+
+    // Аффинная проекция на наклонный розовый щит TL=(467,588) TR=(608,559) BL=(471,616)
+    ctx.save();
+    ctx.setTransform(
+      (608 - 467) / sw, (559 - 588) / sw,
+      (471 - 467) / sh, (616 - 588) / sh,
+      467 + dx, 588 + dy
+    );
+    ctx.drawImage(sCanvas, 0, 0);
+    ctx.restore();
+  }
+
+  // (#3/#5) Неоновое свечение и микро-мерцание вывесок (additive lighter)
+  function drawNeonSignGlow(ctx, x, y, w, h, rgb, t, seed, boost) {
+    const wave = 0.78 + 0.22 * Math.sin(t * 3.1 + seed);
+    const dip = Math.sin(t * 17.3 + seed * 4.1) * Math.sin(t * 29.7 + seed) > 0.91 ? 0.42 : 1.0;
+    const alpha = Math.min(0.68, (0.20 + boost * 0.22) * wave * dip);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const cx = x + w * 0.5, cy = y + h * 0.5;
+    const rx = Math.max(w, h) * 0.65;
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+    g.addColorStop(0, `rgba(${rgb}, ${alpha.toFixed(3)})`);
+    g.addColorStop(0.55, `rgba(${rgb}, ${(alpha * 0.42).toFixed(3)})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 14, y - 14, w + 28, h + 28);
+    ctx.restore();
+  }
+
+  // (#7) 3D-перспективные воздушные магистрали и 4 типа киберпанк-машин с глубинной окклюзией
+  const SKY_CORRIDORS = [
+    { // 0: Left-to-Canyon Descent (Away) -> VP~(780, 548)
+      p0: [60, 182], p1: [305, 290], p2: [555, 422], p3: [752, 526],
+      sc0: 0.95, sc1: 0.16, d0: 0.38, d1: 0.16, view: "away", hazeMax: 1.0, fadeIn: 0.08, fadeOut: 0.22,
+    },
+    { // 1: Canyon-to-Right-Arch Ascent (Toward)
+      p0: [862, 512], p1: [1045, 420], p2: [1310, 305], p3: [1545, 192],
+      sc0: 0.16, sc1: 0.92, d0: 0.16, d1: 0.42, view: "toward", hazeMax: 1.0, fadeIn: 0.20, fadeOut: 0.08,
+    },
+    { // 2: High Diagonal Skyway (L->R)
+      p0: [90, 132], p1: [540, 176], p2: [1040, 226], p3: [1510, 274],
+      sc0: 0.55, sc1: 0.25, d0: 0.28, d1: 0.16, view: "side", hazeMax: 0.92, fadeIn: 0.06, fadeOut: 0.08,
+    },
+    { // 3: High Diagonal Skyway (R->L)
+      p0: [1510, 142], p1: [1050, 180], p2: [560, 224], p3: [90, 266],
+      sc0: 0.26, sc1: 0.54, d0: 0.16, d1: 0.28, view: "side", hazeMax: 0.92, fadeIn: 0.08, fadeOut: 0.06,
+    },
+    { // 4: Deep Canyon Mist Cruisers (L->R)
+      p0: [670, 512], p1: [750, 565], p2: [840, 595], p3: [915, 535],
+      sc0: 0.16, sc1: 0.27, d0: 0.18, d1: 0.22, view: "side", hazeMax: 0.66, fadeIn: 0.14, fadeOut: 0.14,
+    },
+    { // 5: Deep Canyon Mist Cruisers (R->L)
+      p0: [912, 505], p1: [835, 540], p2: [755, 575], p3: [672, 545],
+      sc0: 0.24, sc1: 0.15, d0: 0.21, d1: 0.17, view: "side", hazeMax: 0.64, fadeIn: 0.14, fadeOut: 0.14,
+    },
+  ];
+
+  function evalSkyCorridor(cor, u, laneOff) {
+    const z0 = 1 / cor.sc0, z1 = 1 / cor.sc1;
+    const zCurr = z0 + (z1 - z0) * u;
+    const zScale = 1 / zCurr;
+    const pT = Math.abs(z1 - z0) > 1e-4 ? (zCurr - z0) / (z1 - z0) : u;
+    const s = 0.65 * u + 0.35 * pT;
+    const inv = 1 - s;
+    const [p0, p1, p2, p3] = [cor.p0, cor.p1, cor.p2, cor.p3];
+    const bx = inv * inv * inv * p0[0] + 3 * inv * inv * s * p1[0] + 3 * inv * s * s * p2[0] + s * s * s * p3[0];
+    const by = inv * inv * inv * p0[1] + 3 * inv * inv * s * p1[1] + 3 * inv * s * s * p2[1] + s * s * s * p3[1];
+    const dx = 3 * inv * inv * (p1[0] - p0[0]) + 6 * inv * s * (p2[0] - p1[0]) + 3 * s * s * (p3[0] - p2[0]);
+    const dy = 3 * inv * inv * (p1[1] - p0[1]) + 6 * inv * s * (p2[1] - p1[1]) + 3 * s * s * (p3[1] - p2[1]);
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const x = bx + nx * laneOff * zScale;
+    const y = by + ny * laneOff * zScale;
+    const scT = Math.max(0, Math.min(1, (zScale - Math.min(cor.sc0, cor.sc1)) / (Math.abs(cor.sc1 - cor.sc0) || 1)));
+    const zDepth = cor.sc1 >= cor.sc0 ? cor.d0 + (cor.d1 - cor.d0) * scT : cor.d1 + (cor.d0 - cor.d1) * scT;
+    const inFade = u < cor.fadeIn ? u / cor.fadeIn : 1;
+    const outFade = u > (1 - cor.fadeOut) ? (1 - u) / cor.fadeOut : 1;
+    const fogFade = Math.max(0, Math.min(1, Math.min(inFade, outFade))) * cor.hazeMax;
+    return { x, y, dx, dy, ang: Math.atan2(dy, dx), sc: zScale, zDepth, fogFade, view: cor.view };
+  }
+
+  function drawVehicleHull(ctx, kind, sc, f, t, view) {
+    ctx.fillStyle = "#0a1020";
+    ctx.strokeStyle = kind === 0 ? "#3f5880" : kind === 1 ? "#386898" : kind === 2 ? "#4b5a90" : "#5170a8";
+    ctx.lineWidth = Math.max(0.65, 0.9 * sc);
+    ctx.beginPath();
+    if (kind === 0) { // Heavy Akira cargo barge + blinking nav strobe
+      ctx.moveTo(11 * sc, -1.5 * sc); ctx.lineTo(12 * sc, 2.2 * sc); ctx.lineTo(-11 * sc, 2.8 * sc);
+      ctx.lineTo(-12.5 * sc, -1 * sc); ctx.lineTo(-9 * sc, -4.2 * sc); ctx.lineTo(7 * sc, -3.8 * sc);
+    } else if (kind === 1) { // Sleek twin-prong Blade-Runner spinner
+      ctx.moveTo(12 * sc, 0.4 * sc); ctx.lineTo(5 * sc, -1.6 * sc); ctx.lineTo(10.5 * sc, -2.4 * sc);
+      ctx.lineTo(2 * sc, -3.5 * sc); ctx.lineTo(-8 * sc, -2.8 * sc); ctx.lineTo(-10.5 * sc, 1.4 * sc); ctx.lineTo(7 * sc, 2.1 * sc);
+    } else if (kind === 2) { // Curved passenger shuttle with lit cabin dots
+      ctx.moveTo(11 * sc, 0.8 * sc); ctx.quadraticCurveTo(4 * sc, -4.2 * sc, -9 * sc, -2.8 * sc);
+      ctx.lineTo(-10.5 * sc, 1.2 * sc); ctx.quadraticCurveTo(0, 2.6 * sc, 11 * sc, 0.8 * sc);
+    } else { // Agile angular courier skiff
+      ctx.moveTo(11.5 * sc, 0.2 * sc); ctx.lineTo(-1 * sc, -3.4 * sc); ctx.lineTo(-9.5 * sc, -1.8 * sc);
+      ctx.lineTo(-7.5 * sc, 1.9 * sc); ctx.lineTo(6 * sc, 1.8 * sc);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (kind === 0) {
+      ctx.fillStyle = "#16223c"; ctx.fillRect(-7.5 * sc, -2.6 * sc, 10 * sc, 2.4 * sc);
+      if (Math.sin(t * 6.5 + f.ph) > 0.45) {
+        ctx.fillStyle = "#ff4d6d"; ctx.beginPath(); ctx.arc(-4 * sc, -4.4 * sc, Math.max(1.1, 1.5 * sc), 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (kind === 2) {
+      ctx.fillStyle = "rgba(182, 244, 255, 0.85)";
+      for (let d = -5; d <= 3; d += 2.6) ctx.fillRect(d * sc, -1.1 * sc, 1.3 * sc, 1.1 * sc);
+    } else if (kind === 1) {
+      ctx.strokeStyle = "rgba(92, 232, 255, 0.55)";
+      ctx.beginPath(); ctx.moveTo(-2 * sc, -2.5 * sc); ctx.lineTo(4.5 * sc, -2.1 * sc); ctx.stroke();
+    }
+    if (view !== "away") {
+      ctx.fillStyle = "#fff1c2";
+      ctx.fillRect(8.2 * sc, -0.7 * sc, 1.9 * sc, 1.4 * sc);
+    }
+    const tailCol = view === "away" ? (f.ph % 2 < 1 ? "#ff5244" : "#ff9b3d") : f.c;
+    ctx.fillStyle = tailCol;
+    ctx.fillRect(-10.2 * sc, -0.8 * sc, 2.2 * sc, 1.5 * sc);
+    if (view === "away" || kind === 0) ctx.fillRect(-10.2 * sc, 1.0 * sc, 1.8 * sc, 1.1 * sc);
+  }
+
+  function drawCyberVehicle(ctx, st, f, t, vis) {
+    const sc = st.sc * (f.kind === 0 ? 1.18 : f.kind === 3 ? 0.84 : 1.0);
+    const bob = Math.sin(t * 2.6 + f.ph) * 1.1 * sc;
+    const bank = Math.sin(t * 1.4 + f.ph) * 0.045;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, vis.alpha * st.fogFade));
+    ctx.translate(st.sx, st.sy + bob);
+    ctx.rotate(st.ang + bank);
+    if (Math.cos(st.ang) < 0) ctx.scale(1, -1);
+    if (vis.clipMode === "nose") {
+      ctx.beginPath(); ctx.rect(-48 * sc, -20 * sc, 48 * sc + vis.clipX * sc, 40 * sc); ctx.clip();
+    } else if (vis.clipMode === "tail") {
+      ctx.beginPath(); ctx.rect(vis.clipX * sc, -20 * sc, 52 * sc, 40 * sc); ctx.clip();
+    }
+    if (st.view !== "away") {
+      const hlLen = (st.view === "toward" ? 30 : 20) * sc;
+      const hg = ctx.createLinearGradient(8 * sc, 0, 8 * sc + hlLen, 1.5 * sc);
+      hg.addColorStop(0, st.view === "toward" ? "rgba(255, 232, 168, 0.56)" : "rgba(255, 224, 156, 0.36)");
+      hg.addColorStop(1, "rgba(255, 210, 120, 0)");
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.moveTo(8 * sc, -1.3 * sc); ctx.lineTo(8 * sc + hlLen, -5.2 * sc);
+      ctx.lineTo(8 * sc + hlLen, 5.8 * sc); ctx.lineTo(8 * sc, 1.6 * sc);
+      ctx.closePath(); ctx.fill();
+    }
+    const trailLen = (st.view === "away" ? 34 : 22) * sc;
+    const tailCol = st.view === "away" ? (f.ph % 2 < 1 ? "#ff5244" : "#ff9b3d") : f.c;
+    const tg = ctx.createLinearGradient(-8 * sc, 0, -8 * sc - trailLen, 0);
+    tg.addColorStop(0, tailCol); tg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.strokeStyle = tg; ctx.lineWidth = Math.max(1.0, (f.kind === 0 ? 2.6 : 1.9) * sc);
+    ctx.beginPath(); ctx.moveTo(-8 * sc, 0.3 * sc); ctx.lineTo(-8 * sc - trailLen, 0.3 * sc); ctx.stroke();
+    drawVehicleHull(ctx, f.kind, sc, f, t, st.view);
+    ctx.restore();
+  }
+
+  // (#10) Голова робота-Школы, моргающие металлические веки и раздвижные заслонки рта
+  function drawSchoolRobotOverlays(ctx, headImg, scx, scy, t, lift, schHover) {
+    const hyOff = -lift * 7;
+    if (headImg.complete && headImg.naturalWidth > 0) {
+      ctx.drawImage(headImg, 1188 + scx, 148 + scy + hyOff, 158, 200);
+    }
+    const bCyc = t % 4.6;
+    let blink = bCyc < 0.19 ? Math.sin((bCyc / 0.19) * Math.PI) : 0;
+    if (schHover) {
+      const hCyc = t % 2.9;
+      if (hCyc < 0.16) blink = Math.max(blink, Math.sin((hCyc / 0.16) * Math.PI));
+    }
+    if (blink > 0.02) {
+      const eyes = [
+        [1234, 285, 23, 17],
+        [1272, 285, 24, 17],
+        [1217, 289, 11, 8],
+        [1302, 289, 11, 8],
+      ];
+      ctx.save();
+      eyes.forEach(([ex, ey, ew, eh]) => {
+        const x = ex + scx, y = ey + scy + hyOff;
+        const topH = eh * 0.56 * blink;
+        const botH = eh * 0.50 * blink;
+        const mg = ctx.createLinearGradient(x, y, x, y + eh);
+        mg.addColorStop(0, "#121726");
+        mg.addColorStop(0.5, "#27324d");
+        mg.addColorStop(1, "#0d111d");
+        ctx.fillStyle = mg;
+        ctx.fillRect(x, y, ew, topH);
+        ctx.fillRect(x, y + eh - botH, ew, botH);
+        ctx.fillStyle = "rgba(120, 152, 210, 0.45)";
+        ctx.fillRect(x, y + topH - 1, ew, 1);
+      });
+      ctx.restore();
+    }
+    // Заслонки рта (1155..1392, 352..442): периодически смыкаются и раскрываются (на hover открываются)
+    const jCyc = t % 8.4;
+    let jawClose = 0;
+    if (!schHover) {
+      if (jCyc > 5.8 && jCyc < 6.45) jawClose = (jCyc - 5.8) / 0.65;
+      else if (jCyc >= 6.45 && jCyc <= 7.55) jawClose = 1;
+      else if (jCyc > 7.55 && jCyc < 8.2) jawClose = 1 - (jCyc - 7.55) / 0.65;
+    }
+    jawClose = jawClose * jawClose * (3 - 2 * jawClose);
+    if (jawClose > 0.01) {
+      const mx = 1155 + scx, my = 352 + scy, mw = 237, mh = 90;
+      const wingW = (mw * 0.5 + 2) * jawClose;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(mx, my, mw, mh);
+      ctx.clip();
+      const sg = ctx.createLinearGradient(mx, my, mx, my + mh);
+      sg.addColorStop(0, "#131828");
+      sg.addColorStop(0.45, "#1f2942");
+      sg.addColorStop(1, "#0b0f1b");
+      ctx.fillStyle = sg;
+      ctx.fillRect(mx, my, wingW, mh);
+      ctx.fillRect(mx + mw - wingW, my, wingW, mh);
+      ctx.fillStyle = "rgba(95, 130, 185, 0.42)";
+      ctx.fillRect(mx + wingW - 2, my, 2, mh);
+      ctx.fillRect(mx + mw - wingW, my, 2, mh);
+      ctx.restore();
+    }
+  }
+
+  // Ночные сугробы по заданному профилю карниза с волнообразными гребнями и плавным сходом на краях
+  function drawSnowdriftSegment(ctx, pts, heightScale, neonRgb) {
+    if (heightScale <= 0.01 || pts.length < 2) return;
+    ctx.save();
+    const crest = pts.map(([x, y, h], idx) => {
+      const endFade = (idx === 0 || idx === pts.length - 1) ? 0.12 : 1.0;
+      return [x, y - (h || 6) * heightScale * endFade];
+    });
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1] + 1.5);
+    ctx.quadraticCurveTo(pts[0][0] + 5, crest[0][1], (pts[0][0] + crest[1][0]) * 0.5, (crest[0][1] + crest[1][1]) * 0.5);
+    for (let i = 1; i < crest.length - 1; i++) {
+      const [x0, y0] = crest[i], [x1, y1] = crest[i + 1];
+      ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
+    }
+    const lastP = pts[pts.length - 1], lastC = crest[crest.length - 1];
+    ctx.quadraticCurveTo(lastC[0] - 4, lastC[1], lastP[0], lastP[1] + 1.5);
+    for (let i = pts.length - 1; i >= 0; i--) {
+      ctx.lineTo(pts[i][0], pts[i][1] + (i === 0 || i === pts.length - 1 ? 1.5 : 3.2));
+    }
+    ctx.closePath();
+    const minY = Math.min(...crest.map((p) => p[1])) - 2;
+    const maxY = Math.max(...pts.map((p) => p[1])) + 4;
+    const sg = ctx.createLinearGradient(0, minY, 0, maxY);
+    sg.addColorStop(0, "#e7f5ff");
+    sg.addColorStop(0.55, "#b7d5f0");
+    sg.addColorStop(1, "#7aa4d0");
+    ctx.fillStyle = sg;
+    ctx.fill();
+    if (neonRgb) {
+      ctx.strokeStyle = `rgba(${neonRgb}, ${(0.24 * heightScale).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // (#9) Теневой 8-битный жонглёр на крыше переднего плана (3x пиксель-блоки, дверь x=1318..1341)
+  function drawFgPixelJuggler(ctx, t, reducedMotion) {
+    const P = 3;
+    const DARK = "#090d19";
+    const RIM = "#243556";
+    const RIM2 = "#334b7a";
+    const BALLS = ["#9e743b", "#3a7f9c", "#835394"];
+    const spd = reducedMotion ? 0.5 : 1.0;
+    const cycle = 34.3;
+    const cyc = (t * spd) % cycle;
+
+    let doorOpen = 0;
+    let x = 1329;
+    let pose = "hidden";
+    let dir = -1;
+
+    if (cyc < 1.0) {
+      doorOpen = cyc / 1.0;
+    } else if (cyc < 1.7) {
+      doorOpen = 1;
+      const u = (cyc - 1.0) / 0.7;
+      x = 1329 - 13 * u;
+      pose = "walk";
+    } else if (cyc < 7.4) {
+      doorOpen = cyc < 2.5 ? 1 - (cyc - 1.7) / 0.8 : 0;
+      const u = (cyc - 1.7) / 5.7;
+      x = 1316 - (1316 - 785) * u;
+      pose = "walk";
+    } else if (cyc < 23.4) {
+      x = 785;
+      pose = "juggle";
+    } else if (cyc < 29.1) {
+      dir = 1;
+      doorOpen = cyc > 28.3 ? (cyc - 28.3) / 0.8 : 0;
+      const u = (cyc - 23.4) / 5.7;
+      x = 785 + (1316 - 785) * u;
+      pose = "walk";
+    } else if (cyc < 29.8) {
+      dir = 1;
+      doorOpen = 1;
+      const u = (cyc - 29.1) / 0.7;
+      x = 1316 + 13 * u;
+      pose = "walk";
+    } else if (cyc < 30.5) {
+      doorOpen = 1 - (cyc - 29.8) / 0.7;
+    }
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    if (doorOpen > 0.02) {
+      const openPx = Math.round(doorOpen * 18);
+      ctx.fillStyle = "#05070e";
+      ctx.fillRect(1318, 742, 23, 100);
+      ctx.fillStyle = `rgba(255, 178, 86, ${(0.38 * doorOpen).toFixed(2)})`;
+      ctx.fillRect(1320, 745, Math.max(3, openPx - 2), 95);
+      ctx.fillStyle = `rgba(255, 165, 75, ${(0.16 * doorOpen).toFixed(2)})`;
+      ctx.fillRect(1314, 839, 30, 5);
+      ctx.fillStyle = "#0c1222";
+      ctx.fillRect(1341 - Math.max(4, 23 - openPx), 742, Math.max(4, 23 - openPx), 100);
+      ctx.fillStyle = RIM;
+      ctx.fillRect(1341 - Math.max(4, 23 - openPx), 742, 2, 100);
+    }
+
+    if (pose === "hidden") {
+      ctx.restore();
+      return;
+    }
+
+    const ox = Math.round(x);
+    const oy = 840;
+    const px = (gx, gy, w, h, c) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(ox + gx * P, oy + gy * P, w * P, h * P);
+    };
+
+    if (pose === "walk") {
+      const f = Math.floor(t * spd * 9) % 6;
+      const bob = (f === 1 || f === 4) ? -1 : 0;
+      const strides = [[-3, 2], [-2, 1], [0, 0], [3, -2], [2, -1], [0, 0]];
+      const [lLeg, rLeg] = strides[f];
+      const armSw = [-2, -1, 0, 2, 1, 0][f];
+      // Голова + капюшон/шапка
+      px(-2, -22 + bob, 5, 5, DARK);
+      px(-2, -22 + bob, 4, 1, RIM2);
+      px(dir < 0 ? -3 : 2, -21 + bob, 1, 2, RIM);
+      // Торс
+      px(-3, -17 + bob, 6, 8, DARK);
+      px(dir < 0 ? 2 : -3, -17 + bob, 1, 7, RIM);
+      px(-2, -17 + bob, 4, 1, RIM);
+      // Руки
+      px(armSw * dir - 1, -15 + bob, 2, 5, DARK);
+      px(-armSw * dir, -15 + bob, 2, 5, DARK);
+      // Ноги (6-кадровый шаг)
+      px(lLeg - 1, -9 + bob, 2, 9 - bob, DARK);
+      px(rLeg, -9 + bob, 2, 9 - bob, DARK);
+      px(lLeg - 1, -1, 3, 1, RIM);
+      px(rLeg, -1, 3, 1, RIM);
+    } else {
+      // Жонглёр лицом к городу: стойка + каскад из 3 пиксельных шаров
+      const jt = (cyc - 7.4) * 0.65;
+      const lDip = Math.round(Math.sin(jt * Math.PI * 2) * 1.5);
+      const rDip = Math.round(Math.sin((jt + 0.5) * Math.PI * 2) * 1.5);
+      // Капюшон/голова чуть приподняты (смотрит вверх на шары)
+      px(-2, -23, 5, 5, DARK);
+      px(-2, -23, 5, 1, RIM2);
+      px(-3, -20, 1, 2, RIM);
+      px(3, -20, 1, 2, RIM);
+      // Плечи и куртка
+      px(-4, -18, 8, 9, DARK);
+      px(-4, -18, 8, 1, RIM);
+      px(-4, -17, 1, 7, RIM);
+      px(3, -17, 1, 7, RIM);
+      // Ноги на ширине плеч
+      px(-3, -9, 2, 9, DARK);
+      px(1, -9, 2, 9, DARK);
+      px(-4, -1, 3, 1, RIM);
+      px(1, -1, 3, 1, RIM);
+      // Предплечья и кисти в фазе бросков
+      px(-7, -14 + lDip, 3, 3, DARK);
+      px(-8, -13 + lDip, 2, 2, RIM);
+      px(4, -14 + rDip, 3, 3, DARK);
+      px(6, -13 + rDip, 2, 2, RIM);
+      // 3 пиксельных шара по параболе каскада
+      const handX = 7 * P;
+      const handY = oy - 14 * P;
+      for (let i = 0; i < 3; i++) {
+        const bCyc = (jt + i / 3) % 1;
+        const toR = bCyc < 0.5;
+        const u = toR ? bCyc * 2 : (bCyc - 0.5) * 2;
+        const s = toR ? -1 + 2 * u : 1 - 2 * u;
+        const bx = ox + Math.round((s * handX) / P) * P;
+        const arc = 4 * u * (1 - u) * (17 * P);
+        const by = Math.round((handY - arc) / P) * P;
+        ctx.fillStyle = DARK;
+        ctx.fillRect(bx - P, by - P, P * 3, P * 3);
+        ctx.fillStyle = BALLS[i];
+        ctx.fillRect(bx - P, by - P, P * 2, P * 2);
+        ctx.fillStyle = RIM2;
+        ctx.fillRect(bx - P, by - P, P, P);
+      }
+    }
+    ctx.restore();
+  }
+
   function init({ hostEl, onHover, onSelect }) {
     if (!hostEl) return null;
     hostEl.innerHTML = "";
@@ -418,7 +963,7 @@
       `<span class="city-roof-beacon ${c}" style="left:${x}%;top:${y}%"></span>`
     ).join("");
     stage.innerHTML = `
-      <img class="city-base-img" src="./city/city_akira_base.webp?v=237" alt="Джагл-Сити" draggable="false">
+      <img class="city-base-img" src="./city/city_akira_base.webp?v=247" alt="Джагл-Сити" draggable="false">
       <canvas class="city-depth-canvas" width="${W}" height="${H}"></canvas>
       <div class="city-news-wrap" id="cityNewsWrap">
         <div class="city-news-screen" id="cityNewsScreen">
@@ -431,7 +976,7 @@
       <canvas class="city-fx-canvas" width="${W}" height="${H}"></canvas>
       <div class="city-baron-wrap" id="cityBaronWrap">
         <div class="city-baron-actor" id="cityBaronActor">
-          <img class="city-baron-sprite" src="./city/baron_roman.webp?v=237" alt="Барон Мюнхгаузер" draggable="false">
+          <img class="city-baron-sprite" src="./city/baron_roman.webp?v=247" alt="Барон Мюнхгаузер" draggable="false">
           ${buildSantaHatSvg()}
         </div>
       </div>
@@ -455,7 +1000,8 @@
         </defs>
       </svg>
       <div class="city-fg-roof-wrap" id="cityFgRoofWrap">
-        <img class="city-fg-roof" src="./city/fg_roof.webp?v=237" alt="" draggable="false">
+        <img class="city-fg-roof" src="./city/fg_roof.webp?v=247" alt="" draggable="false">
+        <canvas class="city-fg-canvas" width="${W}" height="${H}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;image-rendering:pixelated;"></canvas>
         ${buildRoofGarlandSvg()}
         ${beaconsHtml}
       </div>
@@ -473,15 +1019,26 @@
     const fxCtx = fxCanvas.getContext("2d");
     const baronWrap = stage.querySelector("#cityBaronWrap");
     const fgRoofWrap = stage.querySelector("#cityFgRoofWrap");
+    const fgCanvas = stage.querySelector(".city-fg-canvas");
+    const fgCtx = fgCanvas.getContext("2d");
     const hitSvg = stage.querySelector(".city-hit-svg");
     const hoverTip = stage.querySelector("#cityHoverTip");
     const clubBadge = document.getElementById("cityClubBadge");
 
     const depthRenderer = createDepthRenderer(
       depthCanvas,
-      "./city/city_akira_base.webp?v=232",
-      "./city/city_depth.webp?v=232",
+      "./city/city_akira_base.webp?v=247",
+      "./city/city_depth.webp?v=247",
     );
+    const sceneDepthAt = createDepthSampler("./city/city_depth.webp?v=247");
+    const schoolHeadImg = new Image();
+    schoolHeadImg.src = "./city/school_robot_head.webp?v=247";
+    const storeMarqueeCanvas = document.createElement("canvas");
+    storeMarqueeCanvas.width = 480;
+    storeMarqueeCanvas.height = 44;
+    const a1612SignCanvas = document.createElement("canvas");
+    a1612SignCanvas.width = 240;
+    a1612SignCanvas.height = 56;
 
     const newsMeta = BUILDINGS.find((b) => b.id === "news_tower");
     let hoveredId = null;
@@ -491,6 +1048,8 @@
     let pointerY = 0;
     let smoothX = 0;
     let smoothY = 0;
+    let schoolLift = 0;
+    let snowAccum = 0;
     const ripples = [];
     stage.classList.toggle("city-winter", winterMode);
     stage.classList.toggle("city-reduced-motion", reducedMotion);
@@ -503,11 +1062,7 @@
       const dst = NEWS_QUAD.map(([x, y]) => [x * (sw / W), y * (sh / H)]);
       newsScreen.style.transform = quadMatrix3d(200, 200, dst);
       const r = stage.getBoundingClientRect();
-      if (clubBadge && r.width && r.height) {
-        clubBadge.hidden = false;
-        clubBadge.style.left = `${r.left + 804 * (r.width / W)}px`;
-        clubBadge.style.top = `${r.top + 148 * (r.height / H)}px`;
-      }
+      if (clubBadge) clubBadge.hidden = true;
     }
 
     const svgNS = "http://www.w3.org/2000/svg";
@@ -544,12 +1099,9 @@
         g.classList.add("is-hover");
         const isBaron = b.id === "baron_monument";
         stage.classList.toggle("baron-dance", isBaron);
-        hoverTip.textContent = `${b.icon} ${b.name}`;
-        hoverTip.style.setProperty("--tip-color", b.color);
-        hoverTip.style.left = `${(b.tip[0] / W) * 100}%`;
-        hoverTip.style.top = `${(b.tip[1] / H) * 100}%`;
-        hoverTip.classList.add("show");
+        if (hoverTip) hoverTip.classList.remove("show");
         window.JuggleCityAudio?.setBaronHover(isBaron);
+        window.JuggleCityAudio?.setBuildingFogHover?.(!isBaron);
         window.JuggleCityAudio?.playBuildingFx(b.id, "hover");
         onHover?.(b);
       };
@@ -560,6 +1112,7 @@
           stage.classList.remove("baron-dance");
           hoverTip.classList.remove("show");
           window.JuggleCityAudio?.setBaronHover(false);
+          window.JuggleCityAudio?.setBuildingFogHover?.(false);
           onHover?.(null);
         }
       };
@@ -628,12 +1181,56 @@
         d: z.d, c: colors[i % colors.length], ph: i * 1.37, sp: 0.8 + (i % 4) * 0.45,
       };
     });
-    const flyers = Array.from({ length: 9 }, (_, i) => ({
-      x: (i * 197) % W, y: 158 + (i * 27) % 218,
-      vx: (i % 2 ? 1 : -1) * (24 + (i % 4) * 14),
-      len: 18 + (i % 3) * 10, d: 0.16 + (i % 3) * 0.08,
-      c: i % 3 === 0 ? "#ff5268" : i % 3 === 1 ? "#4be8ff" : "#ffe29a",
-    }));
+    const flyers = [
+      // 0: Left-to-Canyon Descent (Away)
+      { cor: 0, u: 0.08, spd: 0.048, laneOff: -6, kind: 0, ph: 0.4, c: "#ff4e6a" },
+      { cor: 0, u: 0.39, spd: 0.056, laneOff: 7, kind: 1, ph: 1.7, c: "#ff7b4a" },
+      { cor: 0, u: 0.72, spd: 0.044, laneOff: -3, kind: 2, ph: 3.1, c: "#ff4e6a" },
+      // 1: Canyon-to-Right-Arch Ascent (Toward)
+      { cor: 1, u: 0.14, spd: 0.046, laneOff: 6, kind: 1, ph: 0.9, c: "#3de8ff" },
+      { cor: 1, u: 0.51, spd: 0.054, laneOff: -7, kind: 2, ph: 2.3, c: "#3de8ff" },
+      { cor: 1, u: 0.84, spd: 0.050, laneOff: 4, kind: 3, ph: 4.1, c: "#ff5cf0" },
+      // 2 & 3: High Diagonal Skyway (L->R & R->L)
+      { cor: 2, u: 0.16, spd: 0.042, laneOff: -5, kind: 0, ph: 1.2, c: "#ff4e6a" },
+      { cor: 2, u: 0.61, spd: 0.052, laneOff: 6, kind: 3, ph: 2.8, c: "#3de8ff" },
+      { cor: 3, u: 0.24, spd: 0.045, laneOff: 5, kind: 2, ph: 3.6, c: "#3de8ff" },
+      { cor: 3, u: 0.73, spd: 0.055, laneOff: -5, kind: 1, ph: 5.0, c: "#ff4e6a" },
+      // 4 & 5: Deep Canyon Mist Cruisers
+      { cor: 4, u: 0.22, spd: 0.036, laneOff: 0, kind: 2, ph: 0.6, c: "#3de8ff" },
+      { cor: 4, u: 0.68, spd: 0.032, laneOff: 5, kind: 0, ph: 2.5, c: "#ff6b52" },
+      { cor: 5, u: 0.35, spd: 0.034, laneOff: -4, kind: 3, ph: 4.4, c: "#3de8ff" },
+      { cor: 5, u: 0.81, spd: 0.038, laneOff: 3, kind: 1, ph: 5.7, c: "#ff4e6a" },
+    ];
+
+    function pointVisAt(px, py, zDepth, cdx, cdy) {
+      if (pointInPoly(px - cdx, py - cdy, CLUB_POLY)) return 0;
+      const sd0 = sceneDepthAt(px, py);
+      const [ox, oy] = shiftAt(sd0);
+      const sd = sceneDepthAt(px - ox, py - oy);
+      const diff = sd - zDepth;
+      if (diff <= 0.012) return 1;
+      if (diff >= 0.055) return 0;
+      return 1 - (diff - 0.012) / 0.043;
+    }
+
+    function calcVehicleVis(sx, sy, ang, sc, zDepth, cdx, cdy) {
+      const halfLen = 9.5 * sc;
+      const ux = Math.cos(ang) * halfLen, uy = Math.sin(ang) * halfLen;
+      const vN = pointVisAt(sx + ux, sy + uy, zDepth, cdx, cdy);
+      const vC = pointVisAt(sx, sy, zDepth, cdx, cdy);
+      const vT = pointVisAt(sx - ux, sy - uy, zDepth, cdx, cdy);
+      const alpha = vN * 0.30 + vC * 0.45 + vT * 0.25;
+      if (alpha <= 0.02) return null;
+      let clipMode = null, clipX = 0;
+      if (vN < 0.08 && vT > 0.25) {
+        clipMode = "nose";
+        clipX = vC > 0.35 ? 3.5 : -2.0;
+      } else if (vT < 0.08 && vN > 0.25) {
+        clipMode = "tail";
+        clipX = vC > 0.35 ? -3.5 : 2.0;
+      }
+      return { alpha: Math.min(1, alpha * 1.18), clipMode, clipX };
+    }
     const treeLeaves = [
       ...Array.from({ length: 16 }, (_, i) => ({
         x: 598 + ((i * 37 + 9) % 152), y: 602 + ((i * 19 + 7) % 62),
@@ -649,11 +1246,11 @@
     const SCHOOL_DOMES = [[1256, 182], [948, 456], [1476, 488], [1546, 464]];
     const notes = Array.from({ length: 7 }, (_, i) => ({ ph: i * 0.9, sym: i % 2 ? "♪" : "♫", c: i % 3 === 0 ? "#ffd166" : i % 3 === 1 ? "#ff5cf0" : "#38e8ff" }));
 
-    // 3-слойный 2.5D снегопад (дальний, средний, передний с параллаксом) — БЕЗ сугробов!
+    // 3-слойный 2.5D хаотичный снегопад (до ~320 снежинок при 200%, мягкий vy=22..56 px/s)
     const snowLayers = [
-      { count: 68, d: 0.20, rMin: 0.9, rMax: 1.7, vyMin: 22, vyMax: 38, vx: -7, sway: 10, alpha: 0.48, glow: false },
-      { count: 56, d: 0.66, rMin: 1.8, rMax: 3.0, vyMin: 44, vyMax: 70, vx: -13, sway: 18, alpha: 0.72, glow: false },
-      { count: 28, d: 1.28, rMin: 3.1, rMax: 4.9, vyMin: 74, vyMax: 112, vx: -20, sway: 26, alpha: 0.86, glow: true },
+      { count: 72, d: 0.20, rMin: 0.9, rMax: 1.7, vyMin: 22, vyMax: 32, vx: -5, sway: 13, alpha: 0.50, glow: false },
+      { count: 58, d: 0.66, rMin: 1.8, rMax: 3.0, vyMin: 30, vyMax: 44, vx: -9, sway: 21, alpha: 0.72, glow: false },
+      { count: 30, d: 1.44, rMin: 3.0, rMax: 4.8, vyMin: 38, vyMax: 56, vx: -14, sway: 29, alpha: 0.85, glow: true },
     ];
     const snowFlakes = [];
     snowLayers.forEach((L, li) => {
@@ -664,14 +1261,17 @@
         const f2 = ((s * 7 + 131) % 233280) / 233280;
         const f3 = ((s * 13 + 71) % 233280) / 233280;
         snowFlakes.push({
+          li,
           x: f1 * W,
           y: f2 * H,
           r: L.rMin + f3 * (L.rMax - L.rMin),
           vy: L.vyMin + f1 * (L.vyMax - L.vyMin),
           vx: L.vx + (f2 - 0.5) * 14,
           sway: L.sway * (0.6 + f3 * 0.7),
-          sp: 0.7 + f2 * 1.1,
+          sp: 0.65 + f2 * 1.15,
+          sp2: 1.35 + f3 * 1.45,
           ph: f1 * Math.PI * 2,
+          ph2: f3 * Math.PI * 2,
           d: L.d,
           alpha: L.alpha * (0.68 + f3 * 0.32),
           glow: L.glow,
@@ -742,22 +1342,19 @@
         ctx.arc(s.x + sdx, s.y + sdy, s.r, 0, Math.PI * 2);
         ctx.fill();
       });
+      const [cdx, cdy] = shiftAt(0.13);
+      const flyerDrawList = [];
       flyers.forEach((f) => {
-        f.x += f.vx * dt * (reducedMotion ? 0.25 : 1.0);
-        if (f.x > W + 40) f.x = -40;
-        if (f.x < -40) f.x = W + 40;
-        const [fx, fy] = shiftAt(f.d);
-        const x = f.x + fx, y = f.y + fy;
-        const tx = x - Math.sign(f.vx) * f.len;
-        const gr = ctx.createLinearGradient(x, y, tx, y);
-        gr.addColorStop(0, f.c);
-        gr.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.strokeStyle = gr;
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, y); ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
+        f.u = (f.u + f.spd * dt * (reducedMotion ? 0.25 : 1.0)) % 1;
+        const st = evalSkyCorridor(SKY_CORRIDORS[f.cor], f.u, f.laneOff);
+        const [fx, fy] = shiftAt(st.zDepth);
+        st.sx = st.x + fx;
+        st.sy = st.y + fy;
+        const vis = calcVehicleVis(st.sx, st.sy, st.ang, st.sc, st.zDepth, cdx, cdy);
+        if (vis) flyerDrawList.push({ f, st, vis });
       });
+      flyerDrawList.sort((a, b) => a.st.zDepth - b.st.zDepth);
+      flyerDrawList.forEach(({ f, st, vis }) => drawCyberVehicle(ctx, st, f, t, vis));
 
       // 2. Мелкие мерцающие огоньки окон на 2-м и 3-м слоях небоскрёбов
       microWins.forEach((w) => {
@@ -769,27 +1366,16 @@
       });
       ctx.globalAlpha = 1;
 
-      // 3. Огромная дальняя Башня-Булава: 3 световых шарика по знаку ∞ + мягкий луч
-      const [cdx, cdy] = shiftAt(0.13);
+      // 3. Огромная дальняя Башня-Булава: мягкий луч (без крутящихся шаров в ∞)
       const clubHover = hoveredId === "club_tower" ? 1 : 0;
       drawBeam(ctx, 804 + cdx, 265 + cdy, 804 + cdx, 12 + cdy, "rgba(255, 195, 92, A)", 0.10 + clubHover * 0.14);
-      for (let i = 0; i < 3; i++) {
-        const a = t * 1.45 + (i * Math.PI * 2) / 3;
-        const bx = 804 + cdx + Math.sin(a) * 34;
-        const by = 276 + cdy + Math.sin(a * 2) * 14;
-        const bg = ctx.createRadialGradient(bx, by, 1, bx, by, 13 + clubHover * 4);
-        bg.addColorStop(0, "rgba(255, 255, 255, 0.96)");
-        bg.addColorStop(0.45, "rgba(255, 192, 82, 0.72)");
-        bg.addColorStop(1, "rgba(243, 146, 30, 0)");
-        ctx.fillStyle = bg;
-        ctx.beginPath(); ctx.arc(bx, by, 13 + clubHover * 4, 0, Math.PI * 2); ctx.fill();
-      }
 
-      // 4. Точные огоньки строго по геометрии обеих спиралей ДНК + перекладины
+      // 4. Спокойные лабораторные био-искры (0.30×) по геометрии обеих спиралей ДНК + перекладины
       const [ddx, ddy] = shiftAt(0.41);
       const dnaHover = hoveredId === "dna_lab" ? 1 : 0;
-      for (let r = 1; r < DNA_A.length - 1; r++) {
-        const pulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.8 - r * 0.7));
+      const rungEnd = Math.min(DNA_A.length, DNA_B.length) - 1;
+      for (let r = 1; r < rungEnd; r++) {
+        const pulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.35 - r * 0.7));
         ctx.strokeStyle = `rgba(110, 238, 255, ${((0.28 + dnaHover * 0.35) * pulse).toFixed(2)})`;
         ctx.lineWidth = 2.2 + dnaHover;
         ctx.beginPath();
@@ -798,7 +1384,7 @@
         ctx.stroke();
       }
       for (let i = 0; i < 10; i++) {
-        const u = (t * 0.22 + i / 10) % 1;
+        const u = (t * 0.066 + i / 10) % 1;
         const [ax, ay] = samplePolyline(DNA_A, u);
         const [bx, by] = samplePolyline(DNA_B, (u + 0.5) % 1);
         [[ax + ddx, ay + ddy, "rgba(71, 232, 255, 0.85)"], [bx + ddx, by + ddy, "rgba(255, 115, 225, 0.85)"]].forEach(([px, py, col]) => {
@@ -811,17 +1397,27 @@
         });
       }
 
-      // 5. Лучи над шпилем и золотыми куполами Школы
+      // 5. Школа: лучи куполов, неон ШКОЛА/学, подъём головы робота, моргание век и заслонки рта
       const [scx, scy] = shiftAt(0.54);
       const schHover = hoveredId === "school_tower" ? 1 : 0;
+      schoolLift += ((schHover ? 1 : 0) - schoolLift) * Math.min(1, dt * 8);
       SCHOOL_DOMES.forEach(([x, y], i) => {
         const p = 0.08 + 0.05 * Math.sin(t * 2.1 + i) + schHover * 0.14;
         drawBeam(ctx, x + scx, y + scy, x + scx, y - 95 + scy, "rgba(255, 198, 112, A)", p);
       });
+      drawNeonSignGlow(ctx, 1158 + scx, 355 + scy, 174, 83, "255, 95, 200", t, 2.1, schHover);
+      drawNeonSignGlow(ctx, 1340 + scx, 355 + scy, 52, 83, "255, 110, 215", t, 5.3, schHover);
+      drawSchoolRobotOverlays(ctx, schoolHeadImg, scx, scy, t, schoolLift, schHover);
 
-      // 6. Медленные контактные шары над STORE / магазин
+      // 6. NEWS: неон 消息 + табло A1612; STORE: бегущая строка и 3D-каскад из 3 шаров
+      const newsHover = hoveredId === "news_tower" ? 1 : 0;
+      drawNeonSignGlow(ctx, 548 + ndx, 415 + ndy, 94, 65, "72, 235, 255", t, 8.7, newsHover);
+      drawA1612Sign(ctx, a1612SignCanvas, ndx, ndy, t);
+
       const [stx, sty] = shiftAt(0.78);
-      drawContactBalls(ctx, 264 + stx, 416 + sty, 44, t, hoveredId === "store_tower" ? 1 : 0);
+      const storeHover = hoveredId === "store_tower" ? 1 : 0;
+      drawStoreMarquee(ctx, storeMarqueeCanvas, stx, sty, t, storeHover);
+      drawStoreCascade3D(ctx, 188 + stx, 376 + sty, t, storeHover);
 
       // 7. Колыхание ветра в кронах сквера «ЗЮ» и парка у пруда + блики воды + фонари
       treeLeaves.forEach((lf) => {
@@ -854,8 +1450,25 @@
         ctx.beginPath(); ctx.arc(lx + ox, ly + oy, 36, 0, Math.PI * 2); ctx.fill();
       });
 
-      // 8. Лампочки «ШОУ» и диско-прожекторы + нотки при мемном танце Барона
+      // 8. Барон: аддитивный золото-маджентовый пульс на вывеске «ШОУ» / «Барона Мюнхгаузера» + лампочки и танец
       const baronHover = hoveredId === "baron_monument" ? 1 : 0;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const showPulse = (0.16 + baronHover * 0.26) * (0.65 + 0.35 * Math.sin(t * (3.4 + baronHover * 5.2)));
+      const sg = ctx.createRadialGradient(975 + bdx, 597 + bdy, 4, 975 + bdx, 597 + bdy, 58);
+      sg.addColorStop(0, `rgba(255, 212, 102, ${showPulse.toFixed(3)})`);
+      sg.addColorStop(0.55, `rgba(255, 110, 210, ${(showPulse * 0.45).toFixed(3)})`);
+      sg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sg;
+      ctx.fillRect(920 + bdx, 570 + bdy, 112, 56);
+      const subPulse = (0.12 + baronHover * 0.24) * (0.62 + 0.38 * Math.sin(t * (2.9 + baronHover * 4.6) + 1.4));
+      const bg2 = ctx.createRadialGradient(987 + bdx, 637 + bdy, 4, 987 + bdx, 637 + bdy, 50);
+      bg2.addColorStop(0, `rgba(255, 96, 224, ${subPulse.toFixed(3)})`);
+      bg2.addColorStop(0.55, `rgba(255, 196, 92, ${(subPulse * 0.5).toFixed(3)})`);
+      bg2.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = bg2;
+      ctx.fillRect(940 + bdx, 616 + bdy, 96, 44);
+      ctx.restore();
       SHOW_BULBS.forEach(([bx, by], i) => {
         const on = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (4.2 + baronHover * 7) + i * 0.85));
         const lg = ctx.createRadialGradient(bx + bdx, by + bdy, 1, bx + bdx, by + bdy, 8 + baronHover * 4);
@@ -892,9 +1505,30 @@
         ctx.beginPath(); ctx.arc(rp.x, rp.y, 16 + k * 145, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // 10. Новогодний 3-слойный 2.5D снегопад + тёплые огоньки на башнях и в сквере «ЗЮ» (БЕЗ сугробов!)
+      // 10. Сугробы, хаотичный 3-слойный 2.5D снегопад + жонглёр на крыше переднего плана (#9)
+      const wInt = weatherIntensity;
+      if (winterMode && wInt > 0) {
+        snowAccum = Math.min(1, snowAccum + dt * (0.025 + 0.015 * wInt));
+      } else {
+        snowAccum = Math.max(0, snowAccum - dt * 0.14);
+      }
+      if (snowAccum > 0.01) {
+        drawSnowdriftSegment(ctx, [[132 + stx, 424 + sty, 2], [194 + stx, 417 + sty, 9], [256 + stx, 412 + sty, 6], [315 + stx, 418 + sty, 8], [372 + stx, 426 + sty, 2]], snowAccum, "105, 225, 255");
+        drawSnowdriftSegment(ctx, [[466 + ndx, 586 + ndy, 2], [538 + ndx, 571 + ndy, 8], [609 + ndx, 557 + ndy, 2]], snowAccum, "255, 110, 220");
+        drawSnowdriftSegment(ctx, [[428 + ndx, 190 + ndy, 2], [498 + ndx, 175 + ndy, 9], [570 + ndx, 182 + ndy, 6], [640 + ndx, 190 + ndy, 2]], snowAccum, "110, 235, 255");
+      }
+
+      fgCtx.clearRect(0, 0, W, H);
+      fgCtx.save();
+      if (snowAccum > 0.01) {
+        fgCtx.imageSmoothingEnabled = true;
+        drawSnowdriftSegment(fgCtx, [[0, 671, 3], [65, 671, 13], [142, 671, 8], [218, 671, 14], [290, 671, 2]], snowAccum, "96, 215, 255");
+        drawSnowdriftSegment(fgCtx, [[442, 804, 2], [520, 804, 13], [625, 804, 7], [740, 804, 15], [860, 804, 9], [985, 804, 14], [1095, 804, 8], [1180, 804, 2]], snowAccum, "185, 130, 255");
+        drawSnowdriftSegment(fgCtx, [[1255, 674, 2], [1345, 674, 14], [1435, 674, 8], [1518, 674, 13], [1580, 674, 2]], snowAccum, "255, 165, 105");
+      }
+      drawFgPixelJuggler(fgCtx, t, reducedMotion);
+
       if (winterMode) {
-        const wInt = weatherIntensity;
         const twScale = Math.min(1.25, wInt);
         if (twScale > 0) {
           winterTwinkles.forEach((tw) => {
@@ -911,34 +1545,41 @@
           });
         }
         if (wInt > 0) {
-          const snowSpeedScale = (0.65 + 0.35 * wInt) * (reducedMotion ? 0.35 : 1.0);
-          const snowAlphaScale = Math.min(1.25, 0.35 + 0.65 * wInt);
+          const snowSpeedScale = reducedMotion ? 0.35 : 1.0;
+          const snowAlphaScale = Math.min(1.20, 0.45 + 0.45 * wInt);
           const swayScale = reducedMotion ? 0.25 : 1.0;
+          const globalWind = Math.sin(t * 0.23) * 14 + Math.cos(t * 0.41 + 1.1) * 9;
+          fgCtx.imageSmoothingEnabled = true;
           snowFlakes.forEach((f) => {
             if (f.threshold >= wInt) return;
-            f.y += f.vy * dt * snowSpeedScale;
-            f.x += (f.vx + Math.sin(t * f.sp + f.ph) * f.sway * swayScale) * dt * snowSpeedScale;
+            const eddyX = Math.sin(t * f.sp + f.ph) * f.sway + Math.cos(t * f.sp2 + f.ph2) * (f.sway * 0.55);
+            const eddyY = Math.sin(t * f.sp2 * 0.8 + f.ph) * 4.5;
+            f.y += Math.max(10, f.vy + eddyY * swayScale) * dt * snowSpeedScale;
+            f.x += (f.vx + (globalWind + eddyX) * swayScale) * dt * snowSpeedScale;
             if (f.y > H + 14) { f.y = -12; f.x = (f.x + W) % W; }
             if (f.x < -20) f.x += W + 40;
             if (f.x > W + 20) f.x -= W + 40;
             const [sx, sy] = shiftAt(f.d);
-            const x = f.x + sx, y = f.y + sy;
-            ctx.globalAlpha = Math.min(1, f.alpha * snowAlphaScale);
+            const targetCtx = f.li === 2 ? fgCtx : ctx;
+            const x = f.li === 2 ? f.x + sx - fdx : f.x + sx;
+            const y = f.li === 2 ? f.y + sy - fdy : f.y + sy;
+            targetCtx.globalAlpha = Math.min(1, f.alpha * snowAlphaScale);
             if (f.glow) {
-              const sg = ctx.createRadialGradient(x, y, 0.4, x, y, f.r * 2.1);
+              const sg = targetCtx.createRadialGradient(x, y, 0.4, x, y, f.r * 2.1);
               sg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
               sg.addColorStop(0.48, "rgba(210, 238, 255, 0.55)");
               sg.addColorStop(1, "rgba(180, 225, 255, 0)");
-              ctx.fillStyle = sg;
-              ctx.beginPath(); ctx.arc(x, y, f.r * 2.1, 0, Math.PI * 2); ctx.fill();
+              targetCtx.fillStyle = sg;
+              targetCtx.beginPath(); targetCtx.arc(x, y, f.r * 2.1, 0, Math.PI * 2); targetCtx.fill();
             } else {
-              ctx.fillStyle = "#eaf6ff";
-              ctx.beginPath(); ctx.arc(x, y, f.r, 0, Math.PI * 2); ctx.fill();
+              targetCtx.fillStyle = "#eaf6ff";
+              targetCtx.beginPath(); targetCtx.arc(x, y, f.r, 0, Math.PI * 2); targetCtx.fill();
             }
           });
         }
         ctx.globalAlpha = 1;
       }
+      fgCtx.restore();
       ctx.restore();
     }
 
@@ -959,8 +1600,9 @@
           stage.classList.remove("baron-dance");
           hoverTip.classList.remove("show");
           window.JuggleCityAudio?.setBaronHover(false);
+          window.JuggleCityAudio?.setBuildingFogHover?.(false);
         }
-        if (clubBadge) clubBadge.hidden = !active;
+        if (clubBadge) clubBadge.hidden = true;
         if (active) layoutOverlays();
       },
       setWinterMode(flag) {

@@ -270,6 +270,20 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
 
+    @router.get("/api/hub/city/tracks")
+    def hub_city_tracks() -> Dict[str, Any]:
+        return service.list_city_tracks()
+
+    @router.get("/api/hub/city/track")
+    def hub_city_track(id: str = Query(default="")) -> FileResponse:
+        try:
+            fpath, ctype = service.resolve_city_track(id)
+            return FileResponse(fpath, media_type=ctype, headers={"X-Content-Type-Options": "nosniff"})
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
     @router.get("/api/hub/news/photos")
     def hub_news_photos() -> Dict[str, Any]:
         return service.list_news_photos()

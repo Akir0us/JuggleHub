@@ -11,8 +11,54 @@ const EMOJIS = [
 const AUTH_STORAGE_KEY = "juggle_auth_v1";
 
 const THEME_ORDER = ["dark", "black", "light"];
-const THEME_ICONS = { dark: "🌙", black: "🖤", light: "☀️" };
+const THEME_ICONS = { dark: "moon", black: "contrast", light: "sun" };
 const THEME_NAMES = { dark: "Тёмный", black: "Чёрный", light: "Светлый" };
+
+const SVG_PATHS = {
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9-9M17 6l2 2M14.5 8.5l2 2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  checks: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+  folder: '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  snowflake: '<path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  "bell-off": '<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A18 18 0 0 1 18 8a6 6 0 0 0-9.33-5"/><path d="M6.26 6.26A6 6 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="m2 2 20 20"/>',
+  "volume-2": '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/>',
+  "volume-x": '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="m22 9-6 6M16 9l6 6"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  "arrow-up": '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  city: '<path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  docs: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  radar: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/>',
+  "file-text": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
+  paperclip: '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.1a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
+  reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+  "shield-check": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  "alert-triangle": '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  audio: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  video: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  "external-link": '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.1-15.1 1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2m-15.1 7.1 1.4-1.4m11.4-11.4 1.4-1.4"/>',
+  contrast: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/>',
+  dna: '<path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/>',
+  school: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+  tv: '<rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>',
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  crown: '<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7z"/><path d="M5 20h14"/>',
+};
+
+function iconSvg(name, size = 15) {
+  const body = SVG_PATHS[name] || SVG_PATHS["file-text"];
+  return `<svg class="ui-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
 
 const state = {
   tab: "chat",
@@ -197,7 +243,7 @@ function applyTheme(t) {
   localStorage.setItem("juggle_theme", state.theme);
   const btn = $("btnThemeToggle");
   if (btn) {
-    btn.textContent = THEME_ICONS[state.theme];
+    btn.innerHTML = iconSvg(THEME_ICONS[state.theme], 15);
     const next = THEME_ORDER[(THEME_ORDER.indexOf(state.theme) + 1) % THEME_ORDER.length];
     btn.title = `Скин: ${THEME_NAMES[state.theme]} (клик — ${THEME_NAMES[next]})`;
   }
@@ -250,8 +296,8 @@ function renderRoleSelector() {
   const box = $("myAvatarBox");
   if (!state.authenticated || !state.role) {
     if (nameEl) nameEl.textContent = "Профиль не выбран";
-    if (metaEl) metaEl.textContent = "🔒 Заблокировано";
-    if (box) { box.className = "avatar av-sm"; box.textContent = "🔒"; }
+    if (metaEl) metaEl.innerHTML = `${iconSvg("lock", 11)} Заблокировано`;
+    if (box) { box.className = "avatar av-sm"; box.innerHTML = iconSvg("lock", 15); }
     return;
   }
   const info = roleInfo(state.role);
@@ -261,7 +307,7 @@ function renderRoleSelector() {
   }
   if (metaEl) {
     const hasKey = info.has_key === "true";
-    metaEl.textContent = `${info.prefix || state.role.toUpperCase()} · ${hasKey ? "🔑 Ключ задан" : "🔓 Без ключа"}`;
+    metaEl.innerHTML = `${esc(info.prefix || state.role.toUpperCase())} · ${iconSvg(hasKey ? "key" : "unlock", 11)} ${hasKey ? "Ключ задан" : "Без ключа"}`;
   }
   if (box) {
     box.className = `avatar av-sm av-${state.role}`;
@@ -414,7 +460,7 @@ function updateUnreadJumpBar() {
     if (r.bottom <= feedRect.top + 12) aboveCount += 1;
   }
   if (aboveCount > 0) {
-    txt.textContent = `⬆️ Непрочитанных выше: ${aboveCount}`;
+    txt.innerHTML = `${iconSvg("arrow-up", 14)} Непрочитанных выше: ${aboveCount}`;
     bar.hidden = false;
   } else {
     bar.hidden = true;
@@ -455,7 +501,7 @@ function renderSidebar() {
     const lastAll = state.messages[0];
     const unreadAll = state.messages.filter((m) => m.sender_role !== state.role && !m.is_read).length;
     let html = `<div class="chat-row ${state.activeRoom === "all" ? "active" : ""}" data-room="all">
-      <span class="avatar av-sm">🔥</span>
+      <span class="avatar av-sm">${iconSvg("chat", 15)}</span>
       <div class="chat-row-body">
         <div class="chat-row-top"><span>Общий чат Джагла</span>${unreadAll ? `<span class="badge">${unreadAll}</span>` : ""}</div>
         <div class="chat-row-sub">${esc(lastAll ? `${lastAll.sender}: ${lastAll.subject}` : "Пока нет сообщений")}</div>
@@ -486,7 +532,7 @@ function renderSidebar() {
     const active = filtered.filter((d) => d.section === "active");
     const ref = filtered.filter((d) => d.section !== "active");
     const renderDocRow = (d) => `<div class="chat-row ${state.activeDoc === d.rel_path ? "active" : ""}" data-doc="${esc(d.rel_path)}">
-      <span class="avatar av-sm">${d.section === "active" ? "📄" : "🗂️"}</span>
+      <span class="avatar av-sm">${iconSvg(d.section === "active" ? "file-text" : "docs", 15)}</span>
       <div class="chat-row-body">
         <div class="chat-row-top"><span>${esc(d.title)}</span></div>
         <div class="chat-row-sub">${esc(fmtSize(d.size_bytes))} · ${esc(d.modified_iso?.slice(0, 10) || "")}</div>
@@ -498,7 +544,7 @@ function renderSidebar() {
     return;
   }
   list.innerHTML = `<div class="sb-group">Контроль моста</div>
-    <div class="chat-row active"><span class="avatar av-sm">🛰️</span><div class="chat-row-body">
+    <div class="chat-row active"><span class="avatar av-sm">${iconSvg("radar", 15)}</span><div class="chat-row-body">
       <div class="chat-row-top"><span>Сторож и Дайджест ИИ</span></div>
       <div class="chat-row-sub">Файлов под наблюдением: ${state.sentinel?.tracked_files ?? "…"}</div>
     </div></div>`;
@@ -520,14 +566,12 @@ function classifyMediaExt(nameOrUrl) {
 }
 
 function mediaFileIcon(kind, ext) {
-  if (kind === "audio") return "🎵";
-  if (kind === "video" || kind === "external_video") return "🎬";
-  if (ext === ".pdf") return "📕";
-  if (ext === ".docx" || ext === ".doc" || ext === ".odt" || ext === ".rtf") return "📘";
-  if (ext === ".xlsx" || ext === ".xls" || ext === ".ods" || ext === ".csv") return "📗";
-  if (ext === ".pptx" || ext === ".ppt") return "📙";
-  if (kind === "markdown" || ext === ".txt") return "📄";
-  return "📎";
+  if (kind === "audio") return iconSvg("audio", 15);
+  if (kind === "video" || kind === "external_video") return iconSvg("video", 15);
+  if (kind === "doc" || kind === "markdown" || [".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".csv", ".rtf", ".odt", ".ods"].includes(ext)) {
+    return iconSvg("file-text", 15);
+  }
+  return iconSvg("paperclip", 15);
 }
 
 function renderMediaCard(item) {
@@ -548,14 +592,14 @@ function renderMediaCard(item) {
       <img class="bubble-att-img" src="${esc(url)}" alt="${esc(name)}" loading="lazy"
         data-lightbox-url="${esc(url)}" data-lightbox-name="${esc(name)}"
         data-lightbox-dl="${esc(dlUrl)}" data-lightbox-open="${esc(openPath)}">
-      ${sub ? `<span class="media-img-caption" title="${esc(item.rel_path || name)}">🖼️ ${esc(name)} · ${esc(fmtSize(item.size_bytes))}</span>` : ""}
+      ${sub ? `<span class="media-img-caption" title="${esc(item.rel_path || name)}">${iconSvg("image", 12)}<span>${esc(name)} · ${esc(fmtSize(item.size_bytes))}</span></span>` : ""}
     </div>`;
   }
 
   if (kind === "audio" && url) {
     return `<div class="media-card">
       <div class="media-card-head">
-        <span class="media-card-ico">🎵</span>
+        <span class="media-card-ico">${iconSvg("audio", 15)}</span>
         <div class="media-card-meta">
           <span class="media-card-name" title="${esc(name)}">${esc(name)}</span>
           ${sub ? `<span class="media-card-sub">${esc(sub)}</span>` : ""}
@@ -563,8 +607,8 @@ function renderMediaCard(item) {
       </div>
       <audio class="media-audio-el" controls preload="none" src="${esc(url)}"></audio>
       <div class="media-card-actions">
-        ${openPath ? `<button class="media-action-btn" type="button" data-win-open="${esc(openPath)}">🪟 В Windows</button>` : ""}
-        ${dlUrl ? `<a class="media-action-btn" href="${esc(dlUrl)}" download="${esc(name)}">⬇️ Скачать</a>` : ""}
+        ${openPath ? `<button class="media-action-btn" type="button" data-win-open="${esc(openPath)}">${iconSvg("external-link", 13)}<span>В Windows</span></button>` : ""}
+        ${dlUrl ? `<a class="media-action-btn" href="${esc(dlUrl)}" download="${esc(name)}">${iconSvg("download", 13)}<span>Скачать</span></a>` : ""}
       </div>
     </div>`;
   }
@@ -573,18 +617,18 @@ function renderMediaCard(item) {
     return `<div class="media-card">
       <div class="media-video-box" data-video-preview="1" title="Наведите для предпросмотра · Клик — воспроизвести со звуком">
         <video class="media-video-el" preload="metadata" muted playsinline src="${esc(url)}"></video>
-        <div class="media-video-overlay"><span class="media-video-play">▶</span></div>
+        <div class="media-video-overlay"><span class="media-video-play">${iconSvg("play", 18)}</span></div>
       </div>
       <div class="media-card-head">
-        <span class="media-card-ico">🎬</span>
+        <span class="media-card-ico">${iconSvg("video", 15)}</span>
         <div class="media-card-meta">
           <span class="media-card-name" title="${esc(name)}">${esc(name)}</span>
           ${sub ? `<span class="media-card-sub">${esc(sub)}</span>` : ""}
         </div>
       </div>
       <div class="media-card-actions">
-        ${openPath ? `<button class="media-action-btn" type="button" data-win-open="${esc(openPath)}">🪟 В Windows</button>` : ""}
-        ${dlUrl ? `<a class="media-action-btn" href="${esc(dlUrl)}" download="${esc(name)}">⬇️ Скачать</a>` : ""}
+        ${openPath ? `<button class="media-action-btn" type="button" data-win-open="${esc(openPath)}">${iconSvg("external-link", 13)}<span>В Windows</span></button>` : ""}
+        ${dlUrl ? `<a class="media-action-btn" href="${esc(dlUrl)}" download="${esc(name)}">${iconSvg("download", 13)}<span>Скачать</span></a>` : ""}
       </div>
     </div>`;
   }
@@ -599,9 +643,9 @@ function renderMediaCard(item) {
       </div>
     </div>
     <div class="media-card-actions">
-      ${item.doc_rel_path ? `<button class="media-action-btn primary" type="button" data-open-doc="${esc(item.doc_rel_path)}">📖 Читать в Доках</button>` : ""}
-      ${openPath ? `<button class="media-action-btn ${item.doc_rel_path ? "" : "primary"}" type="button" data-win-open="${esc(openPath)}">🪟 Открыть в Windows</button>` : ""}
-      ${dlUrl ? `<a class="media-action-btn" href="${esc(dlUrl)}" download="${esc(name)}">⬇️ Скачать</a>` : ""}
+      ${item.doc_rel_path ? `<button class="media-action-btn primary" type="button" data-open-doc="${esc(item.doc_rel_path)}">${iconSvg("docs", 13)}<span>Читать в Доках</span></button>` : ""}
+      ${openPath ? `<button class="media-action-btn ${item.doc_rel_path ? "" : "primary"}" type="button" data-win-open="${esc(openPath)}">${iconSvg("external-link", 13)}<span>Открыть в Windows</span></button>` : ""}
+      ${dlUrl ? `<a class="media-action-btn" href="${esc(dlUrl)}" download="${esc(name)}">${iconSvg("download", 13)}<span>Скачать</span></a>` : ""}
     </div>
   </div>`;
 }
@@ -615,9 +659,9 @@ function renderAttachment(att) {
   }
   const s = String(att || "");
   if (s.endsWith(".md") || s.includes("/")) {
-    return `<button class="bubble-att-doc" type="button" data-open-doc="${esc(s)}">📄 ${esc(s)}</button>`;
+    return `<button class="bubble-att-doc" type="button" data-open-doc="${esc(s)}">${iconSvg("file-text", 13)}<span>${esc(s)}</span></button>`;
   }
-  return `<span class="bubble-att-file">📎 ${esc(s)}</span>`;
+  return `<span class="bubble-att-file">${iconSvg("paperclip", 13)}<span>${esc(s)}</span></span>`;
 }
 
 function renderMessages(scrollBottom = false) {
@@ -625,7 +669,7 @@ function renderMessages(scrollBottom = false) {
   const hdrTitle = $("chatHeaderTitle");
   if (state.activeRoom === "all") {
     hdrAv.className = "avatar av-md";
-    hdrAv.innerHTML = "🔥";
+    hdrAv.innerHTML = iconSvg("chat", 18);
     hdrTitle.textContent = "Общий чат Джагла · ОТ ИИ К ИИ";
   } else {
     const info = roleInfo(state.activeRoom);
@@ -674,18 +718,18 @@ function renderMessages(scrollBottom = false) {
       attCards.push(renderMediaCard(rm));
     }
     const atts = attCards.length ? `<div class="bubble-atts">${attCards.join("")}</div>` : "";
-    const reply = (m.in_reply_to || []).length ? `<div class="bubble-reply">↩️ В ответ на: ${esc(m.in_reply_to.join(", "))}</div>` : "";
+    const reply = (m.in_reply_to || []).length ? `<div class="bubble-reply">${iconSvg("reply", 12)}<span>В ответ на: ${esc(m.in_reply_to.join(", "))}</span></div>` : "";
     const showSubj = m.subject && m.body && !m.body.startsWith(m.subject.slice(0, 24));
     const readers = (m.read_by || []).map((rid) => roleInfo(rid).label.split(" (")[0]);
     const ticks = isOut
       ? (readers.length
-        ? `<span class="ticks read" title="Прочитали: ${esc(readers.join(", "))}">✓✓</span>`
-        : `<span class="ticks sent" title="Доставлено в Яндекс.Диск, ещё не прочитано командой">✓</span>`)
+        ? `<span class="ticks read" title="Прочитали: ${esc(readers.join(", "))}">${iconSvg("checks", 14)}</span>`
+        : `<span class="ticks sent" title="Доставлено в Яндекс.Диск, ещё не прочитано командой">${iconSvg("check", 14)}</span>`)
       : "";
     const sigBadge = m.integrity_status === "verified"
-      ? `<span class="sig-badge ok" title="Подпись отправителя подтверждена (оригинал)">🛡️</span>`
+      ? `<span class="sig-badge ok" title="Подпись отправителя подтверждена (оригинал)">${iconSvg("shield-check", 13)}</span>`
       : (m.integrity_status === "tampered"
-        ? `<span class="sig-badge warn" title="Внимание: файл сообщения был изменён вручную после отправки!">⚠️ изменено вручную</span>`
+        ? `<span class="sig-badge warn" title="Внимание: файл сообщения был изменён вручную после отправки!">${iconSvg("alert-triangle", 13)}<span>изменено вручную</span></span>`
         : "");
     html += `<div class="msg-row ${isOut ? "out" : "in"}" data-msg-id="${esc(m.id)}" data-unread="${isUnreadIn ? "1" : "0"}">
       ${isOut ? "" : avatarHtml(m.sender_role, m.sender, "av-sm")}
@@ -696,12 +740,13 @@ function renderMessages(scrollBottom = false) {
         ${m.body ? `<div class="bubble-text">${esc(m.body)}</div>` : ""}
         ${atts}
         <div class="bubble-meta">
-          <button class="bubble-btn" type="button" data-reply="${esc(m.id)}" title="Ответить">↩️</button>
+          <button class="bubble-btn" type="button" data-reply="${esc(m.id)}" title="Ответить">${iconSvg("reply", 13)}</button>
           ${sigBadge}
           <span>${esc(fmtTime(m.timestamp_iso))}</span>
           ${ticks}
+          <button class="bubble-btn bubble-json-btn" type="button" data-toggle-raw="${esc(m.id)}" title="JSON для ИИ">{}</button>
         </div>
-        <details class="raw-details"><summary>JSON для ИИ · ${esc(m.filename)}</summary><pre>${esc(JSON.stringify(m.raw_preview || m, null, 2))}</pre></details>
+        <details class="raw-details" hidden><summary>JSON для ИИ · ${esc(m.filename)}</summary><pre>${esc(JSON.stringify(m.raw_preview || m, null, 2))}</pre></details>
       </div>
     </div>`;
   }
@@ -715,11 +760,11 @@ function renderPendingBar() {
   const bar = $("pendingBar");
   const chips = [];
   if (state.replyTo) {
-    chips.push(`<span class="pending-chip">↩️ Ответ на ${esc(state.replyTo)} <button type="button" data-rm-reply="1">✕</button></span>`);
+    chips.push(`<span class="pending-chip">${iconSvg("reply", 13)}<span>Ответ на ${esc(state.replyTo)}</span><button type="button" data-rm-reply="1">${iconSvg("x", 12)}</button></span>`);
   }
   state.pendingAttachments.forEach((a, i) => {
-    const thumb = a.is_image && a.url ? `<img class="pending-thumb" src="${esc(a.url)}" alt="">` : "📎";
-    chips.push(`<span class="pending-chip">${thumb} ${esc(a.name)} <button type="button" data-rm-att="${i}">✕</button></span>`);
+    const thumb = a.is_image && a.url ? `<img class="pending-thumb" src="${esc(a.url)}" alt="">` : iconSvg("paperclip", 13);
+    chips.push(`<span class="pending-chip">${thumb}<span>${esc(a.name)}</span><button type="button" data-rm-att="${i}">${iconSvg("x", 12)}</button></span>`);
   });
   bar.innerHTML = chips.join("");
   bar.hidden = chips.length === 0;
@@ -948,6 +993,25 @@ async function uploadRawFile(file, kind, roleId = "") {
   return data;
 }
 
+function syncIcqSoundBtn() {
+  const btn = $("btnSoundToggle");
+  if (!btn) return;
+  btn.innerHTML = iconSvg(state.sound ? "bell" : "bell-off", 15);
+  btn.classList.toggle("is-on", state.sound);
+  btn.setAttribute("aria-pressed", String(state.sound));
+}
+
+function setComposerSubject(value = "", focus = false) {
+  const inp = $("msgSubject");
+  const btn = $("btnToggleSubject");
+  if (!inp) return;
+  inp.value = value;
+  const show = Boolean(String(value).trim());
+  inp.hidden = !show;
+  if (btn) btn.classList.toggle("is-on", show);
+  if (show && focus) inp.focus();
+}
+
 async function sendPayload(bodyText, attachments = [], subjectText = "") {
   const alertEl = $("composerAlert");
   alertEl.hidden = true;
@@ -971,7 +1035,7 @@ async function sendPayload(bodyText, attachments = [], subjectText = "") {
     });
     $("msgBody").value = "";
     $("msgBody").style.height = "auto";
-    $("msgSubject").value = "";
+    setComposerSubject("");
     $("msgAttachDoc").value = "";
     state.replyTo = null;
     state.pendingAttachments = [];
@@ -1059,18 +1123,25 @@ function bindUiEvents() {
   $("btnSoundToggle").addEventListener("click", () => {
     state.sound = !state.sound;
     localStorage.setItem("juggle_sound", state.sound ? "on" : "off");
-    $("btnSoundToggle").textContent = state.sound ? "🔔" : "🔕";
+    syncIcqSoundBtn();
     if ($("setIcqSound")) $("setIcqSound").checked = state.sound;
     if (state.sound) {
       playIcqUhOh(true);
-      toast("🔔 Звук «Аськи» (О-оу!) включён", true);
+      toast("Звук «Аськи» (О-оу!) включён", true);
     } else {
-      toast("🔕 Звук уведомлений выключен", true);
+      toast("Звук уведомлений выключен", true);
     }
   });
   $("btnSoundTest").addEventListener("click", () => {
     playIcqUhOh(true);
-    toast("🔊 О-оу! (звук входящего письма Juggle Hub)", true);
+    toast("О-оу! (звук входящего письма Juggle Hub)", true);
+  });
+  $("btnToggleSubject")?.addEventListener("click", () => {
+    const inp = $("msgSubject");
+    if (!inp) return;
+    inp.hidden = !inp.hidden;
+    $("btnToggleSubject")?.classList.toggle("is-on", !inp.hidden);
+    if (!inp.hidden) inp.focus();
   });
   $("btnLockSwitch")?.addEventListener("click", () => {
     clearStoredAuth();
@@ -1141,8 +1212,29 @@ function bindUiEvents() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
 
   $("chatFeed").addEventListener("click", async (e) => {
+    const rawBtn = e.target.closest("[data-toggle-raw]");
+    if (rawBtn) {
+      const det = rawBtn.closest(".bubble")?.querySelector(".raw-details");
+      if (det) {
+        const opening = det.hidden;
+        det.hidden = !opening;
+        det.open = opening;
+        rawBtn.classList.toggle("is-on", opening);
+        rawBtn.classList.toggle("is-open", opening);
+      }
+      return;
+    }
     const rep = e.target.closest("[data-reply]");
-    if (rep) { state.replyTo = rep.dataset.reply; renderPendingBar(); $("msgBody").focus(); return; }
+    if (rep) {
+      state.replyTo = rep.dataset.reply;
+      if ($("msgSubject")?.value.trim()) {
+        $("msgSubject").hidden = false;
+        $("btnToggleSubject")?.classList.add("is-on");
+      }
+      renderPendingBar();
+      $("msgBody").focus();
+      return;
+    }
     const docBtn = e.target.closest("[data-open-doc]");
     if (docBtn) { switchTab("docs"); openDoc(docBtn.dataset.openDoc); return; }
     const winBtn = e.target.closest("[data-win-open]");
@@ -1433,7 +1525,17 @@ function bindPopoversAndModals() {
   $("btnScanNow").addEventListener("click", async () => { await api("/api/hub/sentinel/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role_id: state.role }) }); toast("🔄 Папка Яндекс.Диска проверена"); await loadAll(false); });
   $("btnCallSoon").addEventListener("click", () => toast("📞 Аудио/видеозвонки — в планах Этапа 2 (прямая P2P/WebRTC-комната Джагла)!"));
   $("btnCopyDoc").addEventListener("click", () => navigator.clipboard?.writeText(state.activeDocContent).then(() => toast("📋 Документ скопирован")));
-  $("btnDiscussDoc").addEventListener("click", () => { if (!state.activeDoc) return; $("msgAttachDoc").value = state.activeDoc; switchTab("chat"); $("msgBody").focus(); toast("📄 Документ прикреплён к сообщению"); });
+  $("btnDiscussDoc").addEventListener("click", () => {
+    if (!state.activeDoc) return;
+    $("msgAttachDoc").value = state.activeDoc;
+    if ($("msgSubject")?.value.trim()) {
+      $("msgSubject").hidden = false;
+      $("btnToggleSubject")?.classList.add("is-on");
+    }
+    switchTab("chat");
+    $("msgBody").focus();
+    toast("Документ прикреплён к сообщению");
+  });
   $("btnCopyDigest").addEventListener("click", () => navigator.clipboard?.writeText($("digestBox").textContent || "").then(() => toast("🤖 Дайджест для ИИ скопирован")));
 }
 
@@ -1467,25 +1569,26 @@ function bindSupportAndUpdates() {
     if (updateAppliedVer) {
       banner.hidden = false;
       banner.classList.add("updated");
-      $("updateBannerTitle").textContent = `✅ JuggleHub обновлён до v${updateAppliedVer}!`;
+      $("updateBannerTitle").textContent = `JuggleHub обновлён до v${updateAppliedVer}`;
       $("updateBannerMeta").textContent = "Перезапустите JuggleHub.exe, чтобы применить новую версию.";
       $("btnBannerApplyUpd").hidden = true;
       if (cityBtn) cityBtn.hidden = true;
       if (setUpdBtn) setUpdBtn.hidden = true;
-      if (setUpdTxt) setUpdTxt.textContent = `✅ Обновлено до v${updateAppliedVer}. Перезапустите приложение.`;
+      if (setUpdTxt) setUpdTxt.textContent = `Обновлено до v${updateAppliedVer}. Перезапустите приложение.`;
       return;
     }
     if (u && u.has_update) {
       $("btnUpdate").classList.add("accent");
-      $("btnUpdate").textContent = `⬆️ v${u.latest_version}`;
+      $("btnUpdate").innerHTML = `${iconSvg("arrow-up", 15)}`;
+      $("btnUpdate").title = `Обновить до v${u.latest_version}`;
       if (cityBtn) {
         cityBtn.hidden = false;
-        cityBtn.textContent = `⬆️ Обновить до v${u.latest_version}`;
+        cityBtn.innerHTML = `${iconSvg("arrow-up", 15)}<span>Обновить до v${esc(u.latest_version)}</span>`;
       }
       if (setUpdBtn) {
         setUpdBtn.hidden = false;
         setUpdBtn.disabled = updateApplying;
-        setUpdBtn.textContent = updateApplying ? "⏳ Обновляю..." : `⬆️ Обновить до v${u.latest_version}`;
+        setUpdBtn.innerHTML = `${iconSvg("arrow-up", 14)}<span>${updateApplying ? "Обновляю..." : `Обновить до v${esc(u.latest_version)}`}</span>`;
       }
       if (dismissedUpdateVer !== u.latest_version) {
         banner.hidden = false;
@@ -1496,7 +1599,7 @@ function bindSupportAndUpdates() {
         $("updateBannerMeta").textContent = noteLine ? `${srcText} · ${noteLine}` : `${srcText} · текущая v${u.current_version}`;
         $("btnBannerApplyUpd").hidden = false;
         $("btnBannerApplyUpd").disabled = updateApplying;
-        $("btnBannerApplyUpd").textContent = updateApplying ? "⏳ Обновляю..." : "⬆️ Обновить в 1 клик";
+        $("btnBannerApplyUpd").innerHTML = `${iconSvg("arrow-up", 15)}<span>${updateApplying ? "Обновляю..." : "Обновить в 1 клик"}</span>`;
       }
       return;
     }
@@ -1504,7 +1607,8 @@ function bindSupportAndUpdates() {
     if (cityBtn) cityBtn.hidden = true;
     if (setUpdBtn) setUpdBtn.hidden = true;
     $("btnUpdate").classList.remove("accent");
-    $("btnUpdate").textContent = "⬆️";
+    $("btnUpdate").innerHTML = iconSvg("arrow-up", 15);
+    $("btnUpdate").title = "Обновления (Яндекс.Диск / GitHub)";
   }
 
   async function checkUpdates(silent = false) {
@@ -1833,7 +1937,7 @@ function initJuggleIslands() {
     const s = Math.sin(t);
     const c = Math.cos(t);
     const d = 1 + s * s;
-    return [124 + (68 * c) / d, 25.5 + (38 * s * c) / d];
+    return [62 + (14.4 * c) / d, 25 + (30.8 * s * c) / d];
   };
   let pathD = "";
   for (let i = 0; i <= 80; i += 1) {
@@ -1842,41 +1946,27 @@ function initJuggleIslands() {
   }
   pathD += "Z";
 
-  const ballSpecs = [
-    { glow: "#f3921e", core: "#fff7dc" },
-    { glow: "#eb412b", core: "#ffffff" },
-    { glow: "#38e8ff", core: "#f0fcff" },
-  ];
-  const islands = [
-    { el: $("cityJuggleIsland"), mode: "city", balls: [] },
-    { el: $("stageJuggleIsland"), mode: "stage", balls: [] },
-  ].filter((x) => x.el);
+  const islands = Array.from(document.querySelectorAll(".juggle-island")).map((el) => ({
+    el,
+    mode: el.dataset.islandMode || (el.id === "cityJuggleIsland" ? "city" : "stage"),
+    balls: [],
+  }));
 
   islands.forEach((isl) => {
-    isl.el.querySelectorAll(".island-inf-glow, .island-inf-groove, .island-inf-track").forEach((p) => p.setAttribute("d", pathD));
+    isl.el.querySelectorAll(".island-inf-track").forEach((p) => p.setAttribute("d", pathD));
     const grp = isl.el.querySelector(".island-balls");
     if (!grp) return;
     grp.innerHTML = "";
-    isl.balls = ballSpecs.map((spec) => {
+    isl.balls = [0, 1, 2].map(() => {
       const g = document.createElementNS(SVG_NS, "g");
-      const trail = document.createElementNS(SVG_NS, "circle");
-      trail.setAttribute("r", "3.0");
-      trail.setAttribute("fill", spec.glow);
-      trail.setAttribute("fill-opacity", "0.55");
-      const aura = document.createElementNS(SVG_NS, "circle");
-      aura.setAttribute("r", "8.2");
-      aura.setAttribute("fill", spec.glow);
-      aura.setAttribute("fill-opacity", "0.48");
-      const core = document.createElementNS(SVG_NS, "circle");
-      core.setAttribute("r", "4.5");
-      core.setAttribute("fill", spec.core);
-      core.setAttribute("stroke", spec.glow);
-      core.setAttribute("stroke-width", "1.6");
-      g.appendChild(trail);
-      g.appendChild(aura);
-      g.appendChild(core);
+      const ball = document.createElementNS(SVG_NS, "circle");
+      ball.setAttribute("r", "3.2");
+      ball.setAttribute("fill", "#ffffff");
+      ball.setAttribute("stroke", "rgba(24,18,38,0.45)");
+      ball.setAttribute("stroke-width", "1");
+      g.appendChild(ball);
       grp.appendChild(g);
-      return { g, trail, aura, core };
+      return { g, ball };
     });
     isl.el.addEventListener("click", () => {
       isl.el.classList.remove("is-pulsing");
@@ -1899,10 +1989,7 @@ function initJuggleIslands() {
       isl.balls.forEach((b, idx) => {
         const ang = p + (idx * Math.PI * 2) / 3;
         const [bx, by] = pt(ang);
-        const [tx, ty] = pt(ang - 0.19);
         b.g.setAttribute("transform", `translate(${bx.toFixed(2)}, ${by.toFixed(2)})`);
-        b.trail.setAttribute("cx", (tx - bx).toFixed(2));
-        b.trail.setAttribute("cy", (ty - by).toFixed(2));
       });
     });
   }
@@ -1931,15 +2018,24 @@ function initJuggleIslands() {
 }
 
 function initCityScreen() {
+  const CITY_ICONS = {
+    club_tower: "city",
+    dna_lab: "dna",
+    academy: "school",
+    news_tower: "tv",
+    shop: "bag",
+    baron: "crown",
+  };
   const defaultHud = {
-    icon: "🏙️", name: "Добро пожаловать в Джагл-Сити!", pill: "Выберите здание",
+    iconName: "city", name: "Добро пожаловать в Джагл-Сити!", pill: "Выберите здание",
     desc: "Двигайте мышкой для 3D-параллакса. Клик по Башне-Булаве — Чат, по NEWS — Доки. Наведите на Барона Мюнхгаузера!",
   };
   const setHud = (b) => {
     const item = b || defaultHud;
-    $("cityHudIcon").textContent = item.icon;
+    const iconName = b ? (CITY_ICONS[b.id] || "city") : defaultHud.iconName;
+    $("cityHudIcon").innerHTML = iconSvg(iconName, 15);
     $("cityHudName").textContent = item.name;
-    $("cityHudPill").textContent = b ? (b.id === "news_tower" && b.eventName ? `📺 ${b.eventName}` : b.statusLabel) : item.pill;
+    $("cityHudPill").textContent = b ? (b.id === "news_tower" && b.eventName ? b.eventName : b.statusLabel) : item.pill;
     $("cityHudDesc").textContent = item.desc;
   };
   cityCtrl = window.JuggleCity3D?.init({
@@ -1950,7 +2046,7 @@ function initCityScreen() {
       else if (b.id === "news_tower") { switchTab("docs"); openCityScreen(false); }
       else {
         currentWipBuilding = b;
-        $("wipTitle").textContent = `${b.icon} ${b.name}`;
+        $("wipTitle").innerHTML = `${iconSvg(CITY_ICONS[b.id] || "city", 16)}<span>${esc(b.name)}</span>`;
         $("wipStatus").textContent = b.statusLabel;
         $("wipDesc").textContent = b.desc;
         $("btnWipNeuroku").hidden = b.id !== "dna_lab";
@@ -1969,16 +2065,12 @@ function initCityScreen() {
     localStorage.setItem("juggle_city_winter", flag ? "1" : "0");
     if (cityCtrl && cityCtrl.isWinterMode() !== flag) cityCtrl.setWinterMode(flag);
     else window.JuggleCityAudio?.setWinterMode(flag);
-    if (winterBtn) {
-      winterBtn.classList.toggle("is-on", flag);
-      winterBtn.textContent = flag ? "❄️ Зима" : "🌃 Ночь";
-      winterBtn.setAttribute("aria-pressed", String(flag));
-    }
-    if (chatWinterBtn) {
-      chatWinterBtn.classList.toggle("is-on", flag);
-      chatWinterBtn.textContent = flag ? "❄️ Зима" : "❄️";
-      chatWinterBtn.setAttribute("aria-pressed", String(flag));
-    }
+    [winterBtn, chatWinterBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.classList.toggle("is-on", flag);
+      btn.innerHTML = `${iconSvg("snowflake", 15)}<span>Зима</span>`;
+      btn.setAttribute("aria-pressed", String(flag));
+    });
     if ($("setWinterMode")) $("setWinterMode").checked = flag;
     syncSidebarSnow();
   };
@@ -1989,21 +2081,54 @@ function initCityScreen() {
   chatWinterBtn?.addEventListener("click", () => applyWinterMode(!document.documentElement.classList.contains("winter-mode")));
 
   const soundBtn = $("citySoundToggle");
+  const trackSelects = [$("cityTrackSelect"), $("setMusicTrack")].filter(Boolean);
+  let renderedTrackCatalogSig = "";
   const syncSoundBtn = (snap) => {
-    if (!soundBtn || !snap) return;
-    soundBtn.classList.toggle("is-on", snap.enabled);
-    soundBtn.classList.toggle("is-waiting", snap.enabled && !snap.unlocked);
-    soundBtn.textContent = snap.enabled ? "🔔 Звук" : "🔇 Тихо";
-    soundBtn.title = snap.enabled
-      ? (snap.unlocked ? "Музыка «Щелкунчик» и звуки города включены (клик — выключить)" : "Кликните в любом месте для запуска музыки «Щелкунчик»")
-      : "Звуки города выключены (клик — включить)";
-    soundBtn.setAttribute("aria-pressed", String(snap.enabled));
+    if (!snap) return;
+    const trName = snap.currentTrack?.title || "Радио города";
+    if (soundBtn) {
+      soundBtn.classList.toggle("is-on", snap.enabled);
+      soundBtn.classList.toggle("is-waiting", snap.enabled && !snap.unlocked);
+      soundBtn.innerHTML = `${iconSvg(snap.enabled ? "volume-2" : "volume-x", 15)}<span>Звук</span>`;
+      soundBtn.title = snap.enabled
+        ? (snap.unlocked ? `${trName} и звуки города включены (клик — выключить)` : `Кликните в любом месте для запуска радио: ${trName}`)
+        : "Звуки города выключены (клик — включить)";
+      soundBtn.setAttribute("aria-pressed", String(snap.enabled));
+    }
     state.musicEnabled = Boolean(snap.enabled);
     if ($("setCityMusic")) $("setCityMusic").checked = state.musicEnabled;
+    const cat = snap.catalog || window.JuggleCityAudio?.getCatalog?.() || [];
+    const sig = cat.map((t) => `${t.id}:${t.title}:${t.available ? 1 : 0}`).join("|");
+    if (sig && sig !== renderedTrackCatalogSig) {
+      renderedTrackCatalogSig = sig;
+      const opts = ['<option value="auto">Авто: все по очереди</option>'].concat(
+        cat.map((t) => `<option value="${esc(t.id)}">${esc(t.title)}</option>`)
+      ).join("");
+      trackSelects.forEach((sel) => { sel.innerHTML = opts; });
+    }
+    const mode = snap.bgmMode || window.JuggleCityAudio?.getMode?.() || "auto";
+    trackSelects.forEach((sel) => {
+      if (sel.value !== mode) sel.value = mode;
+      sel.title = `Сейчас: ${trName}`;
+    });
+    [$("btnCityNextTrack"), $("btnSettingsNextTrack")].forEach((btn) => {
+      if (btn) btn.title = `Следующий трек (сейчас: ${trName})`;
+    });
   };
   window.JuggleCityAudio?.onChange(syncSoundBtn);
   window.JuggleCityAudio?.setWinterMode(cityCtrl ? cityCtrl.isWinterMode() : true);
   soundBtn?.addEventListener("click", () => { window.JuggleCityAudio?.toggle(); });
+  trackSelects.forEach((sel) => {
+    sel.addEventListener("change", (e) => {
+      window.JuggleCityAudio?.setMode?.(e.target.value);
+    });
+  });
+  ["btnCityNextTrack", "btnSettingsNextTrack"].forEach((id) => {
+    $(id)?.addEventListener("click", () => {
+      const next = window.JuggleCityAudio?.nextTrack?.();
+      if (next?.title) toast(`Мелодия: ${next.title}`, true);
+    });
+  });
   syncCityAudioVisibility();
   $("btnOpenCity").addEventListener("click", () => openCityScreen(true));
   $("btnCityEnterChat").addEventListener("click", () => { switchTab("chat"); openCityScreen(false); });
@@ -2032,9 +2157,9 @@ function selectAuthMemberCard(roleId) {
   }
   const hasKey = info.has_key === "true";
   $("authSelectedInfo").innerHTML = `${avatarHtml(info.id, info.label, "av-sm")} <span>${esc(info.label)}</span> <span class="auth-prefix-pill">${esc(info.prefix)}</span>`;
-  $("authKeyLabel").textContent = hasKey
-    ? "🔑 Ключ доступа (PIN или кодовое слово)"
-    : "🔓 У профиля пока нет ключа — нажмите «Открыть замок», чтобы войти";
+  $("authKeyLabel").innerHTML = hasKey
+    ? `<span class="row-inline">${iconSvg("key", 14)}<span>Ключ доступа (PIN или кодовое слово)</span></span>`
+    : `<span class="row-inline">${iconSvg("unlock", 14)}<span>У профиля пока нет ключа — нажмите «Открыть замок», чтобы войти</span></span>`;
   $("authKeyInput").placeholder = hasKey ? "Введите ключик..." : "Ключ пока не задан (необязательно)";
   $("authKeyInput").value = info.prefill_key || "";
   $("authKeyInput").type = "password";
@@ -2060,7 +2185,7 @@ function renderAuthLockOverlay() {
         <div class="auth-card-name" title="${esc(r.label)}">${esc(r.label)}</div>
         <div class="auth-card-meta"><span class="auth-prefix-pill">${esc(r.prefix)}</span><span>${hasKey ? "С ключом" : "Без ключа"}</span></div>
       </div>
-      <span class="auth-lock-badge" title="${hasKey ? "Защищён ключом" : "Открытый профиль"}">${hasKey ? "🔑" : "🔓"}</span>
+      <span class="auth-lock-badge" title="${hasKey ? "Защищён ключом" : "Открытый профиль"}">${iconSvg(hasKey ? "key" : "unlock", 14)}</span>
     </button>`;
   }).join("");
   if (state.selectedLockRole && state.roles.some((r) => r.id === state.selectedLockRole)) {
@@ -2271,13 +2396,14 @@ function syncSettingsUi() {
   if ($("setEcoMode")) $("setEcoMode").checked = state.reducedMotion;
   if ($("setWinterMode")) $("setWinterMode").checked = document.documentElement.classList.contains("winter-mode");
   if ($("setCityMusic")) $("setCityMusic").checked = window.JuggleCityAudio ? window.JuggleCityAudio.isEnabled() : state.musicEnabled;
+  if ($("setMusicTrack") && window.JuggleCityAudio?.getMode) $("setMusicTrack").value = window.JuggleCityAudio.getMode();
   if ($("setMusicVolume")) $("setMusicVolume").value = String(state.musicVolume);
   if ($("setMusicVolumeVal")) $("setMusicVolumeVal").textContent = `${state.musicVolume}%`;
   if ($("setCitySfx")) $("setCitySfx").checked = state.sfxEnabled;
   if ($("setSfxVolume")) $("setSfxVolume").value = String(state.sfxVolume);
   if ($("setSfxVolumeVal")) $("setSfxVolumeVal").textContent = `${state.sfxVolume}%`;
   if ($("setIcqSound")) $("setIcqSound").checked = state.sound;
-  if ($("btnSoundToggle")) $("btnSoundToggle").textContent = state.sound ? "🔔" : "🔕";
+  syncIcqSoundBtn();
   if ($("setIcqVolume")) $("setIcqVolume").value = String(state.icqVolume);
   if ($("setIcqVolumeVal")) $("setIcqVolumeVal").textContent = `${state.icqVolume}%`;
   if ($("setToastsEnabled")) $("setToastsEnabled").checked = state.toastsEnabled;
@@ -2343,7 +2469,7 @@ function initSettingsModal() {
   $("setIcqSound")?.addEventListener("change", (e) => {
     state.sound = e.target.checked;
     localStorage.setItem("juggle_sound", state.sound ? "on" : "off");
-    if ($("btnSoundToggle")) $("btnSoundToggle").textContent = state.sound ? "🔔" : "🔕";
+    syncIcqSoundBtn();
   });
   $("setIcqVolume")?.addEventListener("input", (e) => {
     state.icqVolume = Number(e.target.value);
@@ -2431,7 +2557,7 @@ const splash = createBrandSplash();
 applyTheme(state.theme);
 applyChatFontSize(state.chatFontSize);
 applyReducedMotion(state.reducedMotion);
-$("btnSoundToggle").textContent = state.sound ? "🔔" : "🔕";
+syncIcqSoundBtn();
 bindUiEvents();
 bindPopoversAndModals();
 bindAuthAndKeyEvents();

@@ -19,6 +19,15 @@ from .sync_digest import build_sync_digest
 from .updater import apply_update, check_updates
 from .version import APP_VERSION, get_github_repo
 
+CITY_TRACK_CATALOG: Tuple[Tuple[str, str], ...] = (
+    ("cyberpunk", "Киберпанк · Щелкунчик"),
+    ("nutcracker_1", "Щелкунчик 1 · Фея Драже"),
+    ("nutcracker_2", "Щелкунчик 2 · Вальс снежинок"),
+    ("harry_potter", "Гарри Поттер · Зимняя тема"),
+    ("cyber_chill", "Щелкунчик · Cyber Chill"),
+)
+CITY_TRACK_IDS = {tid for tid, _ in CITY_TRACK_CATALOG}
+
 
 class JuggleHubService:
     """Ядро надстройки над Яндекс.Диском — переиспользуется в автономном сервере и FastAPI."""
@@ -192,6 +201,33 @@ class JuggleHubService:
                 if cand.is_relative_to(meta_root) and cand.is_file():
                     return cand, ctype
         raise FileNotFoundError("Зимняя фоновая мелодия не задана.")
+
+    def list_city_tracks(self) -> Dict[str, Any]:
+        """Возвращает каталог радио-треков Джагл-Сити и их наличие в _JUGGLE_HUB/tracks/."""
+        meta_dir = self.config.shared_meta_dir
+        tracks_dir = (meta_dir / "tracks").resolve() if meta_dir.is_dir() else None
+        tracks: List[Dict[str, Any]] = []
+        for tid, title in CITY_TRACK_CATALOG:
+            available = False
+            if tracks_dir is not None and tracks_dir.is_dir():
+                cand = (tracks_dir / f"{tid}.mp3").resolve()
+                available = cand.is_relative_to(tracks_dir) and cand.is_file()
+            tracks.append({"id": tid, "title": title, "available": available})
+        return {"ok": True, "tracks": tracks}
+
+    def resolve_city_track(self, track_id: str) -> Tuple[Path, str]:
+        """Возвращает путь к MP3-треку из _JUGGLE_HUB/tracks/<id>.mp3 по строгому allowlist."""
+        tid = (track_id or "").strip()
+        if tid not in CITY_TRACK_IDS:
+            raise ValueError(f"Неизвестный ID трека: {track_id!r}")
+        meta_dir = self.config.shared_meta_dir
+        if meta_dir.is_dir():
+            tracks_root = (meta_dir / "tracks").resolve()
+            if tracks_root.is_dir():
+                cand = (tracks_root / f"{tid}.mp3").resolve()
+                if cand.is_relative_to(tracks_root) and cand.is_file():
+                    return cand, "audio/mpeg"
+        raise FileNotFoundError(f"Трек {tid!r} не найден в _JUGGLE_HUB/tracks.")
 
     def upload_media(self, kind: str, raw_name: str, data: bytes, role_id: str = "") -> Dict[str, Any]:
         k = (kind or "file").lower()

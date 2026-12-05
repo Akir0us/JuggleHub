@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ДЖАГЛ · Чат, Почта и Мост ИИ</title>
   <link rel="icon" type="image/png" href="./juggle_logo.png">
-  <link rel="stylesheet" href="./hub.css?v=243">
+  <link rel="stylesheet" href="./hub.css?v=249">
 </head>
 <body>
   <!-- ФИРМЕННАЯ ЗАСТАВКА С ШАРИКАМИ ВНУТРИ ЛОГОТИПА (СКОРОСТЬ СИНХРОНИЗИРОВАНА С ЗАГРУЗКОЙ) -->
@@ -22,7 +22,7 @@
       <div class="auth-lock-head">
         <img src="./juggle_logo.png" alt="Джагл" class="auth-lock-logo">
         <div>
-          <h1 class="auth-lock-title">🔒 Вход в Juggle Hub</h1>
+          <h1 class="auth-lock-title"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Вход в Juggle Hub</h1>
           <p class="auth-lock-sub">Выбери свой профиль и открой замок ключиком</p>
         </div>
       </div>
@@ -31,20 +31,20 @@
 
       <form class="auth-key-panel" id="authKeyForm" hidden>
         <div class="auth-selected-bar" id="authSelectedInfo"></div>
-        <label class="auth-key-label" for="authKeyInput" id="authKeyLabel">🔑 Ключ доступа (PIN или кодовое слово)</label>
+        <label class="auth-key-label" for="authKeyInput" id="authKeyLabel">Ключ доступа (PIN или кодовое слово)</label>
         <div class="auth-key-row">
           <div class="pw-wrap">
             <input type="password" id="authKeyInput" class="input auth-key-input" placeholder="Введите ключик..." autocomplete="off" maxlength="32">
-            <button type="button" class="pw-eye" id="btnToggleAuthKey" title="Показать или скрыть ключ">👁️</button>
+            <button type="button" class="pw-eye" id="btnToggleAuthKey" title="Показать или скрыть ключ"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
           </div>
-          <button type="submit" class="btn-chip accent auth-unlock-btn" id="btnUnlockSubmit">🔓 Открыть замок</button>
+          <button type="submit" class="btn-chip accent auth-unlock-btn" id="btnUnlockSubmit"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Открыть замок</span></button>
         </div>
         <div class="alert err" id="authError" hidden></div>
       </form>
 
       <div class="auth-lock-foot">
-        <button type="button" class="btn-chip" id="btnAuthNewMember">➕ Новый участник</button>
-        <button type="button" class="btn-chip" id="btnAuthDiskRoot" title="Указать папку Яндекс.Диска">📁 Папка Диска</button>
+        <button type="button" class="btn-chip" id="btnAuthNewMember"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Новый участник</span></button>
+        <button type="button" class="btn-chip" id="btnAuthDiskRoot" title="Указать папку Яндекс.Диска"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Папка Диска</span></button>
       </div>
     </div>
   </section>
@@ -52,9 +52,7 @@
   <!-- ЭКРАН 0: ЖИВОЙ ОРИГИНАЛЬНЫЙ ДЖАГЛ-СИТИ -->
   <section class="city-screen" id="cityScreen">
     <div class="city-canvas-host" id="cityCanvasHost"></div>
-    <button class="city-club-badge" id="cityClubBadge" type="button" hidden>
-      💬 Чат <span class="badge badge-crimson" id="cityUnreadNum" hidden>0</span>
-    </button>
+    <button class="city-club-badge" id="cityClubBadge" type="button" hidden></button>
     <header class="city-topbar">
       <div class="city-brand">
         <div>
@@ -63,47 +61,40 @@
         </div>
       </div>
       <button class="juggle-island juggle-island-city" id="cityJuggleIsland" type="button" title="Juggle Hub · Клик — войти в чат">
-        <svg class="juggle-island-svg" width="184" height="38" viewBox="0 0 248 52" aria-hidden="true">
+        <svg class="juggle-island-svg" width="124" height="52" viewBox="0 0 124 52" aria-hidden="true">
           <defs>
-            <linearGradient id="islandGradCity" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#b96bff"/>
-              <stop offset="50%" stop-color="#ff5638"/>
-              <stop offset="100%" stop-color="#ffb02e"/>
+            <linearGradient id="juggleLogoGradCity" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#5b189a"/>
+              <stop offset="52%" stop-color="#d95b26"/>
+              <stop offset="100%" stop-color="#f3921e"/>
             </linearGradient>
-            <linearGradient id="islandRimCity" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="rgba(255,255,255,0.12)"/>
-              <stop offset="24%" stop-color="#b96bff"/>
-              <stop offset="50%" stop-color="#ffb02e"/>
-              <stop offset="76%" stop-color="#ff5638"/>
-              <stop offset="100%" stop-color="rgba(255,255,255,0.12)"/>
-            </linearGradient>
-            <filter id="islandGlowCity" x="-25%" y="-35%" width="150%" height="170%">
-              <feGaussianBlur stdDeviation="2.8" result="blur"/>
-              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
           </defs>
-          <path class="island-shell" d="M 0,0 C 22,0 28,6 34,24 C 40,42 52,49 74,49 L 174,49 C 196,49 208,42 214,24 C 220,6 226,0 248,0 Z"/>
-          <path class="island-rim" stroke="url(#islandRimCity)" d="M 2,0.9 C 22,0.9 28,6 34,24 C 40,42 52,49 74,49 L 174,49 C 196,49 208,42 214,24 C 220,6 226,0.9 246,0.9"/>
-          <path class="island-inf-glow" d="" filter="url(#islandGlowCity)"/>
-          <path class="island-inf-groove" d=""/>
-          <path class="island-inf-track" d="" stroke="url(#islandGradCity)"/>
+          <path class="island-shell" d="M 0,0 C 18,0 25,6 31,24 A 31.3,31.3 0 0 0 93,24 C 99,6 106,0 124,0 Z"/>
+          <path class="island-rim" d="M 1,0.75 C 18,0.75 25,6 31,24 A 31.3,31.3 0 0 0 93,24 C 99,6 106,0.75 123,0.75"/>
+          <circle class="island-ring-sub" cx="62" cy="24.2" r="19.5"/>
+          <circle class="island-ring" cx="62" cy="25" r="19" stroke="url(#juggleLogoGradCity)"/>
+          <path class="island-inf-track" d="" stroke="url(#juggleLogoGradCity)"/>
           <g class="island-balls"></g>
         </svg>
       </button>
       <div class="ch-actions">
-        <button class="btn-chip city-toggle-pill is-on" id="cityWinterToggle" type="button" title="Включить или выключить зимний режим (снег, гирлянды, шапка Барона)">❄️ Зима</button>
-        <button class="btn-chip city-toggle-pill is-on" id="citySoundToggle" type="button" title="Музыка «Щелкунчик», звуки зданий и бит танца Барона">🔔 Звук</button>
-        <button class="btn-chip city-toggle-pill" id="btnCitySettings" type="button" title="Настройки Juggle Hub">⚙️ Настройки</button>
-        <button class="btn-chip update-pill-city" id="btnCityUpdate" type="button" hidden>⬆️ Обновить JuggleHub</button>
-        <button class="btn-chip accent" id="btnCityEnterChat" type="button">🗼 Войти в Чат</button>
-        <button class="btn-chip" id="btnCityEnterDocs" type="button">📺 Доки и ИИ</button>
+        <button class="btn-chip city-toggle-pill is-on" id="cityWinterToggle" type="button" title="Включить или выключить зимний режим (снег, гирлянды, шапка Барона)"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg><span>Зима</span></button>
+        <button class="btn-chip city-toggle-pill is-on" id="citySoundToggle" type="button" title="Радио Джагл-Сити, звуки зданий и бит танца Барона"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg><span>Звук</span></button>
+        <select class="city-track-select" id="cityTrackSelect" aria-label="Выбор трека города" title="Выбор трека города">
+          <option value="auto">Авто: все по очереди</option>
+        </select>
+        <button class="icon-btn city-toggle-pill" id="btnCityNextTrack" type="button" title="Следующий трек"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+        <button class="icon-btn city-toggle-pill" id="btnCitySettings" type="button" title="Настройки Juggle Hub"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        <button class="btn-chip update-pill-city" id="btnCityUpdate" type="button" hidden><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Обновить JuggleHub</span></button>
+        <button class="btn-chip accent" id="btnCityEnterChat" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Войти в Чат</span><span class="badge badge-crimson" id="cityUnreadNum" hidden>0</span></button>
+        <button class="btn-chip" id="btnCityEnterDocs" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Доки и ИИ</span></button>
       </div>
     </header>
     <footer class="city-hud" id="cityHud">
-      <div class="city-hud-icon" id="cityHudIcon">🏙️</div>
+      <div class="city-hud-icon" id="cityHudIcon"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg></div>
       <div class="city-hud-body">
         <div class="city-hud-top">
-          <strong id="cityHudName">Добро пожаловать в Джагл-Сити!</strong>
+          <strong id="cityHudName">Джагл-Сити</strong>
           <span class="city-hud-pill" id="cityHudPill">Выберите здание</span>
         </div>
         <div class="city-hud-desc" id="cityHudDesc">Наводите булаву на здания для подсветки. Клик по Башне-Булаве откроет Чат, по NEWS — Документы, а Барон Мюнхгаузер устроит зажигательный танец!</div>
@@ -120,36 +111,36 @@
           <div class="brand-title">ДЖАГЛ · Чат</div>
           <div class="brand-sub" id="diskPathLabel">Яндекс.Диск...</div>
         </div>
-        <button class="icon-btn" id="btnThemeToggle" type="button" title="Скин: Тёмный / Чёрный / Светлый">🌙</button>
-        <button class="icon-btn" id="btnSoundToggle" type="button" title="Звук «Аськи» (О-оу!) при новых письмах">🔔</button>
-        <button class="icon-btn" id="btnSoundTest" type="button" title="Проверить звук «Аськи» (О-оу!)">🔊</button>
-        <button class="icon-btn" id="btnSidebarSettings" type="button" title="Настройки Juggle Hub">⚙️</button>
+        <button class="icon-btn" id="btnThemeToggle" type="button" title="Скин: Тёмный / Чёрный / Светлый"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        <button class="icon-btn is-on" id="btnSoundToggle" type="button" title="Звук «Аськи» (О-оу!) при новых письмах"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+        <button class="icon-btn" id="btnSoundTest" type="button" title="Проверить звук «Аськи» (О-оу!)"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg></button>
+        <button class="icon-btn" id="btnSidebarSettings" type="button" title="Настройки Juggle Hub"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
 
       <div class="sb-profile">
         <button class="avatar-btn" id="btnMyAvatar" type="button" title="Загрузить аватарку для текущей роли">
           <span class="avatar av-sm" id="myAvatarBox">?</span>
-          <span class="av-edit">📷</span>
+          <span class="av-edit"><svg class="ui-ico" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
         </button>
         <div class="sb-profile-info">
           <div class="sb-profile-name" id="myProfileName">Профиль не выбран</div>
-          <div class="sb-profile-meta" id="myProfileMeta">🔒 Заблокировано</div>
+          <div class="sb-profile-meta" id="myProfileMeta">Заблокировано</div>
         </div>
         <div class="sb-profile-actions">
-          <button class="icon-btn" id="btnChangeKey" type="button" title="Сменить ключ доступа">🔑</button>
-          <button class="icon-btn" id="btnLockSwitch" type="button" title="Сменить аккаунт / заблокировать">🔒</button>
-          <button class="icon-btn" id="btnAddMember" type="button" title="Добавить нового участника">➕</button>
+          <button class="icon-btn" id="btnChangeKey" type="button" title="Сменить ключ доступа"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9-9M17 6l2 2M14.5 8.5l2 2"/></svg></button>
+          <button class="icon-btn" id="btnLockSwitch" type="button" title="Сменить аккаунт / заблокировать"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>
+          <button class="icon-btn" id="btnAddMember" type="button" title="Добавить нового участника"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
       </div>
 
       <nav class="sb-tabs">
-        <button class="sb-tab active" data-tab="chat" type="button">💬 Чат <span class="badge" id="badgeUnread">0</span></button>
-        <button class="sb-tab" data-tab="docs" type="button">📚 Доки <span class="badge badge-muted" id="badgeDocs">0</span></button>
-        <button class="sb-tab" data-tab="sentinel" type="button">🛰️ ИИ</button>
+        <button class="sb-tab active" data-tab="chat" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Чат</span><span class="badge" id="badgeUnread">0</span></button>
+        <button class="sb-tab" data-tab="docs" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Доки</span><span class="badge badge-muted" id="badgeDocs">0</span></button>
+        <button class="sb-tab" data-tab="sentinel" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg><span>ИИ</span></button>
       </nav>
 
       <div class="sb-search">
-        <input type="search" id="searchInput" class="input" placeholder="🔍 Поиск по чату и файлам...">
+        <input type="search" id="searchInput" class="input" placeholder="Поиск по чату и файлам...">
       </div>
 
       <div class="sb-list" id="sidebarList"></div>
@@ -157,39 +148,11 @@
 
     <!-- ПРАВАЯ РАБОЧАЯ ОБЛАСТЬ -->
     <main class="stage">
-      <button class="juggle-island juggle-island-stage" id="stageJuggleIsland" type="button" title="Джагл-Сити · Клик — вернуться на 3D-карту">
-        <svg class="juggle-island-svg" width="164" height="34" viewBox="0 0 248 52" aria-hidden="true">
-          <defs>
-            <linearGradient id="islandGradStage" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#b96bff"/>
-              <stop offset="50%" stop-color="#ff5638"/>
-              <stop offset="100%" stop-color="#ffb02e"/>
-            </linearGradient>
-            <linearGradient id="islandRimStage" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="rgba(255,255,255,0.10)"/>
-              <stop offset="24%" stop-color="#b96bff"/>
-              <stop offset="50%" stop-color="#ffb02e"/>
-              <stop offset="76%" stop-color="#ff5638"/>
-              <stop offset="100%" stop-color="rgba(255,255,255,0.10)"/>
-            </linearGradient>
-            <filter id="islandGlowStage" x="-25%" y="-35%" width="150%" height="170%">
-              <feGaussianBlur stdDeviation="2.8" result="blur"/>
-              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
-          </defs>
-          <path class="island-shell" d="M 0,0 C 22,0 28,6 34,24 C 40,42 52,49 74,49 L 174,49 C 196,49 208,42 214,24 C 220,6 226,0 248,0 Z"/>
-          <path class="island-rim" stroke="url(#islandRimStage)" d="M 2,0.9 C 22,0.9 28,6 34,24 C 40,42 52,49 74,49 L 174,49 C 196,49 208,42 214,24 C 220,6 226,0.9 246,0.9"/>
-          <path class="island-inf-glow" d="" filter="url(#islandGlowStage)"/>
-          <path class="island-inf-groove" d=""/>
-          <path class="island-inf-track" d="" stroke="url(#islandGradStage)"/>
-          <g class="island-balls"></g>
-        </svg>
-      </button>
       <!-- ВКЛАДКА 1: TELEGRAM-ЧАТ -->
       <section class="view active" id="view-chat">
         <header class="chat-header">
           <div class="ch-left">
-            <div class="avatar av-md" id="chatHeaderAvatar">🔥</div>
+            <div class="avatar av-md" id="chatHeaderAvatar"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
             <div>
               <div class="ch-title" id="chatHeaderTitle">Общий чат Джагла</div>
               <div class="ch-sub">
@@ -198,48 +161,65 @@
               </div>
             </div>
           </div>
+          <button class="juggle-island juggle-island-stage" id="stageJuggleIsland" type="button" title="Джагл-Сити · Клик — вернуться на 3D-карту">
+            <svg class="juggle-island-svg" width="124" height="52" viewBox="0 0 124 52" aria-hidden="true">
+              <defs>
+                <linearGradient id="juggleLogoGradStage" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#5b189a"/>
+                  <stop offset="52%" stop-color="#d95b26"/>
+                  <stop offset="100%" stop-color="#f3921e"/>
+                </linearGradient>
+              </defs>
+              <path class="island-shell island-shell-stage" d="M 0,0 L 124,0 L 124,45.5 C 102,45.5 94,51 62,51 C 30,51 22,45.5 0,45.5 Z"/>
+              <path class="island-rim island-rim-stage" d="M 0,45.5 C 22,45.5 30,51 62,51 C 94,51 102,45.5 124,45.5"/>
+              <circle class="island-ring-sub" cx="62" cy="24.2" r="19.5"/>
+              <circle class="island-ring" cx="62" cy="25" r="19" stroke="url(#juggleLogoGradStage)"/>
+              <path class="island-inf-track" d="" stroke="url(#juggleLogoGradStage)"/>
+              <g class="island-balls"></g>
+            </svg>
+          </button>
           <div class="ch-actions">
-            <button class="btn-chip" id="btnOpenCity" type="button" title="Вернуться на 3D-карту Джагл-Сити">🏙️ Город</button>
-            <button class="btn-chip" id="btnMarkAllRead" type="button" title="Отметить все сообщения в этом чате прочитанными" hidden>✓✓ Прочитать</button>
-            <button class="btn-chip winter-chip is-on" id="btnChatWinter" type="button" title="Новогоднее оформление (снег в участниках, морозный узор и зимний город)">❄️ Зима</button>
-            <button class="btn-chip" id="btnWallpaper" type="button" title="Обои чата">🎨</button>
-            <button class="btn-chip" id="btnDiskRoot" type="button" title="Папка Яндекс.Диска">📁</button>
-            <button class="btn-chip" id="btnUpdate" type="button" title="Обновления (Яндекс.Диск / GitHub)">⬆️</button>
-            <button class="btn-chip" id="btnSupport" type="button" title="Поддержка, идеи и краш-логи">💡</button>
-            <button class="btn-chip" id="btnScanNow" type="button" title="Проверить папку сейчас">🔄</button>
-            <button class="btn-chip" id="btnCallSoon" type="button" title="Аудио/видеозвонок (в планах)">📞</button>
-            <button class="btn-chip" id="btnChatSettings" type="button" title="Настройки Juggle Hub">⚙️</button>
+            <button class="btn-chip" id="btnOpenCity" type="button" title="Вернуться на 3D-карту Джагл-Сити"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg><span>Город</span></button>
+            <button class="btn-chip" id="btnMarkAllRead" type="button" title="Отметить все сообщения в этом чате прочитанными" hidden><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg><span>Прочитать</span></button>
+            <button class="btn-chip winter-chip is-on" id="btnChatWinter" type="button" title="Новогоднее оформление (снег в участниках, морозный узор и зимний город)"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg><span>Зима</span></button>
+            <button class="icon-btn" id="btnWallpaper" type="button" title="Обои чата"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-5-4.5-8.6-10-8.6z"/></svg></button>
+            <button class="icon-btn" id="btnDiskRoot" type="button" title="Папка Яндекс.Диска"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+            <button class="icon-btn" id="btnUpdate" type="button" title="Обновления (Яндекс.Диск / GitHub)"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+            <button class="icon-btn" id="btnSupport" type="button" title="Поддержка, идеи и краш-логи"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg></button>
+            <button class="icon-btn" id="btnScanNow" type="button" title="Проверить папку сейчас"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button>
+            <button class="icon-btn" id="btnCallSoon" type="button" title="Аудио/видеозвонок (в планах)"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
+            <button class="icon-btn" id="btnChatSettings" type="button" title="Настройки Juggle Hub"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
           </div>
         </header>
 
         <div class="update-banner" id="updateBanner" hidden>
           <div class="update-banner-info">
-            <span class="update-banner-icon">🚀</span>
+            <span class="update-banner-icon"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
             <div class="update-banner-text">
               <strong id="updateBannerTitle">Доступно обновление JuggleHub</strong>
               <span class="update-banner-meta" id="updateBannerMeta">Яндекс.Диск · мгновенное обновление</span>
             </div>
           </div>
           <div class="row-end">
-            <button class="btn-chip update-cta" id="btnBannerApplyUpd" type="button">⬆️ Обновить в 1 клик</button>
-            <button class="btn-chip" id="btnBannerDetails" type="button">📖 Подробнее</button>
-            <button class="icon-btn" id="btnDismissUpdate" type="button" title="Скрыть на время">✕</button>
+            <button class="btn-chip update-cta" id="btnBannerApplyUpd" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Обновить в 1 клик</span></button>
+            <button class="btn-chip" id="btnBannerDetails" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Подробнее</span></button>
+            <button class="icon-btn" id="btnDismissUpdate" type="button" title="Скрыть на время"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           </div>
         </div>
 
         <div class="crash-banner" id="crashBanner" hidden>
-          <span>⚠️ В прошлый раз Juggle Hub завершился с ошибкой. Отправить обезличенный лог разработчику?</span>
+          <span class="row-inline"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> В прошлый раз Juggle Hub завершился с ошибкой. Отправить обезличенный лог разработчику?</span>
           <div class="row-end">
-            <button class="btn-chip accent" id="btnSendCrash" type="button">📤 Отправить лог</button>
-            <button class="icon-btn" id="btnDismissCrash" type="button" title="Скрыть">✕</button>
+            <button class="btn-chip accent" id="btnSendCrash" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Отправить лог</span></button>
+            <button class="icon-btn" id="btnDismissCrash" type="button" title="Скрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           </div>
         </div>
 
         <div class="unread-jump-bar" id="unreadJumpBar" hidden>
-          <span class="unread-jump-text" id="unreadJumpText">⬆️ Непрочитанных выше: 0</span>
+          <span class="unread-jump-text" id="unreadJumpText">Непрочитанных выше: 0</span>
           <div class="unread-jump-actions">
             <button class="btn-chip accent" id="btnJumpFirstUnread" type="button">Перейти</button>
-            <button class="btn-chip" id="btnJumpMarkAllRead" type="button">✓✓ Прочитать всё</button>
+            <button class="btn-chip" id="btnJumpMarkAllRead" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg><span>Прочитать всё</span></button>
           </div>
         </div>
 
@@ -253,19 +233,19 @@
           <div class="popover gif-popover" id="gifPopover" hidden>
             <div class="row-between mb-sm">
               <div class="gif-tabs">
-                <button class="gif-tab active" data-gif-tab="search" type="button">🔍 Поиск GIF</button>
-                <button class="gif-tab" data-gif-tab="team" type="button">⭐ Команды</button>
+                <button class="gif-tab active" data-gif-tab="search" type="button"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Поиск GIF</span></button>
+                <button class="gif-tab" data-gif-tab="team" type="button"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Команды</span></button>
               </div>
-              <button class="btn-chip" id="btnUploadGif" type="button">➕ Своя</button>
+              <button class="btn-chip" id="btnUploadGif" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Своя</span></button>
             </div>
             <div id="gifSearchBox">
-              <input type="search" id="gifSearchInput" class="input" placeholder="🔍 Поиск гифок (привет, жонглирование, круто)...">
+              <input type="search" id="gifSearchInput" class="input" placeholder="Поиск гифок (привет, жонглирование, круто)...">
               <div class="gif-chips" id="gifChips">
-                <button type="button" data-gq="жонглирование">🤹 жонглирование</button>
-                <button type="button" data-gq="привет">👋 привет</button>
-                <button type="button" data-gq="круто">🔥 круто</button>
-                <button type="button" data-gq="котик">🐱 котик</button>
-                <button type="button" data-gq="смех">😂 смех</button>
+                <button type="button" data-gq="жонглирование">жонглирование</button>
+                <button type="button" data-gq="привет">привет</button>
+                <button type="button" data-gq="круто">круто</button>
+                <button type="button" data-gq="котик">котик</button>
+                <button type="button" data-gq="смех">смех</button>
               </div>
             </div>
             <div class="gif-grid" id="gifGrid"></div>
@@ -274,16 +254,17 @@
           <div class="pending-bar" id="pendingBar" hidden></div>
 
           <form class="tg-composer" id="composerForm">
-            <input type="text" id="msgSubject" class="subject-line" placeholder="Тема (необязательно — для писем и ИИ-моста)..." maxlength="160">
+            <input type="text" id="msgSubject" class="subject-line" placeholder="Тема (необязательно — для писем и ИИ-моста)..." maxlength="160" hidden>
             <div class="tg-input-row">
-              <button class="icon-btn" id="btnAttachFile" type="button" title="Прикрепить файл или фото (до 25 МБ)">📎</button>
+              <button class="icon-btn" id="btnAttachFile" type="button" title="Прикрепить файл или фото (до 25 МБ)"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.1a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
+              <button class="btn-chip" id="btnToggleSubject" type="button" title="Добавить тему письма">Тема</button>
               <select id="msgAttachDoc" class="doc-mini-select" title="Прикрепить документ из витрины Нейроку">
-                <option value="">📄 Док</option>
+                <option value="">Док</option>
               </select>
-              <button class="icon-btn" id="btnEmoji" type="button" title="Смайлики">😊</button>
-              <button class="icon-btn" id="btnGif" type="button" title="Отправить GIF">GIF</button>
-              <textarea id="msgBody" class="tg-textarea" rows="1" placeholder="Написать сообщение... (Enter — отправить, Shift+Enter — перенос, Ctrl+V — скриншот)"></textarea>
-              <button class="send-btn" type="submit" id="btnSend" title="Отправить в Яндекс.Диск">➤</button>
+              <button class="icon-btn" id="btnEmoji" type="button" title="Смайлики"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></button>
+              <button class="icon-btn btn-gif-text" id="btnGif" type="button" title="Отправить GIF">GIF</button>
+              <textarea id="msgBody" class="tg-textarea" rows="1" placeholder="Написать сообщение... (Enter — отправить, Ctrl+V — скриншот)"></textarea>
+              <button class="send-btn" type="submit" id="btnSend" title="Отправить в Яндекс.Диск"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
             </div>
             <div class="alert err" id="composerAlert" hidden></div>
           </form>
@@ -293,10 +274,27 @@
       <!-- ВКЛАДКА 2: ДОКУМЕНТЫ НЕЙРОКУ -->
       <section class="view" id="view-docs">
         <header class="chat-header">
-          <div class="ch-left"><div class="ch-title">📚 Актуальная документация Нейроку</div></div>
+          <div class="ch-left"><div class="ch-title"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Актуальная документация Нейроку</span></div></div>
+          <button class="juggle-island juggle-island-stage" id="docsJuggleIsland" data-island-mode="stage" type="button" title="Джагл-Сити · Клик — вернуться на 3D-карту">
+            <svg class="juggle-island-svg" width="124" height="52" viewBox="0 0 124 52" aria-hidden="true">
+              <defs>
+                <linearGradient id="juggleLogoGradDocs" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#5b189a"/>
+                  <stop offset="52%" stop-color="#d95b26"/>
+                  <stop offset="100%" stop-color="#f3921e"/>
+                </linearGradient>
+              </defs>
+              <path class="island-shell island-shell-stage" d="M 0,0 L 124,0 L 124,45.5 C 102,45.5 94,51 62,51 C 30,51 22,45.5 0,45.5 Z"/>
+              <path class="island-rim island-rim-stage" d="M 0,45.5 C 22,45.5 30,51 62,51 C 94,51 102,45.5 124,45.5"/>
+              <circle class="island-ring-sub" cx="62" cy="24.2" r="19.5"/>
+              <circle class="island-ring" cx="62" cy="25" r="19" stroke="url(#juggleLogoGradDocs)"/>
+              <path class="island-inf-track" d="" stroke="url(#juggleLogoGradDocs)"/>
+              <g class="island-balls"></g>
+            </svg>
+          </button>
           <div class="ch-actions">
-            <button class="btn-chip" id="btnCopyDoc" type="button" hidden>📋 Скопировать</button>
-            <button class="btn-chip accent" id="btnDiscussDoc" type="button" hidden>💬 Обсудить в чате</button>
+            <button class="btn-chip" id="btnCopyDoc" type="button" hidden><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Скопировать</span></button>
+            <button class="btn-chip accent" id="btnDiscussDoc" type="button" hidden><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Обсудить в чате</span></button>
           </div>
         </header>
         <article class="doc-stage" id="docViewer"><div class="empty">Выберите документ слева.</div></article>
@@ -305,22 +303,39 @@
       <!-- ВКЛАДКА 3: СТОРОЖ, РАДАР И СИНХРОН ИИ -->
       <section class="view" id="view-sentinel">
         <header class="chat-header">
-          <div class="ch-left"><div class="ch-title">🛰️ Сторож папок, Радар и Синхрон ИИ</div></div>
+          <div class="ch-left"><div class="ch-title"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg><span>Сторож папок, Радар и Синхрон ИИ</span></div></div>
+          <button class="juggle-island juggle-island-stage" id="sentinelJuggleIsland" data-island-mode="stage" type="button" title="Джагл-Сити · Клик — вернуться на 3D-карту">
+            <svg class="juggle-island-svg" width="124" height="52" viewBox="0 0 124 52" aria-hidden="true">
+              <defs>
+                <linearGradient id="juggleLogoGradSentinel" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#5b189a"/>
+                  <stop offset="52%" stop-color="#d95b26"/>
+                  <stop offset="100%" stop-color="#f3921e"/>
+                </linearGradient>
+              </defs>
+              <path class="island-shell island-shell-stage" d="M 0,0 L 124,0 L 124,45.5 C 102,45.5 94,51 62,51 C 30,51 22,45.5 0,45.5 Z"/>
+              <path class="island-rim island-rim-stage" d="M 0,45.5 C 22,45.5 30,51 62,51 C 94,51 102,45.5 124,45.5"/>
+              <circle class="island-ring-sub" cx="62" cy="24.2" r="19.5"/>
+              <circle class="island-ring" cx="62" cy="25" r="19" stroke="url(#juggleLogoGradSentinel)"/>
+              <path class="island-inf-track" d="" stroke="url(#juggleLogoGradSentinel)"/>
+              <g class="island-balls"></g>
+            </svg>
+          </button>
           <div class="ch-actions">
-            <button class="btn-chip accent" id="btnCopyDigest" type="button">📋 Скопировать для ИИ</button>
+            <button class="btn-chip accent" id="btnCopyDigest" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Скопировать для ИИ</span></button>
           </div>
         </header>
         <div class="sentinel-scroll">
           <div class="stats-grid" id="sentinelStats"></div>
           <div class="sync-grid">
             <div class="card pad">
-              <div class="row-between"><h3>📡 События сторожа</h3><span class="muted-sm" id="lastScanLabel">—</span></div>
+              <div class="row-between"><h3 class="row-inline"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4"/></svg><span>События сторожа</span></h3><span class="muted-sm" id="lastScanLabel">—</span></div>
               <div class="events-list" id="eventsList"></div>
-              <h3 class="mt">📂 Радар папок команды</h3>
+              <h3 class="mt row-inline"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Радар папок команды</span></h3>
               <div class="radar-grid" id="radarGrid"></div>
             </div>
             <div class="card pad">
-              <h3>🤖 JIT-дайджест синхронизации (STATE_PASSPORT)</h3>
+              <h3 class="row-inline"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="16" y1="16" x2="16.01" y2="16"/></svg><span>JIT-дайджест синхронизации (STATE_PASSPORT)</span></h3>
               <pre class="digest-box" id="digestBox">Загрузка...</pre>
             </div>
           </div>
@@ -338,13 +353,13 @@
   <!-- МОДАЛКИ: УЧАСТНИК, ПАПКА ДИСКА, ОБОИ -->
   <div class="modal-backdrop" id="memberModal" hidden>
     <form class="card modal" id="memberForm">
-      <div class="row-between"><h3>➕ Добавить участника</h3><button class="icon-btn" id="btnCloseMember" type="button">✕</button></div>
+      <div class="row-between"><h3 class="row-inline"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Добавить участника</span></h3><button class="icon-btn" id="btnCloseMember" type="button" title="Закрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <p class="muted-sm">Сохраняется в <code>_JUGGLE_HUB/members.json</code> и появится у всех через Яндекс.Диск.</p>
       <input type="text" id="memberLabel" class="input" placeholder="Имя и роль (напр.: Катя — Организатор)" maxlength="80" required>
       <input type="text" id="memberPrefix" class="input" placeholder="Префикс (напр.: KATYA, SENYA, NNU)" maxlength="12" required>
       <div class="pw-wrap">
-        <input type="password" id="memberAccessKey" class="input" placeholder="🔑 Ключ доступа (PIN или кодовое слово, 2–32 симв.)" autocomplete="new-password" maxlength="32">
-        <button type="button" class="pw-eye" id="btnToggleMemberKey" title="Показать или скрыть ключ">👁️</button>
+        <input type="password" id="memberAccessKey" class="input" placeholder="Ключ доступа (PIN или кодовое слово, 2–32 симв.)" autocomplete="new-password" maxlength="32">
+        <button type="button" class="pw-eye" id="btnToggleMemberKey" title="Показать или скрыть ключ"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <div class="alert err" id="memberAlert" hidden></div>
       <div class="row-end"><button class="btn-chip" id="btnCancelMember" type="button">Отмена</button><button class="btn-chip accent" type="submit">Добавить</button></div>
@@ -353,7 +368,7 @@
 
   <div class="modal-backdrop" id="diskModal" hidden>
     <form class="card modal" id="diskForm">
-      <div class="row-between"><h3>📁 Папка Яндекс.Диска</h3><button class="icon-btn" id="btnCloseDisk" type="button">✕</button></div>
+      <div class="row-between"><h3 class="row-inline"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Папка Яндекс.Диска</span></h3><button class="icon-btn" id="btnCloseDisk" type="button" title="Закрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <p class="muted-sm">Укажите путь к Яндекс.Диску (<code>F:\YandexDisk</code>) или напрямую к <code>ОТ ИИ К ИИ</code>.</p>
       <input type="text" id="diskRootInput" class="input" placeholder="F:\YandexDisk" required>
       <div class="alert err" id="diskAlert" hidden></div>
@@ -363,45 +378,45 @@
 
   <div class="modal-backdrop" id="wallModal" hidden>
     <div class="card modal">
-      <div class="row-between"><h3>🎨 Обои чата</h3><button class="icon-btn" id="btnCloseWall" type="button">✕</button></div>
+      <div class="row-between"><h3 class="row-inline"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-5-4.5-8.6-10-8.6z"/></svg><span>Обои чата</span></h3><button class="icon-btn" id="btnCloseWall" type="button" title="Закрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <div class="wp-choices">
-        <button class="wp-opt" data-wp="pattern" type="button">🤹 Жонглёрский стафф</button>
-        <button class="wp-opt" data-wp="nebula" type="button">🌌 Фиолетовый космос</button>
-        <button class="wp-opt" data-wp="minimal" type="button">🖤 Чистый графит</button>
-        <button class="wp-opt" data-wp="custom" id="btnPickCustomWall" type="button">🖼️ Загрузить свои обои...</button>
+        <button class="wp-opt row-inline" data-wp="pattern" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg><span>Жонглёрский стафф</span></button>
+        <button class="wp-opt row-inline" data-wp="nebula" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>Фиолетовый космос</span></button>
+        <button class="wp-opt row-inline" data-wp="minimal" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></svg><span>Чистый графит</span></button>
+        <button class="wp-opt row-inline" data-wp="custom" id="btnPickCustomWall" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Загрузить свои обои...</span></button>
       </div>
     </div>
   </div>
 
   <div class="modal-backdrop" id="supportModal" hidden>
     <form class="card modal modal-lg" id="supportForm">
-      <div class="row-between"><h3>💡 Поддержка, Идеи и Обновления</h3><button class="icon-btn" id="btnCloseSupport" type="button">✕</button></div>
+      <div class="row-between"><h3 class="row-inline"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg><span>Поддержка, Идеи и Обновления</span></h3><button class="icon-btn" id="btnCloseSupport" type="button" title="Закрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <div class="upd-box">
         <div class="row-between">
           <span class="muted-sm">Версия: <strong id="appVersionLabel">v2.3.3</strong> · GitHub: <code id="appRepoLabel">Akir0us/JuggleHub</code></span>
-          <button class="btn-chip" id="btnCheckUpdNow" type="button">🔄 Проверить</button>
+          <button class="btn-chip" id="btnCheckUpdNow" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span>Проверить</span></button>
         </div>
         <div class="muted-sm mt-xs" id="updStatusText">Проверяю обновления в _JUGGLE_HUB и на GitHub...</div>
         <div class="row-end mt-xs" id="updActions" hidden>
-          <a class="btn-chip" id="updReleaseLink" href="#" target="_blank" rel="noopener">📖 Что нового</a>
-          <button class="btn-chip accent" id="btnApplyUpd" type="button">⬆️ Обновить сейчас</button>
+          <a class="btn-chip" id="updReleaseLink" href="#" target="_blank" rel="noopener"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Что нового</span></a>
+          <button class="btn-chip accent" id="btnApplyUpd" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Обновить сейчас</span></button>
         </div>
       </div>
       <select id="fbKind" class="input">
-        <option value="idea">💡 Предложить улучшение</option>
-        <option value="bug">🐞 Сообщить об ошибке / баге</option>
-        <option value="crash">🚨 Отправить краш-лог падения</option>
-        <option value="question">❓ Вопрос по работе хаба</option>
+        <option value="idea">Предложить улучшение</option>
+        <option value="bug">Сообщить об ошибке / баге</option>
+        <option value="crash">Отправить краш-лог падения</option>
+        <option value="question">Вопрос по работе хаба</option>
       </select>
       <input type="text" id="fbTitle" class="input" placeholder="Коротко о чём речь..." maxlength="140" required>
       <textarea id="fbDesc" class="input fb-textarea" rows="3" placeholder="Опишите идею или что произошло..." required></textarea>
       <label class="check-row"><input type="checkbox" id="fbIncludeLogs" checked> <span>Приложить обезличенный лог (пути, ключи и переписка вырезаются по 152-ФЗ)</span></label>
       <div class="alert err" id="fbAlert" hidden></div>
       <div class="row-between">
-        <button class="btn-chip" id="btnOpenGithubIssue" type="button">🐙 GitHub Issue</button>
+        <button class="btn-chip" id="btnOpenGithubIssue" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span>GitHub Issue</span></button>
         <div class="row-end">
           <button class="btn-chip" id="btnCancelSupport" type="button">Отмена</button>
-          <button class="btn-chip accent" type="submit">📤 Отправить команде</button>
+          <button class="btn-chip accent" type="submit"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>Отправить команде</span></button>
         </div>
       </div>
     </form>
@@ -410,14 +425,14 @@
   <!-- МОДАЛКА ЗДАНИЯ В РАЗРАБОТКЕ (ДЖАГЛ-СИТИ) -->
   <div class="modal-backdrop" id="wipModal" hidden>
     <div class="card modal">
-      <div class="row-between"><h3 id="wipTitle">🚧 Раздел в работе</h3><button class="icon-btn" id="btnCloseWip" type="button">✕</button></div>
+      <div class="row-between"><h3 id="wipTitle" class="row-inline">Раздел в работе</h3><button class="icon-btn" id="btnCloseWip" type="button" title="Закрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <div class="wip-pill" id="wipStatus">В разработке</div>
       <p class="muted-sm" id="wipDesc" style="font-size:13.5px;line-height:1.5;color:var(--ink)"></p>
       <div class="row-between mt-xs">
-        <button class="btn-chip" id="btnWipSuggest" type="button">💡 Предложить идею</button>
+        <button class="btn-chip" id="btnWipSuggest" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg><span>Предложить идею</span></button>
         <div class="row-end">
-          <a class="btn-chip accent" id="btnWipNeuroku" href="http://127.0.0.1:8094/" target="_blank" rel="noopener" hidden>🧪 Открыть Нейроку</a>
-          <button class="btn-chip accent" id="btnWipOk" type="button">Понятно!</button>
+          <a class="btn-chip accent" id="btnWipNeuroku" href="http://127.0.0.1:8094/" target="_blank" rel="noopener" hidden><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/></svg><span>Открыть Нейроку</span></a>
+          <button class="btn-chip accent" id="btnWipOk" type="button">Понятно</button>
         </div>
       </div>
     </div>
@@ -429,9 +444,9 @@
       <div class="lightbox-bar">
         <span class="lightbox-title" id="lightboxTitle">Изображение</span>
         <div class="row-end">
-          <button class="btn-chip" id="btnLightboxWinOpen" type="button" hidden>🪟 Открыть в Windows</button>
-          <a class="btn-chip" id="btnLightboxDownload" href="#" download>⬇️ Скачать</a>
-          <button class="icon-btn" id="btnCloseLightbox" type="button" title="Закрыть (Esc)">✕</button>
+          <button class="btn-chip" id="btnLightboxWinOpen" type="button" hidden><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span>Открыть в Windows</span></button>
+          <a class="btn-chip" id="btnLightboxDownload" href="#" download><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Скачать</span></a>
+          <button class="icon-btn" id="btnCloseLightbox" type="button" title="Закрыть (Esc)"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </div>
       </div>
       <div class="lightbox-stage">
@@ -443,24 +458,24 @@
   <!-- МОДАЛКА СМЕНЫ КЛЮЧА ДОСТУПА -->
   <div class="modal-backdrop" id="changeKeyModal" hidden>
     <form class="card modal" id="changeKeyForm">
-      <div class="row-between"><h3>🔑 Сменить ключ доступа</h3><button class="icon-btn" id="btnCloseChangeKey" type="button">✕</button></div>
+      <div class="row-between"><h3 class="row-inline"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9-9M17 6l2 2M14.5 8.5l2 2"/></svg><span>Сменить ключ доступа</span></h3><button class="icon-btn" id="btnCloseChangeKey" type="button" title="Закрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <p class="muted-sm" id="changeKeyProfileLabel">Профиль</p>
       <div class="pw-wrap" id="currentKeyWrap">
         <input type="password" id="currentKeyInput" class="input" placeholder="Текущий ключ доступа" autocomplete="current-password" maxlength="32">
-        <button type="button" class="pw-eye" data-toggle-pw="currentKeyInput" title="Показать или скрыть">👁️</button>
+        <button type="button" class="pw-eye" data-toggle-pw="currentKeyInput" title="Показать или скрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <div class="pw-wrap">
         <input type="password" id="newKeyInput" class="input" placeholder="Новый ключ доступа (2–32 символа)" autocomplete="new-password" maxlength="32" required>
-        <button type="button" class="pw-eye" data-toggle-pw="newKeyInput" title="Показать или скрыть">👁️</button>
+        <button type="button" class="pw-eye" data-toggle-pw="newKeyInput" title="Показать или скрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <div class="pw-wrap">
         <input type="password" id="confirmKeyInput" class="input" placeholder="Повторите новый ключ" autocomplete="new-password" maxlength="32" required>
-        <button type="button" class="pw-eye" data-toggle-pw="confirmKeyInput" title="Показать или скрыть">👁️</button>
+        <button type="button" class="pw-eye" data-toggle-pw="confirmKeyInput" title="Показать или скрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <div class="alert err" id="changeKeyAlert" hidden></div>
       <div class="row-end">
         <button class="btn-chip" id="btnCancelChangeKey" type="button">Отмена</button>
-        <button class="btn-chip accent" type="submit">💾 Сохранить ключ</button>
+        <button class="btn-chip accent" type="submit"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Сохранить ключ</span></button>
       </div>
     </form>
   </div>
@@ -469,24 +484,24 @@
   <div class="modal-backdrop" id="settingsModal" hidden>
     <div class="card modal modal-lg settings-modal" role="dialog" aria-labelledby="settingsModalTitle">
       <div class="row-between settings-head">
-        <h3 id="settingsModalTitle">⚙️ Настройки Juggle Hub</h3>
-        <button class="icon-btn" id="btnCloseSettings" type="button" title="Закрыть">✕</button>
+        <h3 id="settingsModalTitle" class="row-inline"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Настройки Juggle Hub</span></h3>
+        <button class="icon-btn" id="btnCloseSettings" type="button" title="Закрыть"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div class="settings-body">
         <div class="settings-section">
-          <div class="settings-sec-title">🎨 Внешний вид и скин</div>
+          <div class="settings-sec-title row-inline"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-5-4.5-8.6-10-8.6z"/></svg><span>Внешний вид и скин</span></div>
           <div class="skin-grid" id="settingsSkinGrid">
-            <button type="button" class="skin-card" data-skin="light"><span class="skin-swatch swatch-light"></span><span>☀️ Светлый</span></button>
-            <button type="button" class="skin-card" data-skin="dark"><span class="skin-swatch swatch-dark"></span><span>🌙 Тёмный</span></button>
-            <button type="button" class="skin-card" data-skin="black"><span class="skin-swatch swatch-black"></span><span>🖤 Чёрный</span></button>
+            <button type="button" class="skin-card" data-skin="light"><span class="skin-swatch swatch-light"></span><span>Светлый</span></button>
+            <button type="button" class="skin-card" data-skin="dark"><span class="skin-swatch swatch-dark"></span><span>Тёмный</span></button>
+            <button type="button" class="skin-card" data-skin="black"><span class="skin-swatch swatch-black"></span><span>Чёрный</span></button>
           </div>
           <div class="settings-subrow">
             <span class="muted-sm">Обои чата:</span>
             <div class="seg-row" id="settingsWpRow">
-              <button type="button" class="btn-chip" data-set-wp="pattern">🤹 Стафф</button>
-              <button type="button" class="btn-chip" data-set-wp="nebula">🌌 Космос</button>
-              <button type="button" class="btn-chip" data-set-wp="minimal">🖤 Графит</button>
-              <button type="button" class="btn-chip" data-set-wp="custom">🖼️ Свои</button>
+              <button type="button" class="btn-chip" data-set-wp="pattern">Стафф</button>
+              <button type="button" class="btn-chip" data-set-wp="nebula">Космос</button>
+              <button type="button" class="btn-chip" data-set-wp="minimal">Графит</button>
+              <button type="button" class="btn-chip" data-set-wp="custom">Свои</button>
             </div>
           </div>
           <div class="settings-subrow">
@@ -498,15 +513,15 @@
             </div>
           </div>
           <label class="settings-toggle-row">
-            <span>🌿 Эко-режим (меньше анимаций и нагрузки GPU)</span>
+            <span>Эко-режим (меньше анимаций и нагрузки GPU)</span>
             <input type="checkbox" class="ui-switch" id="setEcoMode">
           </label>
         </div>
 
         <div class="settings-section">
-          <div class="settings-sec-title">❄️ Погода и атмосфера</div>
+          <div class="settings-sec-title row-inline"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg><span>Погода и атмосфера</span></div>
           <label class="settings-toggle-row">
-            <span>❄️ Зимний режим (снег, гирлянды и шапка Барона)</span>
+            <span>Зимний режим (снег, гирлянды и шапка Барона)</span>
             <input type="checkbox" class="ui-switch" id="setWinterMode">
           </label>
           <div class="settings-slider-row">
@@ -517,18 +532,25 @@
         </div>
 
         <div class="settings-section">
-          <div class="settings-sec-title">🔊 Звуки и громкость</div>
+          <div class="settings-sec-title row-inline"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg><span>Звуки и громкость</span></div>
           <label class="settings-toggle-row">
-            <span>🎵 Музыка города («Щелкунчик»)</span>
+            <span>Музыка города (радио и плейлист)</span>
             <input type="checkbox" class="ui-switch" id="setCityMusic">
           </label>
+          <div class="settings-slider-row">
+            <span>Мелодия города</span>
+            <select class="input settings-track-select" id="setMusicTrack" aria-label="Мелодия города">
+              <option value="auto">Авто: все по очереди</option>
+            </select>
+            <button type="button" class="icon-btn" id="btnSettingsNextTrack" title="Следующий трек"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+          </div>
           <div class="settings-slider-row">
             <span>Громкость музыки</span>
             <input type="range" id="setMusicVolume" min="0" max="100" step="5" value="70">
             <strong id="setMusicVolumeVal">70%</strong>
           </div>
           <label class="settings-toggle-row">
-            <span>🏙️ FX зданий и танца Барона</span>
+            <span>FX зданий и танца Барона</span>
             <input type="checkbox" class="ui-switch" id="setCitySfx">
           </label>
           <div class="settings-slider-row">
@@ -537,49 +559,49 @@
             <strong id="setSfxVolumeVal">70%</strong>
           </div>
           <label class="settings-toggle-row">
-            <span>💬 Звук «Аськи» входящих (О-оу!)</span>
+            <span>Звук «Аськи» входящих (О-оу!)</span>
             <input type="checkbox" class="ui-switch" id="setIcqSound">
           </label>
           <div class="settings-slider-row">
             <span>Громкость «Аськи»</span>
             <input type="range" id="setIcqVolume" min="0" max="100" step="2" value="70">
             <strong id="setIcqVolumeVal">70%</strong>
-            <button type="button" class="btn-chip" id="btnTestIcqSettings">🔊 Тест</button>
+            <button type="button" class="btn-chip" id="btnTestIcqSettings"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Тест</span></button>
           </div>
         </div>
 
         <div class="settings-section">
-          <div class="settings-sec-title">🔔 Оповещения</div>
+          <div class="settings-sec-title row-inline"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Оповещения</span></div>
           <label class="settings-toggle-row">
-            <span>💭 Всплывающие тосты в окне</span>
+            <span>Всплывающие тосты в окне</span>
             <input type="checkbox" class="ui-switch" id="setToastsEnabled">
           </label>
           <div class="settings-toggle-row">
             <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer">
-              <span>🖥️ Системные уведомления браузера</span>
+              <span>Системные уведомления браузера</span>
               <input type="checkbox" class="ui-switch" id="setBrowserNotify">
             </label>
-            <button type="button" class="btn-chip" id="btnTestNotifySettings">🔔 Тест</button>
+            <button type="button" class="btn-chip" id="btnTestNotifySettings"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Тест</span></button>
           </div>
           <label class="settings-toggle-row">
-            <span>🌙 Режим «Не беспокоить» (без звуков и тостов)</span>
+            <span>Режим «Не беспокоить» (без звуков и тостов)</span>
             <input type="checkbox" class="ui-switch" id="setDndMode">
           </label>
         </div>
 
         <div class="settings-section">
-          <div class="settings-sec-title">🛰️ Обновление и система</div>
+          <div class="settings-sec-title row-inline"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4"/></svg><span>Обновление и система</span></div>
           <div class="row-between">
             <span class="muted-sm">Версия: <strong id="settingsVersionLabel">v2.3.3</strong></span>
             <div class="row-end">
-              <button type="button" class="btn-chip" id="btnSettingsCheckUpd">🔄 Проверить обновления</button>
-              <button type="button" class="btn-chip accent" id="btnSettingsApplyUpd" hidden>⬆️ Обновить</button>
+              <button type="button" class="btn-chip" id="btnSettingsCheckUpd"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span>Проверить обновления</span></button>
+              <button type="button" class="btn-chip accent" id="btnSettingsApplyUpd" hidden><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Обновить</span></button>
             </div>
           </div>
           <div class="muted-sm" id="settingsUpdStatus">Нажмите «Проверить обновления» для сверки с _JUGGLE_HUB и GitHub.</div>
           <div class="row-between mt-xs">
-            <button type="button" class="btn-chip" id="btnSettingsDiskRoot">📁 Папка Яндекс.Диска</button>
-            <button type="button" class="btn-chip" id="btnSettingsReset">↺ Сбросить настройки</button>
+            <button type="button" class="btn-chip" id="btnSettingsDiskRoot"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Папка Яндекс.Диска</span></button>
+            <button type="button" class="btn-chip" id="btnSettingsReset"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Сбросить настройки</span></button>
           </div>
         </div>
       </div>
@@ -587,8 +609,8 @@
   </div>
 
   <div class="toast-stack" id="toastStack"></div>
-  <script src="./city_audio.js?v=243"></script>
-  <script src="./city3d.js?v=243"></script>
-  <script src="./hub.js?v=243"></script>
+  <script src="./city_audio.js?v=249"></script>
+  <script src="./city3d.js?v=249"></script>
+  <script src="./hub.js?v=249"></script>
 </body>
 </html>

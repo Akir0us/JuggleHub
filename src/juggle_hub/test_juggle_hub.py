@@ -685,6 +685,45 @@ class TestJuggleHub(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_city_tracks_catalog_and_track_streaming(self) -> None:
+        svc = JuggleHubService(self.cfg, auto_start_sentinel=False)
+        srv, base = create_http_server(svc)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            code_list, body_list = _http_json(base + "api/hub/city/tracks")
+            self.assertEqual(code_list, 200)
+            self.assertTrue(body_list.get("ok"))
+            ids = [tr["id"] for tr in body_list.get("tracks", [])]
+            self.assertEqual(ids, ["cyberpunk", "nutcracker_1", "nutcracker_2", "harry_potter", "cyber_chill"])
+            self.assertTrue(all(not tr["available"] for tr in body_list["tracks"]))
+
+            code_404, _ = _http_json(base + "api/hub/city/track?id=cyberpunk")
+            self.assertEqual(code_404, 404)
+
+            for bad_id in ("", "unknown", "../winter_bgm"):
+                code_400, _ = _http_json(base + f"api/hub/city/track?id={bad_id}")
+                self.assertEqual(code_400, 400)
+
+            tracks_dir = self.cfg.shared_meta_dir / "tracks"
+            tracks_dir.mkdir(parents=True, exist_ok=True)
+            track_bytes = b"ID3\x03\x00\x00\x00\x00\x00\x00cyberpunk_studio_fade"
+            (tracks_dir / "cyberpunk.mp3").write_bytes(track_bytes)
+
+            code_list2, body_list2 = _http_json(base + "api/hub/city/tracks")
+            self.assertEqual(code_list2, 200)
+            avail_map = {tr["id"]: tr["available"] for tr in body_list2["tracks"]}
+            self.assertTrue(avail_map["cyberpunk"])
+            self.assertFalse(avail_map["nutcracker_1"])
+
+            with urlopen(base + "api/hub/city/track?id=cyberpunk", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertEqual(resp.headers.get("Content-Type"), "audio/mpeg")
+                self.assertEqual(resp.read(), track_bytes)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
     def test_message_integrity_readonly_and_tamper_detection(self) -> None:
         # Алиса с ключом доступа, Боб без ключа (fallback-ключ подписи)
         self.cfg.members_file.write_text(

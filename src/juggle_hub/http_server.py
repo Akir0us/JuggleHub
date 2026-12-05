@@ -279,6 +279,12 @@ def make_handler(service: JuggleHubService):
                 elif path == "/api/hub/city/winter-audio":
                     fpath, ctype = service.resolve_winter_audio()
                     self._send_file(fpath, ctype)
+                elif path == "/api/hub/city/tracks":
+                    self._send_json(HTTPStatus.OK, service.list_city_tracks())
+                elif path == "/api/hub/city/track":
+                    track_id = (qs.get("id") or [""])[0]
+                    fpath, ctype = service.resolve_city_track(track_id)
+                    self._send_file(fpath, ctype)
                 elif path == "/api/hub/news/photos":
                     self._send_json(HTTPStatus.OK, service.list_news_photos())
                 elif path.startswith("/api/hub/news/photo/"):
