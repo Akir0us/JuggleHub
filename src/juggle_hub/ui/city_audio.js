@@ -61,12 +61,7 @@
   let fogConvolver = null;
   let bgmFogFilter = null;
   let fxFogSend = null;
-  let beatAnalyser = null;
-  let beatBins = null;
-  let beatAvgEnergy = 0.16;
-  let beatFlip = 1;
-  let beatLastFlipAt = 0;
-  let beatLastFrameAt = 0;
+  let baronStartedAt = 0;
   let delayIn = null;
   let padOscA = null;
   let padOscB = null;
@@ -90,8 +85,12 @@
   let trackBuffers = new Map();
   let trackLoads = new Map();
   let unavailableTracks = new Set();
+  let serverMissingTracks = new Set();
+  let lastLoadErr = "";
   let winterSrc = null;
   let winterSrcTrackId = null;
+  let bgmAudioEl = null;
+  let bgmMediaNode = null;
   let winterStopTimer = null;
   let winterFadeEndAt = 0;
   let winterFadeTarget = 0;
@@ -247,6 +246,29 @@
     winterBgmGain.connect(bgmFogFilter);
     winterBgmGain.connect(fogConvolver);
 
+    bgmAudioEl = new Audio();
+    bgmAudioEl.preload = "auto";
+    bgmAudioEl.loop = false;
+    bgmAudioEl.addEventListener("ended", () => {
+      winterSrc = null;
+      winterSrcTrackId = null;
+      if (enabled && cityVisible && unlocked) advanceTrack(1, false);
+    });
+    bgmAudioEl.addEventListener("error", () => {
+      if (!winterSrcTrackId) return;
+      const failedId = winterSrcTrackId;
+      winterSrc = null;
+      winterSrcTrackId = null;
+      unavailableTracks.add(failedId);
+      if (PLAYLIST[currentIdx] === failedId && unavailableTracks.size < PLAYLIST.length) {
+        advanceTrack(1, false);
+      } else {
+        syncAudioState();
+      }
+    });
+    bgmMediaNode = ctx.createMediaElementSource(bgmAudioEl);
+    bgmMediaNode.connect(winterBgmGain);
+
     fxGain = ctx.createGain();
     fxGain.gain.value = sfxEnabled ? Math.max(0.0001, FX_BASE_GAIN * sfxVolume) : 0.0001;
     fxGain.connect(masterGain);
@@ -258,13 +280,6 @@
     baronGain = ctx.createGain();
     baronGain.gain.value = 0.0001;
     baronGain.connect(masterGain);
-
-    beatAnalyser = ctx.createAnalyser();
-    beatAnalyser.fftSize = 1024;
-    beatAnalyser.smoothingTimeConstant = 0.45;
-    beatBins = new Uint8Array(beatAnalyser.frequencyBinCount);
-    winterBgmGain.connect(beatAnalyser);
-    baronGain.connect(beatAnalyser);
 
     // Деликатное хрустальное эхо для зимних колокольчиков
     delayIn = ctx.createGain();
@@ -440,17 +455,22 @@
 
   function fetchCatalog() {
     if (catalogLoaded || typeof fetch !== "function") return;
-    catalogLoaded = true;
     fetch("/api/hub/city/tracks")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data || !Array.isArray(data.tracks) || !data.tracks.length) return;
+        catalogLoaded = true;
+        serverMissingTracks.clear();
+        unavailableTracks.clear();
         const next = [];
         PLAYLIST.forEach((id) => {
           const found = data.tracks.find((t) => t && t.id === id);
           const def = DEFAULT_CATALOG.find((t) => t.id === id);
           const avail = found ? Boolean(found.available) : true;
-          if (!avail) unavailableTracks.add(id);
+          if (!avail) {
+            serverMissingTracks.add(id);
+            unavailableTracks.add(id);
+          }
           next.push({ id, title: (found && found.title) || (def && def.title) || id, available: avail });
         });
         catalog = next;
@@ -490,7 +510,8 @@
         syncAudioState();
         return decoded || null;
       })
-      .catch(() => {
+      .catch((err) => {
+        lastLoadErr = String(err || "catch");
         trackLoads.delete(trackId);
         unavailableTracks.add(trackId);
         syncAudioState();
@@ -554,13 +575,10 @@
     clearTimeout(winterStopTimer);
     winterStopTimer = null;
     winterFadeEndAt = 0;
-    if (winterSrc) {
-      const old = winterSrc;
-      winterSrc = null;
-      winterSrcTrackId = null;
-      old.onended = null;
-      try { old.stop(); } catch (_) {}
-      try { old.disconnect(); } catch (_) {}
+    winterSrc = null;
+    winterSrcTrackId = null;
+    if (bgmAudioEl) {
+      try { bgmAudioEl.pause(); } catch (_) {}
     }
   }
 
@@ -568,34 +586,35 @@
     const wasStopping = Boolean(winterStopTimer);
     clearTimeout(winterStopTimer);
     winterStopTimer = null;
-    const buf = trackBuffers.get(trackId);
-    if (!ctx || !winterBgmGain || !buf) return;
-    const shouldLoop = bgmMode !== "auto";
-    if (winterSrc && winterSrcTrackId !== trackId) stopTrackImmediate();
-    if (!winterSrc) {
+    if (!ctx || !winterBgmGain || !bgmAudioEl) return;
+    bgmAudioEl.loop = false;
+    if (!winterSrc || winterSrcTrackId !== trackId) {
       const isManual = manualSwitch;
       const isFirstBoot = !hasPlayedOnce && !isManual;
-      const offset = isManual ? Math.min(1.8, Math.max(0, (buf.duration || 0) - 1)) : 0;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = shouldLoop;
-      src.onended = () => {
-        if (winterSrc !== src) return;
-        winterSrc = null;
-        winterSrcTrackId = null;
-        if (bgmMode === "auto" && enabled && cityVisible && unlocked) advanceTrack(1, false);
-      };
-      src.connect(winterBgmGain);
-      src.start(0, offset);
-      winterSrc = src;
+      winterSrc = bgmAudioEl;
       winterSrcTrackId = trackId;
       hasPlayedOnce = true;
       manualSwitch = false;
+      const wantUrl = `/api/hub/city/track?id=${encodeURIComponent(trackId)}`;
+      if (!bgmAudioEl.src || !bgmAudioEl.src.endsWith(wantUrl)) {
+        bgmAudioEl.src = wantUrl;
+        if (isManual) {
+          bgmAudioEl.addEventListener("loadedmetadata", () => {
+            if (winterSrcTrackId === trackId && bgmAudioEl.duration > 4) {
+              try { bgmAudioEl.currentTime = 1.8; } catch (_) {}
+            }
+          }, { once: true });
+        }
+      } else if (isManual && bgmAudioEl.duration > 4) {
+        try { bgmAudioEl.currentTime = 1.8; } catch (_) {}
+      }
+      bgmAudioEl.loop = false;
+      bgmAudioEl.play().catch(() => {});
       if (isFirstBoot) applySoftFadeIn(targetLevel);
       else applyQuickFadeIn(targetLevel);
       return;
     }
-    winterSrc.loop = shouldLoop;
+    if (bgmAudioEl.paused) bgmAudioEl.play().catch(() => {});
     if (wasStopping) {
       manualSwitch = false;
       applyQuickFadeIn(targetLevel);
@@ -666,7 +685,8 @@
         src.buffer = baronBuf;
         src.loop = true;
         src.connect(baronGain);
-        src.start(0);
+        baronStartedAt = ctx.currentTime;
+        src.start(baronStartedAt);
         baronSrc = src;
       }
     } else {
@@ -689,15 +709,22 @@
     }, Math.round((fadeSec || 0.30) * 1000) + 40);
   }
 
+  function prepareManualSwitch() {
+    manualSwitch = true;
+    if (!enabled) {
+      enabled = true;
+      localStorage.setItem(LS_SOUND, "1");
+    }
+    unavailableTracks = new Set(serverMissingTracks);
+    if (!catalogLoaded) fetchCatalog();
+    unlocked = true;
+    ensureCtx();
+    if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+  }
+
   function advanceTrack(delta, isManual) {
     const manual = isManual !== false;
-    if (manual) {
-      if (!enabled) {
-        enabled = true;
-        localStorage.setItem(LS_SOUND, "1");
-      }
-      manualSwitch = true;
-    }
+    if (manual) prepareManualSwitch();
     const step = Number.isFinite(delta) ? delta : 1;
     currentIdx = ((currentIdx + step) % PLAYLIST.length + PLAYLIST.length) % PLAYLIST.length;
     for (let n = 1; n < PLAYLIST.length && unavailableTracks.has(PLAYLIST[currentIdx]); n++) {
@@ -711,34 +738,18 @@
       localStorage.setItem(LS_BGM_MODE, bgmMode);
     }
     stopTrackImmediate();
-    if (!unlocked) {
-      syncAudioState();
-      if (manual) unlockFromGesture();
-      return getCurrentTrack();
-    }
-    if (enabled && cityVisible) loadTrackBuffer(nextId);
     syncAudioState();
     return getCurrentTrack();
   }
 
   function setMode(modeOrId) {
     const val = String(modeOrId || "auto").trim();
-    if (!enabled) {
-      enabled = true;
-      localStorage.setItem(LS_SOUND, "1");
-    }
-    manualSwitch = true;
+    prepareManualSwitch();
     if (val === "auto") {
       bgmMode = "auto";
       localStorage.setItem(LS_BGM_MODE, "auto");
       localStorage.setItem(LS_BGM_LAST_IDX, String(currentIdx));
       if (winterSrc) winterSrc.loop = false;
-      if (!unlocked) {
-        syncAudioState();
-        unlockFromGesture();
-        return bgmMode;
-      }
-      if (enabled && cityVisible) loadTrackBuffer(PLAYLIST[currentIdx] || PLAYLIST[0]);
       syncAudioState();
       return bgmMode;
     }
@@ -750,20 +761,15 @@
       currentIdx = idx;
       stopTrackImmediate();
     } else if (winterSrc) {
-      winterSrc.loop = true;
+      winterSrc.loop = false;
     }
-    if (!unlocked) {
-      syncAudioState();
-      unlockFromGesture();
-      return bgmMode;
-    }
-    if (enabled && cityVisible) loadTrackBuffer(val);
     syncAudioState();
     return bgmMode;
   }
 
   function syncAudioState() {
-    const shouldPlay = enabled && cityVisible && unlocked;
+    const shouldPlay = enabled && cityVisible && unlocked && !document.hidden;
+    if (masterGain) masterGain.gain.setValueAtTime(shouldPlay ? 1 : 0, ctx.currentTime);
     if (!shouldPlay) {
       clearTimeout(ambTimer);
       ambTimer = null;
@@ -777,8 +783,7 @@
     ensureCtx();
     if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
     const trackId = PLAYLIST[currentIdx] || PLAYLIST[0];
-    if (!trackBuffers.has(trackId) && !unavailableTracks.has(trackId)) loadTrackBuffer(trackId);
-    const useTrackMp3 = Boolean(trackBuffers.has(trackId));
+    const useTrackMp3 = !unavailableTracks.has(trackId);
     const targetMp3 = (baronHover ? AMBIENT_DUCKED : WINTER_MP3_LEVEL) * musicVolume;
     const targetAmb = (baronHover ? AMBIENT_DUCKED : AMBIENT_LEVEL) * musicVolume;
     if (ctx && fxGain) rampGain(fxGain, sfxEnabled ? FX_BASE_GAIN * sfxVolume : 0.0001, 0.06);
@@ -791,7 +796,7 @@
       rampGain(ambGain, 0.0001, 0.25);
       startTrackBgm(trackId, targetMp3);
     } else {
-      stopWinterBgm(0.30);
+      if (winterSrc) stopWinterBgm(0.30);
       if (unavailableTracks.has(trackId) || unavailableTracks.size >= PLAYLIST.length) {
         rampGain(ambGain, targetAmb, baronHover ? 0.25 : 0.45);
         if (!ambTimer) scheduleNextBell();
@@ -802,43 +807,37 @@
     notify();
   }
 
-  function getBeatEnergy() {
-    const nowMs = performance.now();
-    if (!unlocked || !enabled || !ctx || !beatAnalyser || !beatBins || ctx.state !== "running" || musicVolume <= 0.005 || (!winterSrc && !baronSrc && !baronSynthTimer)) {
-      return { pulse: 0, beatFlip };
-    }
-    beatAnalyser.getByteFrequencyData(beatBins);
-    let sum = 0;
-    const lo = Math.ceil(85 * beatAnalyser.fftSize / ctx.sampleRate);
-    const hi = Math.floor(500 * beatAnalyser.fftSize / ctx.sampleRate);
-    for (let i = lo; i <= hi; i++) sum += beatBins[i];
-    const e = Math.max(0, Math.min(1, sum / ((hi - lo + 1) * 255)));
-    const dt = beatLastFrameAt ? Math.min(0.1, Math.max(0.004, (nowMs - beatLastFrameAt) * 0.001)) : 0.016;
-    beatLastFrameAt = nowMs;
-    const rise = e - beatAvgEnergy;
-    beatAvgEnergy += rise * (1 - Math.exp(-dt * 9));
-    if (rise > 0.06 && e > 0.12 && nowMs - beatLastFlipAt > 155) {
-      beatFlip = -beatFlip;
-      beatLastFlipAt = nowMs;
-    }
-    const pulse = beatLastFlipAt ? Math.exp(-(nowMs - beatLastFlipAt) / 110) : 0;
-    return { pulse, beatFlip };
+  function getBaronPlaybackTime() {
+    if (!baronSrc || !baronHover || !enabled || !cityVisible || document.hidden ||
+        ctx.state !== "running" || musicVolume <= 0.005) return null;
+    return (ctx.currentTime - baronStartedAt) % baronSrc.buffer.duration;
   }
 
+  document.addEventListener("visibilitychange", syncAudioState);
+  window.addEventListener("storage", (event) => {
+    if (event.key === LS_SOUND) {
+      enabled = event.newValue !== "0";
+      syncAudioState();
+    }
+  });
+
   function unlockFromGesture() {
-    if (unlocked) return;
+    if (unlocked || !enabled || document.hidden) return;
     const c = ensureCtx();
     if (!c) return;
     const finishUnlock = () => {
+      if (unlocked) return;
       unlocking = false;
       unlocked = true;
       fetchCatalog();
       loadBaronBuffer();
-      loadTrackBuffer(PLAYLIST[currentIdx] || PLAYLIST[0]);
       syncAudioState();
     };
     if (c.state === "suspended") {
-      if (unlocking) return;
+      if (unlocking) {
+        if (navigator.userActivation?.isActive) c.resume().catch(() => {});
+        return;
+      }
       unlocking = true;
       c.resume().then(finishUnlock).catch(() => { unlocking = false; });
     } else {
@@ -847,7 +846,9 @@
   }
 
   ["pointerdown", "keydown", "click"].forEach((ev) => {
-    window.addEventListener(ev, () => { if (!unlocked) unlockFromGesture(); }, { passive: true });
+    window.addEventListener(ev, (event) => {
+      if (!event.target?.closest?.("#citySoundToggle") && !unlocked) unlockFromGesture();
+    }, { passive: true });
   });
 
   window.JuggleCityAudio = {
@@ -899,6 +900,7 @@
     },
     setCityVisible(flag) {
       cityVisible = Boolean(flag);
+      if (cityVisible && enabled && !unlocked) unlockFromGesture();
       if (!cityVisible) {
         baronHover = false;
         fogHover = false;
@@ -922,7 +924,24 @@
     getCurrentTrack,
     nextTrack: () => advanceTrack(1, true),
     getCatalog: () => catalog.map((t) => ({ ...t })),
-    getBeatEnergy,
+    getBaronPlaybackTime,
+    getDebugAudioState: () => ({
+      playingTrackId: winterSrcTrackId,
+      hasSource: Boolean(winterSrc),
+      loop: bgmAudioEl ? Boolean(bgmAudioEl.loop) : null,
+      paused: bgmAudioEl ? Boolean(bgmAudioEl.paused) : null,
+      duration: bgmAudioEl && Number.isFinite(bgmAudioEl.duration) ? Number(bgmAudioEl.duration.toFixed(2)) : null,
+      currentTime: bgmAudioEl ? Number(bgmAudioEl.currentTime.toFixed(2)) : null,
+      src: bgmAudioEl ? bgmAudioEl.src : "",
+      ctxState: ctx ? ctx.state : "none",
+    }),
+    seekNearEndForTest: () => {
+      if (bgmAudioEl && Number.isFinite(bgmAudioEl.duration) && bgmAudioEl.duration > 2) {
+        bgmAudioEl.currentTime = Math.max(0, bgmAudioEl.duration - 0.25);
+        return true;
+      }
+      return false;
+    },
     playBuildingFx,
     onChange(fn) {
       stateListeners.push(fn);

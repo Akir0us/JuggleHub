@@ -113,8 +113,9 @@
     },
   ];
 
-  // Точные 4 угла LED-экрана NEWS на city_akira_base.webp (1600×900)
+  // Точные 4 угла LED-экрана NEWS и уличного розового монитора на city_akira_base.webp (1600×900)
   const NEWS_QUAD = [[481, 232], [640, 244], [623, 405], [462, 415]];
+  const BALL_QUAD = [[469, 690], [588, 660], [588, 745], [469, 781]];
 
   // Точные координаты обеих спиралей памятника ДНК (сэмплировано по city_akira_base.webp)
   const DNA_A = [
@@ -263,7 +264,7 @@
     const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false });
     if (!gl) { canvas.style.display = "none"; return null; }
     const vsSrc = "attribute vec2 p;varying vec2 vUv;void main(){vUv=vec2(p.x*0.5+0.5,0.5-p.y*0.5);gl_Position=vec4(p,0.0,1.0);}";
-    const fsSrc = `precision mediump float;
+    const fsSrc = `precision highp float;
       uniform sampler2D uBase; uniform sampler2D uDepth;
       uniform vec2 uMouse; uniform vec2 uStr; varying vec2 vUv;
       float sampleSmoothDepth(vec2 uv) {
@@ -395,58 +396,159 @@
     };
   }
 
-  // Настоящий 3D-каскад из 3 глянцевых шаров над вывеской STORE (siteswap 3, сортировка по z)
+  // Плотный классический голографический каскад (восьмёрка с нижним черпаком) из 3 мячей LIM G прямо над крышей МАГАЗИН
   function drawStoreCascade3D(ctx, cx, handY, t, boost) {
-    const pool = ctx.createRadialGradient(cx, handY + 28, 6, cx, handY + 28, 118);
-    pool.addColorStop(0, `rgba(210, 95, 255, ${(0.24 + boost * 0.16).toFixed(2)})`);
-    pool.addColorStop(0.55, `rgba(56, 232, 255, ${(0.12 + boost * 0.08).toFixed(2)})`);
+    const R = 30;
+    const xout = 1.25 * R;
+    const xin = 0.25 * R;
+    const harc = 1.45 * R;
+    const scoop = 0.42 * R;
+    const dwell = 0.42;
+    const podiumY = handY + 48; // база плашки LIM G прямо над парапетом крыши (y = 418)
+
+    // Световой конус голографического проектора снизу от плашки LIM G вверх к мячам
+    ctx.save();
+    const cone = ctx.createLinearGradient(cx, podiumY - 6, cx, handY - harc - 26);
+    cone.addColorStop(0, `rgba(74, 240, 255, ${(0.28 + boost * 0.14).toFixed(2)})`);
+    cone.addColorStop(0.45, `rgba(74, 240, 255, ${(0.11 + boost * 0.08).toFixed(2)})`);
+    cone.addColorStop(1, "rgba(74, 240, 255, 0)");
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(cx - 64, podiumY - 4);
+    ctx.lineTo(cx + 64, podiumY - 4);
+    ctx.lineTo(cx + 86, handY - harc - 26);
+    ctx.lineTo(cx - 86, handY - harc - 26);
+    ctx.closePath();
+    ctx.fill();
+
+    // Голографический подиум LIM G на парапете крыши
+    const pool = ctx.createRadialGradient(cx, podiumY, 6, cx, podiumY, 82);
+    pool.addColorStop(0, `rgba(72, 236, 255, ${(0.38 + boost * 0.18).toFixed(2)})`);
+    pool.addColorStop(0.55, `rgba(255, 206, 102, ${(0.18 + boost * 0.12).toFixed(2)})`);
     pool.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = pool;
     ctx.beginPath();
-    ctx.ellipse(cx, handY + 28, 116, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, podiumY, 78, 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const palette = [
-      { hi: "#ffffff", mid: "#d78eff", dark: "#341458", rim: "#d25eff" },
-      { hi: "#ffffff", mid: "#ffd17a", dark: "#5c2a0c", rim: "#ffaa3b" },
-      { hi: "#ffffff", mid: "#80f3ff", dark: "#0f3354", rim: "#38e8ff" },
+    ctx.fillStyle = "rgba(11, 18, 34, 0.90)";
+    ctx.strokeStyle = `rgba(98, 238, 255, ${(0.72 + boost * 0.24).toFixed(2)})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cx - 64, podiumY - 9, 128, 17, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = "900 11px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffe08a";
+    ctx.shadowColor = "rgba(255, 198, 72, 0.85)";
+    ctx.shadowBlur = 6 + boost * 4;
+    ctx.fillText("LIM G", cx, podiumY);
+    ctx.restore();
+
+    const specs = [
+      { dark: "#7f1734", seam: "#e8dfd2" }, // белая + бордовая кожа
+      { dark: "#0f6b4a", seam: "#e8dfd2" }, // белая + изумрудная кожа
+      { dark: "#191e2b", seam: "#d8d0c4" }, // белая + чёрная кожа
     ];
-    const radius = 17;
-    const orbit = 2 * radius / Math.sqrt(3);
-    const balls = palette.map((pal, i) => {
-      const phase = t * 1.4 + i * Math.PI * 2 / 3;
-      const vertical = orbit * Math.sin(phase);
-      return { x: cx + Math.sin(t * 0.9) * 32 + orbit * Math.cos(phase),
-        y: handY - 28 + vertical * 0.8, z: vertical * 0.6, r: radius, pal };
+    const balls = specs.map((sp, i) => {
+      const phi = (t * 0.05 + i / 3) % 1;
+      const sgn = phi < 0.5 ? 1 : -1;
+      const loc = (phi < 0.5 ? phi : phi - 0.5) * 2;
+      let bx, by, bz, spin;
+      if (loc < dwell) {
+        const ang = (loc / dwell) * Math.PI;
+        bx = cx - sgn * (0.5 * (xout + xin) + 0.5 * (xout - xin) * Math.cos(ang));
+        by = handY + Math.sin(ang) * scoop;
+        bz = -sgn * 0.28;
+        spin = t * 0.23 * sgn + i * 2.1;
+      } else {
+        const u = (loc - dwell) / (1 - dwell);
+        bx = cx + (-sgn * xin + sgn * (xin + xout) * u);
+        by = handY - 4 * harc * u * (1 - u);
+        bz = sgn * Math.sin(u * Math.PI) * 0.28;
+        spin = t * 0.29 * sgn + i * 2.1;
+      }
+      return { x: bx, y: by, z: bz, rot: spin, dark: sp.dark, seam: sp.seam };
     }).sort((a, b) => a.z - b.z);
 
-    balls.forEach((b) => {
+    for (const ball of balls) {
+      const sc = 1 + ball.z * 0.09;
+      const rBall = R * sc;
+      // Мягкая неоновая аура голограммы вокруг шара
+      const halo = ctx.createRadialGradient(ball.x, ball.y, rBall * 0.65, ball.x, ball.y, rBall * 1.48);
+      halo.addColorStop(0, `rgba(82, 244, 255, ${(0.24 + boost * 0.14).toFixed(2)})`);
+      halo.addColorStop(1, "rgba(82, 244, 255, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, rBall * 1.48, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.save();
-      const aura = ctx.createRadialGradient(b.x, b.y, b.r * 0.65, b.x, b.y, b.r * 1.65);
-      aura.addColorStop(0, boost ? "rgba(255,150,250,0.34)" : "rgba(155,215,255,0.20)");
-      aura.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = aura;
+      ctx.globalAlpha = 0.86;
+      ctx.translate(ball.x, ball.y);
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r * 1.65, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(0, 0, rBall, 0, Math.PI * 2);
+      ctx.clip();
 
-      const g = ctx.createRadialGradient(b.x - b.r * 0.34, b.y - b.r * 0.36, b.r * 0.08, b.x, b.y, b.r);
-      g.addColorStop(0, b.pal.hi);
-      g.addColorStop(0.28, b.pal.mid);
-      g.addColorStop(0.76, b.pal.dark);
-      g.addColorStop(0.95, b.pal.rim);
-      g.addColorStop(1, "rgba(12,14,32,0.95)");
-      ctx.fillStyle = g;
+      ctx.save();
+      ctx.rotate(ball.rot);
+      ctx.fillStyle = "#f4f0e6";
+      ctx.fillRect(-rBall - 2, -rBall - 2, rBall * 2 + 4, rBall * 2 + 4);
+      ctx.fillStyle = ball.dark;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.moveTo(0, -rBall - 1);
+      ctx.bezierCurveTo(rBall * 0.72, -rBall * 0.44, -rBall * 0.72, rBall * 0.44, 0, rBall + 1);
+      ctx.arc(0, 0, rBall + 2, Math.PI * 0.5, -Math.PI * 0.5, true);
+      ctx.closePath();
       ctx.fill();
-
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.strokeStyle = ball.seam;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([2.4, 1.8]);
       ctx.beginPath();
-      ctx.ellipse(b.x - b.r * 0.34, b.y - b.r * 0.36, b.r * 0.23, b.r * 0.13, -0.55, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(0, -rBall);
+      ctx.bezierCurveTo(rBall * 0.72, -rBall * 0.44, -rBall * 0.72, rBall * 0.44, 0, rBall);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Фирменная золотая спираль LIM G
+      ctx.strokeStyle = "#f6c95e";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let s = 0; s <= 26; s++) {
+        const ang = (s / 26) * Math.PI * 3.4;
+        const sr = 1.0 + (s / 26) * (rBall * 0.34);
+        const sx = rBall * 0.34 + Math.cos(ang) * sr;
+        const sy = -rBall * 0.08 + Math.sin(ang) * sr;
+        if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
       ctx.restore();
-    });
+
+      // Тонкие горизонтальные голографические сканлайны поверх сферы
+      ctx.fillStyle = "rgba(110, 248, 255, 0.17)";
+      for (let sy = -rBall; sy <= rBall; sy += 3) {
+        ctx.fillRect(-rBall, sy, rBall * 2, 1);
+      }
+      const shade = ctx.createRadialGradient(-rBall * 0.34, -rBall * 0.36, rBall * 0.12, 0, 0, rBall);
+      shade.addColorStop(0, "rgba(255,255,255,0.38)");
+      shade.addColorStop(0.55, "rgba(120,245,255,0.06)");
+      shade.addColorStop(1, "rgba(6, 18, 36, 0.44)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(-rBall, -rBall, rBall * 2, rBall * 2);
+      ctx.restore();
+
+      // Неоновый бирюзово-голубой контур голограммы
+      ctx.save();
+      ctx.strokeStyle = `rgba(104, 244, 255, ${(0.72 + boost * 0.22).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.shadowColor = "rgba(72, 238, 255, 0.85)";
+      ctx.shadowBlur = 7 + boost * 4;
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, rBall - 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawBeam(ctx, x1, y1, x2, y2, rgbaTpl, width) {
@@ -568,31 +670,31 @@
     ctx.restore();
   }
 
-  // (#7) 3D-перспективные воздушные магистрали и 4 типа киберпанк-машин с глубинной окклюзией
+  // (#7) 3D-перспективные воздушные магистрали и 4 типа киберпанк-машин с глубинной окклюзией (1/Z прогрессия)
   const SKY_CORRIDORS = [
-    { // 0: Left-to-Canyon Descent (Away) -> VP~(780, 548)
-      p0: [60, 182], p1: [305, 290], p2: [555, 422], p3: [752, 526],
-      sc0: 0.95, sc1: 0.16, d0: 0.38, d1: 0.16, view: "away", hazeMax: 1.0, fadeIn: 0.08, fadeOut: 0.22,
+    { // 0: Left-to-Canyon Descent (Away) -> VP~(765, 505)
+      p0: [44, 122], p1: [310, 210], p2: [575, 345], p3: [754, 496],
+      sc0: 1.68, sc1: 0.18, d0: 0.42, d1: 0.22, view: "away", hazeMax: 1.0, fadeIn: 0.06, fadeOut: 0.16,
     },
     { // 1: Canyon-to-Right-Arch Ascent (Toward)
-      p0: [862, 512], p1: [1045, 420], p2: [1310, 305], p3: [1545, 192],
-      sc0: 0.16, sc1: 0.92, d0: 0.16, d1: 0.42, view: "toward", hazeMax: 1.0, fadeIn: 0.20, fadeOut: 0.08,
+      p0: [856, 492], p1: [1065, 345], p2: [1310, 212], p3: [1558, 124],
+      sc0: 0.18, sc1: 1.65, d0: 0.22, d1: 0.42, view: "toward", hazeMax: 1.0, fadeIn: 0.16, fadeOut: 0.06,
     },
     { // 2: High Diagonal Skyway (L->R)
-      p0: [90, 132], p1: [540, 176], p2: [1040, 226], p3: [1510, 274],
-      sc0: 0.55, sc1: 0.25, d0: 0.28, d1: 0.16, view: "side", hazeMax: 0.92, fadeIn: 0.06, fadeOut: 0.08,
+      p0: [80, 130], p1: [540, 174], p2: [1040, 224], p3: [1520, 272],
+      sc0: 0.72, sc1: 0.22, d0: 0.30, d1: 0.17, view: "side", hazeMax: 0.94, fadeIn: 0.06, fadeOut: 0.08,
     },
     { // 3: High Diagonal Skyway (R->L)
-      p0: [1510, 142], p1: [1050, 180], p2: [560, 224], p3: [90, 266],
-      sc0: 0.26, sc1: 0.54, d0: 0.16, d1: 0.28, view: "side", hazeMax: 0.92, fadeIn: 0.08, fadeOut: 0.06,
+      p0: [1520, 140], p1: [1050, 178], p2: [560, 222], p3: [80, 264],
+      sc0: 0.22, sc1: 0.70, d0: 0.17, d1: 0.30, view: "side", hazeMax: 0.94, fadeIn: 0.08, fadeOut: 0.06,
     },
     { // 4: Deep Canyon Mist Cruisers (L->R)
       p0: [670, 512], p1: [750, 565], p2: [840, 595], p3: [915, 535],
-      sc0: 0.16, sc1: 0.27, d0: 0.18, d1: 0.22, view: "side", hazeMax: 0.66, fadeIn: 0.14, fadeOut: 0.14,
+      sc0: 0.16, sc1: 0.29, d0: 0.18, d1: 0.23, view: "side", hazeMax: 0.68, fadeIn: 0.14, fadeOut: 0.14,
     },
     { // 5: Deep Canyon Mist Cruisers (R->L)
       p0: [912, 505], p1: [835, 540], p2: [755, 575], p3: [672, 545],
-      sc0: 0.24, sc1: 0.15, d0: 0.21, d1: 0.17, view: "side", hazeMax: 0.64, fadeIn: 0.14, fadeOut: 0.14,
+      sc0: 0.27, sc1: 0.15, d0: 0.22, d1: 0.17, view: "side", hazeMax: 0.66, fadeIn: 0.14, fadeOut: 0.14,
     },
   ];
 
@@ -600,8 +702,8 @@
     const z0 = 1 / cor.sc0, z1 = 1 / cor.sc1;
     const zCurr = z0 + (z1 - z0) * u;
     const zScale = 1 / zCurr;
-    const pT = Math.abs(z1 - z0) > 1e-4 ? (zCurr - z0) / (z1 - z0) : u;
-    const s = 0.65 * u + 0.35 * pT;
+    const perspS = Math.abs(cor.sc1 - cor.sc0) > 1e-4 ? (zScale - cor.sc0) / (cor.sc1 - cor.sc0) : u;
+    const s = Math.max(0, Math.min(1, 0.52 * u + 0.48 * perspS));
     const inv = 1 - s;
     const [p0, p1, p2, p3] = [cor.p0, cor.p1, cor.p2, cor.p3];
     const bx = inv * inv * inv * p0[0] + 3 * inv * inv * s * p1[0] + 3 * inv * s * s * p2[0] + s * s * s * p3[0];
@@ -610,8 +712,8 @@
     const dy = 3 * inv * inv * (p1[1] - p0[1]) + 6 * inv * s * (p2[1] - p1[1]) + 3 * s * s * (p3[1] - p2[1]);
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len, ny = dx / len;
-    const x = bx + nx * laneOff * zScale;
-    const y = by + ny * laneOff * zScale;
+    const x = bx + nx * laneOff * Math.min(1.35, zScale);
+    const y = by + ny * laneOff * Math.min(1.35, zScale);
     const scT = Math.max(0, Math.min(1, (zScale - Math.min(cor.sc0, cor.sc1)) / (Math.abs(cor.sc1 - cor.sc0) || 1)));
     const zDepth = cor.sc1 >= cor.sc0 ? cor.d0 + (cor.d1 - cor.d0) * scT : cor.d1 + (cor.d0 - cor.d1) * scT;
     const inFade = u < cor.fadeIn ? u / cor.fadeIn : 1;
@@ -620,79 +722,141 @@
     return { x, y, dx, dy, ang: Math.atan2(dy, dx), sc: zScale, zDepth, fogFade, view: cor.view };
   }
 
-  function drawVehicleHull(ctx, kind, sc, f, t, view) {
-    ctx.fillStyle = "#0a1020";
-    ctx.strokeStyle = kind === 0 ? "#3f5880" : kind === 1 ? "#386898" : kind === 2 ? "#4b5a90" : "#5170a8";
-    ctx.lineWidth = Math.max(0.65, 0.9 * sc);
+  function drawVehicleHull(ctx, kind, sc, f, t, view, fogMix) {
+    const blendHex = (r0, g0, b0) => {
+      const r = Math.round(r0 + (32 - r0) * fogMix);
+      const g = Math.round(g0 + (58 - g0) * fogMix);
+      const b = Math.round(b0 + (98 - b0) * fogMix);
+      return `rgb(${r},${g},${b})`;
+    };
+    const hullDark = blendHex(10, 16, 34);
+    const hullTop = blendHex(28, 46, 82);
+    const rimCol = blendHex(82, 138, 198);
+    const l = kind === 0 ? 13 : kind === 3 ? 11.5 : 12.5;
+    const h = kind === 0 ? 4.8 : kind === 3 ? 3.2 : 3.9;
+
+    ctx.fillStyle = hullDark;
+    ctx.strokeStyle = rimCol;
+    ctx.lineWidth = Math.max(0.6, 0.85 * sc);
     ctx.beginPath();
-    if (kind === 0) { // Heavy Akira cargo barge + blinking nav strobe
-      ctx.moveTo(11 * sc, -1.5 * sc); ctx.lineTo(12 * sc, 2.2 * sc); ctx.lineTo(-11 * sc, 2.8 * sc);
-      ctx.lineTo(-12.5 * sc, -1 * sc); ctx.lineTo(-9 * sc, -4.2 * sc); ctx.lineTo(7 * sc, -3.8 * sc);
-    } else if (kind === 1) { // Sleek twin-prong Blade-Runner spinner
-      ctx.moveTo(12 * sc, 0.4 * sc); ctx.lineTo(5 * sc, -1.6 * sc); ctx.lineTo(10.5 * sc, -2.4 * sc);
-      ctx.lineTo(2 * sc, -3.5 * sc); ctx.lineTo(-8 * sc, -2.8 * sc); ctx.lineTo(-10.5 * sc, 1.4 * sc); ctx.lineTo(7 * sc, 2.1 * sc);
-    } else if (kind === 2) { // Curved passenger shuttle with lit cabin dots
-      ctx.moveTo(11 * sc, 0.8 * sc); ctx.quadraticCurveTo(4 * sc, -4.2 * sc, -9 * sc, -2.8 * sc);
-      ctx.lineTo(-10.5 * sc, 1.2 * sc); ctx.quadraticCurveTo(0, 2.6 * sc, 11 * sc, 0.8 * sc);
-    } else { // Agile angular courier skiff
-      ctx.moveTo(11.5 * sc, 0.2 * sc); ctx.lineTo(-1 * sc, -3.4 * sc); ctx.lineTo(-9.5 * sc, -1.8 * sc);
-      ctx.lineTo(-7.5 * sc, 1.9 * sc); ctx.lineTo(6 * sc, 1.8 * sc);
+    if (kind === 0) { // Heavy Blade-Runner / Akira armored hover-van
+      ctx.moveTo(l * sc, -0.5 * sc); ctx.lineTo(l * sc, 2.8 * sc); ctx.lineTo(-l * sc, 2.8 * sc);
+      ctx.lineTo(-l * sc, -2.8 * sc); ctx.lineTo(-6 * sc, -h * sc); ctx.lineTo(6.5 * sc, -h * sc);
+      ctx.lineTo(10.5 * sc, -2.0 * sc);
+    } else if (kind === 2) { // Classic 3-box Akira cyber-sedan
+      ctx.moveTo(l * sc, 0.2 * sc); ctx.lineTo(l * sc, 2.6 * sc); ctx.lineTo(-l * sc, 2.6 * sc);
+      ctx.lineTo(-l * sc, -0.8 * sc); ctx.lineTo(-7.5 * sc, -1.6 * sc); ctx.lineTo(-4.5 * sc, -h * sc);
+      ctx.lineTo(3.2 * sc, -h * sc); ctx.lineTo(7.2 * sc, -1.3 * sc); ctx.lineTo(11.8 * sc, -0.6 * sc);
+    } else { // Blade-Runner Spinner (1) / Sport Cyber-Coupe (3)
+      ctx.moveTo(l * sc, 0.4 * sc); ctx.lineTo((l - 0.8) * sc, 2.7 * sc); ctx.lineTo(-l * sc, 2.5 * sc);
+      ctx.lineTo(-l * sc, -1.0 * sc); ctx.lineTo(-6.8 * sc, -1.8 * sc); ctx.lineTo(-3.6 * sc, -h * sc);
+      ctx.lineTo(2.8 * sc, -h * sc); ctx.lineTo(7.8 * sc, -1.1 * sc);
     }
-    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 3/4 Roof & hood top plane shading
+    ctx.fillStyle = hullTop;
+    ctx.beginPath();
+    ctx.moveTo(-5.5 * sc, -h * sc + 0.3 * sc);
+    ctx.lineTo(3.0 * sc, -h * sc + 0.3 * sc);
+    ctx.lineTo(6.6 * sc, -1.3 * sc);
+    ctx.lineTo(-7.2 * sc, -1.5 * sc);
+    ctx.closePath();
+    ctx.fill();
+
+    // Angled glowing glass canopy / windshield
+    ctx.fillStyle = `rgba(98, 226, 255, ${(0.72 - fogMix * 0.38).toFixed(2)})`;
+    ctx.beginPath();
     if (kind === 0) {
-      ctx.fillStyle = "#16223c"; ctx.fillRect(-7.5 * sc, -2.6 * sc, 10 * sc, 2.4 * sc);
-      if (Math.sin(t * 6.5 + f.ph) > 0.45) {
-        ctx.fillStyle = "#ff4d6d"; ctx.beginPath(); ctx.arc(-4 * sc, -4.4 * sc, Math.max(1.1, 1.5 * sc), 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (kind === 2) {
-      ctx.fillStyle = "rgba(182, 244, 255, 0.85)";
-      for (let d = -5; d <= 3; d += 2.6) ctx.fillRect(d * sc, -1.1 * sc, 1.3 * sc, 1.1 * sc);
-    } else if (kind === 1) {
-      ctx.strokeStyle = "rgba(92, 232, 255, 0.55)";
-      ctx.beginPath(); ctx.moveTo(-2 * sc, -2.5 * sc); ctx.lineTo(4.5 * sc, -2.1 * sc); ctx.stroke();
+      ctx.moveTo(5.8 * sc, -3.9 * sc); ctx.lineTo(9.8 * sc, -1.8 * sc);
+      ctx.lineTo(6.2 * sc, -1.5 * sc); ctx.lineTo(3.8 * sc, -3.9 * sc);
+    } else {
+      ctx.moveTo(2.5 * sc, -(h - 0.4) * sc); ctx.lineTo(7.2 * sc, -1.2 * sc);
+      ctx.lineTo(4.2 * sc, -1.1 * sc); ctx.lineTo(0.2 * sc, -(h - 0.4) * sc);
     }
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = `rgba(34, 96, 146, ${(0.85 - fogMix * 0.4).toFixed(2)})`;
+    ctx.fillRect(-4.6 * sc, -(h - 0.6) * sc, 4.4 * sc, 1.5 * sc);
+
+    // Front & rear hover-wheel shroud pods + subtle under-hover glow
+    ctx.fillStyle = blendHex(14, 24, 48);
+    ctx.strokeStyle = rimCol;
+    for (const wx of [-8.2, 7.6]) {
+      ctx.beginPath();
+      ctx.ellipse(wx * sc, 2.3 * sc, 3.1 * sc, 1.55 * sc, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = `rgba(72, 220, 255, ${(0.34 * (1 - fogMix)).toFixed(2)})`;
+      ctx.fillRect((wx - 2.0) * sc, 3.2 * sc, 4.0 * sc, 0.8 * sc);
+      ctx.fillStyle = blendHex(14, 24, 48);
+    }
+
+    if (kind === 1) { // Spinner police lightbar pulse
+      const redOn = Math.sin(t * 9 + f.ph) > 0;
+      ctx.fillStyle = redOn ? "#ff4268" : "#42e8ff";
+      ctx.fillRect(-1.8 * sc, -(h + 0.8) * sc, 2.6 * sc, 0.9 * sc);
+    } else if (kind === 0 && Math.sin(t * 6 + f.ph) > 0.4) {
+      ctx.fillStyle = "#ff4d6d";
+      ctx.beginPath(); ctx.arc(-4.5 * sc, -(h + 0.7) * sc, Math.max(0.9, 1.2 * sc), 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Twin headlights (toward / side) & twin rectangular tail-lamps (away / side)
     if (view !== "away") {
-      ctx.fillStyle = "#fff1c2";
-      ctx.fillRect(8.2 * sc, -0.7 * sc, 1.9 * sc, 1.4 * sc);
+      ctx.fillStyle = "#fff6cf";
+      ctx.fillRect((l - 1.6) * sc, -0.3 * sc, 1.8 * sc, 1.1 * sc);
+      ctx.fillRect((l - 2.1) * sc, 1.1 * sc, 1.8 * sc, 1.0 * sc);
     }
-    const tailCol = view === "away" ? (f.ph % 2 < 1 ? "#ff5244" : "#ff9b3d") : f.c;
+    const tailCol = view === "away" ? (f.ph % 2 < 1 ? "#ff3d4e" : "#ff8f32") : f.c;
     ctx.fillStyle = tailCol;
-    ctx.fillRect(-10.2 * sc, -0.8 * sc, 2.2 * sc, 1.5 * sc);
-    if (view === "away" || kind === 0) ctx.fillRect(-10.2 * sc, 1.0 * sc, 1.8 * sc, 1.1 * sc);
+    ctx.fillRect((-l) * sc, -0.7 * sc, 2.0 * sc, 1.1 * sc);
+    ctx.fillRect((-l) * sc, 0.8 * sc, 2.0 * sc, 1.1 * sc);
   }
 
   function drawCyberVehicle(ctx, st, f, t, vis) {
-    const sc = st.sc * (f.kind === 0 ? 1.18 : f.kind === 3 ? 0.84 : 1.0);
-    const bob = Math.sin(t * 2.6 + f.ph) * 1.1 * sc;
-    const bank = Math.sin(t * 1.4 + f.ph) * 0.045;
+    const sc = st.sc * (f.kind === 0 ? 1.16 : f.kind === 3 ? 0.88 : 1.0);
+    const fogMix = Math.max(0, Math.min(0.68, (0.65 - st.sc) / 0.55));
+    const bob = Math.sin(t * 2.6 + f.ph) * 0.9 * sc;
+    const bank = Math.sin(t * 1.4 + f.ph) * 0.035;
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, vis.alpha * st.fogFade));
     ctx.translate(st.sx, st.sy + bob);
     ctx.rotate(st.ang + bank);
     if (Math.cos(st.ang) < 0) ctx.scale(1, -1);
     if (vis.clipMode === "nose") {
-      ctx.beginPath(); ctx.rect(-48 * sc, -20 * sc, 48 * sc + vis.clipX * sc, 40 * sc); ctx.clip();
+      ctx.beginPath(); ctx.rect(-60 * sc, -24 * sc, 60 * sc + vis.clipX * sc, 48 * sc); ctx.clip();
     } else if (vis.clipMode === "tail") {
-      ctx.beginPath(); ctx.rect(vis.clipX * sc, -20 * sc, 52 * sc, 40 * sc); ctx.clip();
+      ctx.beginPath(); ctx.rect(vis.clipX * sc, -24 * sc, 64 * sc, 48 * sc); ctx.clip();
     }
     if (st.view !== "away") {
-      const hlLen = (st.view === "toward" ? 30 : 20) * sc;
-      const hg = ctx.createLinearGradient(8 * sc, 0, 8 * sc + hlLen, 1.5 * sc);
-      hg.addColorStop(0, st.view === "toward" ? "rgba(255, 232, 168, 0.56)" : "rgba(255, 224, 156, 0.36)");
-      hg.addColorStop(1, "rgba(255, 210, 120, 0)");
-      ctx.fillStyle = hg;
-      ctx.beginPath();
-      ctx.moveTo(8 * sc, -1.3 * sc); ctx.lineTo(8 * sc + hlLen, -5.2 * sc);
-      ctx.lineTo(8 * sc + hlLen, 5.8 * sc); ctx.lineTo(8 * sc, 1.6 * sc);
-      ctx.closePath(); ctx.fill();
+      const hlLen = (st.view === "toward" ? 28 : 18) * sc;
+      const a0 = (st.view === "toward" ? 0.44 : 0.28) * (1 - fogMix * 0.55);
+      for (const cy of st.view === "toward" ? [-0.2, 1.4] : [0.5]) {
+        const hg = ctx.createLinearGradient(11 * sc, cy * sc, 11 * sc + hlLen, (cy + 0.6) * sc);
+        hg.addColorStop(0, `rgba(255, 236, 178, ${a0.toFixed(2)})`);
+        hg.addColorStop(1, "rgba(255, 215, 130, 0)");
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.moveTo(11 * sc, (cy - 0.8) * sc);
+        ctx.lineTo(11 * sc + hlLen, (cy - 3.6) * sc);
+        ctx.lineTo(11 * sc + hlLen, (cy + 4.4) * sc);
+        ctx.lineTo(11 * sc, (cy + 0.9) * sc);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
-    const trailLen = (st.view === "away" ? 34 : 22) * sc;
-    const tailCol = st.view === "away" ? (f.ph % 2 < 1 ? "#ff5244" : "#ff9b3d") : f.c;
-    const tg = ctx.createLinearGradient(-8 * sc, 0, -8 * sc - trailLen, 0);
-    tg.addColorStop(0, tailCol); tg.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.strokeStyle = tg; ctx.lineWidth = Math.max(1.0, (f.kind === 0 ? 2.6 : 1.9) * sc);
-    ctx.beginPath(); ctx.moveTo(-8 * sc, 0.3 * sc); ctx.lineTo(-8 * sc - trailLen, 0.3 * sc); ctx.stroke();
-    drawVehicleHull(ctx, f.kind, sc, f, t, st.view);
+    // Compact engine thruster / tail-lamp bloom (no thin insect needle-lines)
+    const bloomR = (st.view === "away" ? 8.5 : 5.5) * sc;
+    const tailCol = st.view === "away" ? (f.ph % 2 < 1 ? "rgba(255, 74, 88, " : "rgba(255, 152, 62, ") : "rgba(92, 224, 255, ";
+    const bg = ctx.createRadialGradient(-12 * sc, 0.5 * sc, 0.4 * sc, -13 * sc, 0.5 * sc, bloomR);
+    bg.addColorStop(0, `${tailCol}${(0.58 * (1 - fogMix * 0.5)).toFixed(2)})`);
+    bg.addColorStop(0.5, `${tailCol}${(0.22 * (1 - fogMix * 0.5)).toFixed(2)})`);
+    bg.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.ellipse(-13.5 * sc, 0.6 * sc, bloomR * 1.15, bloomR * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+    drawVehicleHull(ctx, f.kind, sc, f, t, st.view, fogMix);
     ctx.restore();
   }
 
@@ -770,23 +934,45 @@
     }
   }
 
-  // Ночные сугробы по заданному профилю карниза с волнообразными гребнями и плавным сходом на краях
+  // Органические сугробы без плоской «полки»: сглаженные холмы Безье, тени в ложбинах и мягкий сход к краям
   function drawSnowdriftSegment(ctx, pts, heightScale, neonRgb) {
     if (heightScale <= 0.01 || pts.length < 2) return;
     ctx.save();
-    const crest = pts.map(([x, y, h]) => [x, y - h * heightScale]);
+    const n = pts.length;
+    const crest = pts.map(([x, y, h], i) => {
+      const edge = n > 3 ? Math.pow(Math.sin((Math.PI * i) / (n - 1)), 0.52) : 1;
+      return [x, y - h * heightScale * (0.18 + 0.82 * edge)];
+    });
     ctx.beginPath();
-    crest.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-    for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(crest[0][0], crest[0][1]);
+    for (let i = 0; i < n - 1; i++) {
+      const mx = (crest[i][0] + crest[i + 1][0]) * 0.5;
+      const my = (crest[i][1] + crest[i + 1][1]) * 0.5;
+      ctx.quadraticCurveTo(crest[i][0], crest[i][1], mx, my);
+    }
+    ctx.lineTo(crest[n - 1][0], crest[n - 1][1]);
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1]);
     ctx.closePath();
-    const minY = Math.min(...crest.map((p) => p[1])) - 2;
+    const minY = Math.min(...crest.map((p) => p[1])) - 3;
     const maxY = Math.max(...pts.map((p) => p[1])) + 4;
     const sg = ctx.createLinearGradient(0, minY, 0, maxY);
-    sg.addColorStop(0, "#e7f5ff");
-    sg.addColorStop(0.55, "#b7d5f0");
-    sg.addColorStop(1, "#7aa4d0");
+    sg.addColorStop(0, "#f2faff");
+    sg.addColorStop(0.42, "#cde5fa");
+    sg.addColorStop(0.82, "#8db6df");
+    sg.addColorStop(1, "#628ab8");
     ctx.fillStyle = sg;
     ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.62)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(crest[0][0], crest[0][1]);
+    for (let i = 0; i < n - 1; i++) {
+      const mx = (crest[i][0] + crest[i + 1][0]) * 0.5;
+      const my = (crest[i][1] + crest[i + 1][1]) * 0.5;
+      ctx.quadraticCurveTo(crest[i][0], crest[i][1], mx, my);
+    }
+    ctx.stroke();
     if (neonRgb) {
       ctx.strokeStyle = `rgba(${neonRgb}, ${(0.24 * heightScale).toFixed(2)})`;
       ctx.lineWidth = 1.4;
@@ -795,7 +981,165 @@
     ctx.restore();
   }
 
-  // (#9) Теневой 8-битный жонглёр на крыше переднего плана (3x пиксель-блоки, дверь x=1318..1341)
+  // Многослойные микро-пешеходы строго на проверенных полилиниях WALK_ZONES (4 глубинных яруса)
+  const WALK_ZONES = {
+    park_nw:    { pts: [[1074,670],[1104,688],[1126,718],[1152,727]], d: 0.80 },
+    park_n:     { pts: [[1208,709],[1252,722],[1296,735],[1328,747]], d: 0.77 },
+    park_e:     { pts: [[1316,746],[1334,766],[1342,786]], d: 0.77 },
+    park_up:    { pts: [[1082,668],[1132,685],[1172,698]], d: 0.78 },
+    plaza_zyu:  { pts: [[674,675],[704,684],[736,684],[754,674]], d: 0.60 },
+    news_terr:  { pts: [[608,497],[652,492],[694,487]], d: 0.56 },
+    news_crown: { pts: [[500,178],[562,185],[624,194]], d: 0.60 },
+    store_l:    { pts: [[196,428],[236,427],[272,426]], d: 0.78 },
+    store_r:    { pts: [[306,422],[332,421],[358,421]], d: 0.78 },
+    store_rear: { pts: [[228,414],[262,413]], d: 0.76 },
+    school_l:   { pts: [[1000,481],[1032,478]], d: 0.54 },
+    school_r:   { pts: [[1364,480],[1438,484]], d: 0.54 },
+    canyon1:    { pts: [[739,539],[764,537]], d: 0.19 },
+    canyon2:    { pts: [[772,553],[792,556]], d: 0.18 },
+    canyon3:    { pts: [[802,560],[842,567]], d: 0.18 },
+    canyon_l:   { pts: [[331,318],[352,318]], d: 0.18 },
+  };
+  for (const z of Object.values(WALK_ZONES)) {
+    let len = 0;
+    for (let i = 1; i < z.pts.length; i++) {
+      len += Math.hypot(z.pts[i][0] - z.pts[i - 1][0], z.pts[i][1] - z.pts[i - 1][1]);
+    }
+    z.len = Math.max(1, len);
+  }
+  const CITY_PEDESTRIANS = [
+    // Tier 1: Парковые дорожки и верхняя аллея (h=7..9px)
+    { zone: "park_nw", h: 8.4, spd: 8.2, ph: 0.3, umbrella: 1 },
+    { zone: "park_nw", h: 7.8, spd: 7.4, ph: 2.1, uOff: 0.06 },
+    { zone: "park_n",  h: 8.0, spd: 8.8, ph: 1.2, coat: 1 },
+    { zone: "park_n",  h: 7.4, spd: 8.8, ph: 1.2, uOff: -0.06 },
+    { zone: "park_n",  h: 7.6, spd: 7.1, ph: 3.9, umbrella: 1 },
+    { zone: "park_e",  h: 8.2, spd: 6.4, ph: 0.8 },
+    { zone: "park_e",  h: 7.6, spd: 6.4, ph: 0.8, uOff: 0.09 },
+    { zone: "park_up", h: 7.4, spd: 7.5, ph: 2.6 },
+    { zone: "park_up", h: 7.0, spd: 6.6, ph: 4.8, coat: 1 },
+    // Tier 2: Сквер ЗЮ (h=5..6px) + микро-жонглёр строго на полилинии
+    { zone: "plaza_zyu", h: 5.5, spd: 6.2, ph: 0.7 },
+    { zone: "plaza_zyu", h: 5.1, spd: 6.2, ph: 0.7, uOff: -0.07 },
+    { zone: "plaza_zyu", h: 5.4, spd: 5.4, ph: 3.1, umbrella: 1 },
+    { zone: "plaza_zyu", h: 5.8, spd: 0, u0: 0.48, ph: 1.1, juggler: 1 },
+    // Tier 3: Террасы NEWS, крыша STORE и крылья Школы (h=3.3..4.2px)
+    { zone: "news_terr",  h: 3.7, spd: 5.2, ph: 0.5 },
+    { zone: "news_terr",  h: 3.5, spd: 4.6, ph: 2.9 },
+    { zone: "news_crown", h: 3.8, spd: 4.9, ph: 1.4 },
+    { zone: "news_crown", h: 3.6, spd: 4.9, ph: 1.4, uOff: 0.07 },
+    { zone: "store_l",    h: 4.1, spd: 4.8, ph: 0.9 },
+    { zone: "store_r",    h: 4.0, spd: 4.5, ph: 2.3 },
+    { zone: "store_rear", h: 3.8, spd: 4.0, ph: 3.7 },
+    { zone: "school_l",   h: 3.4, spd: 3.8, ph: 1.8 },
+    { zone: "school_r",   h: 3.5, spd: 4.6, ph: 4.4 },
+    // Tier 4: Дальние крыши и парапеты в каньоне (h=2.3..2.7px)
+    { zone: "canyon1",  h: 2.5, spd: 3.1, ph: 0.8 },
+    { zone: "canyon2",  h: 2.3, spd: 2.8, ph: 2.2 },
+    { zone: "canyon3",  h: 2.4, spd: 3.3, ph: 3.7 },
+    { zone: "canyon_l", h: 2.5, spd: 2.9, ph: 1.5 },
+  ];
+
+  function drawCityPedestrians(ctx, t, shiftAt, reducedMotion) {
+    const mot = reducedMotion ? 0.22 : 1.0;
+    const BALLS = ["#4be8ff", "#ffd166", "#ff6ad5"];
+    for (const p of CITY_PEDESTRIANS) {
+      const z = WALK_ZONES[p.zone];
+      if (!z) continue;
+      const [ox, oy] = shiftAt(z.d);
+      const baseU = p.spd > 0 ? 0.5 - 0.5 * Math.cos((t * mot * p.spd) / z.len + p.ph) : (p.u0 ?? 0.5);
+      const u = Math.max(0, Math.min(1, baseU + (p.uOff || 0)));
+      const [px, py] = samplePolyline(z.pts, u);
+      const x = px + ox;
+      const y = py + oy;
+      const h = p.h;
+      const mist = Math.max(0, Math.min(0.65, (0.55 - z.d) * 1.4));
+      const bodyCol = mist > 0.35 ? "#1b2c4c" : "#0a101e";
+      const rimCol = mist > 0.35 ? "rgba(110, 190, 245, 0.45)" : "rgba(92, 210, 255, 0.58)";
+
+      if (h <= 3.1) {
+        const stride = Math.sin(t * mot * 4.5 + p.ph) * 0.5;
+        ctx.fillStyle = bodyCol;
+        ctx.fillRect(x - 0.8, y - h, 1.6, h * 0.72);
+        ctx.fillRect(x - 0.7 + stride, y - h * 0.32, 0.7, h * 0.34);
+        ctx.fillStyle = rimCol;
+        ctx.fillRect(x - 0.5, y - h - 0.6, 1.0, 0.7);
+        continue;
+      }
+
+      const stride = p.juggler ? 0 : Math.sin(t * mot * 6.8 + p.ph) * (h * 0.16);
+      const bob = p.juggler ? 0 : Math.abs(Math.cos(t * mot * 6.8 + p.ph)) * 0.45;
+      const headR = Math.max(0.85, h * 0.15);
+      const torsoW = Math.max(1.5, h * (p.coat ? 0.34 : 0.27));
+
+      ctx.fillStyle = bodyCol;
+      ctx.beginPath();
+      ctx.arc(x, y - h + headR - bob, headR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(x - torsoW * 0.5, y - h + headR * 2 - bob, torsoW, h * 0.44);
+      // Animated 2-4px legs
+      const legW = Math.max(0.8, h * 0.12);
+      ctx.fillRect(x - torsoW * 0.42 + stride, y - h * 0.36, legW, h * 0.36);
+      ctx.fillRect(x + torsoW * 0.14 - stride, y - h * 0.36, legW, h * 0.36);
+
+      // Rim-light on head/shoulders
+      ctx.fillStyle = rimCol;
+      ctx.fillRect(x - torsoW * 0.45, y - h + headR * 2 - bob, torsoW * 0.9, 0.7);
+
+      if (p.umbrella) {
+        ctx.fillStyle = "#192d4f";
+        ctx.beginPath();
+        ctx.arc(x, y - h - 0.6 - bob, h * 0.36, Math.PI, 0);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(130, 235, 255, 0.55)";
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      } else if (p.juggler) {
+        for (let b = 0; b < 3; b++) {
+          const ph = (t * mot * 1.15 + b / 3) % 1;
+          const bx = x + (b === 1 ? -1 : 1) * (ph - 0.5) * 4.2;
+          const by = y - h - 1.2 - Math.sin(ph * Math.PI) * 5.8;
+          ctx.fillStyle = BALLS[b];
+          ctx.beginPath(); ctx.arc(bx, by, 1.15, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  }
+
+  // (#9) Теневой 8-битный жонглёр на крыше переднего плана (3-сценовый цикл: 2 соло + 1 парный с перекидкой 5с)
+  function evalFgJugglerState(clk, targetX) {
+    if (clk < 0) return { doorOpen: 0, x: 1329, pose: "hidden", dir: -1, cyc: 0 };
+    const cyc = clk < 1 ? clk : clk < 10.1 ? 1 + (clk - 1) * 6.4 / 9.1 : clk < 26.1 ? clk - 2.7 : 23.4 + (clk - 26.1) * 10.9 / 12.2;
+    let doorOpen = 0, x = 1329, pose = "hidden", dir = -1;
+    if (cyc < 1.0) {
+      doorOpen = cyc / 1.0;
+    } else if (cyc < 1.7) {
+      doorOpen = 1;
+      x = 1329 - 13 * ((cyc - 1.0) / 0.7);
+      pose = "walk";
+    } else if (cyc < 7.4) {
+      doorOpen = cyc < 2.5 ? 1 - (cyc - 1.7) / 0.8 : 0;
+      x = 1316 - (1316 - targetX) * ((cyc - 1.7) / 5.7);
+      pose = "walk";
+    } else if (cyc < 23.4) {
+      x = targetX;
+      pose = "juggle";
+    } else if (cyc < 29.1) {
+      dir = 1;
+      doorOpen = cyc > 28.3 ? (cyc - 28.3) / 0.8 : 0;
+      x = targetX + (1316 - targetX) * ((cyc - 23.4) / 5.7);
+      pose = "walk";
+    } else if (cyc < 29.8) {
+      dir = 1;
+      doorOpen = 1;
+      x = 1316 + 13 * ((cyc - 29.1) / 0.7);
+      pose = "walk";
+    } else if (cyc < 30.5) {
+      doorOpen = 1 - (cyc - 29.8) / 0.7;
+    }
+    return { doorOpen, x, pose, dir, cyc };
+  }
+
   function drawFgPixelJuggler(ctx, t, reducedMotion, roofImage, partner = false) {
     const P = 3;
     const DARK = "#090d19";
@@ -804,46 +1148,16 @@
     const BALLS = ["#9e743b", "#3a7f9c", "#835394"];
     const spd = reducedMotion ? 0.5 : 1.0;
     const cycle = 38.3;
-    const clock = (t * spd) % cycle;
-    const cyc = clock < 1 ? clock : clock < 10.1 ? 1 + (clock - 1) * 6.4 / 9.1 : clock < 26.1 ? clock - 2.7 : 23.4 + (clock - 26.1) * 10.9 / 12.2;
+    const elapsed = t * spd;
+    const sceneIdx = Math.floor(elapsed / cycle) % 3;
+    const duet = sceneIdx === 1;
+    if (partner && !duet) return;
+    const clock = elapsed % cycle;
+    const targetX = partner ? 950 : (sceneIdx === 0 ? 815 : sceneIdx === 2 ? 890 : 760);
+    const st = evalFgJugglerState(partner ? clock - 2.4 : clock, targetX);
+    const doorOpen = partner ? 0 : Math.max(st.doorOpen, duet ? evalFgJugglerState(clock - 2.4, 950).doorOpen : 0);
+    const { x, pose, dir, cyc } = st;
 
-    let doorOpen = 0;
-    let x = 1329;
-    let pose = "hidden";
-    let dir = -1;
-
-    if (cyc < 1.0) {
-      doorOpen = cyc / 1.0;
-    } else if (cyc < 1.7) {
-      doorOpen = 1;
-      const u = (cyc - 1.0) / 0.7;
-      x = 1329 - 13 * u;
-      pose = "walk";
-    } else if (cyc < 7.4) {
-      doorOpen = cyc < 2.5 ? 1 - (cyc - 1.7) / 0.8 : 0;
-      const u = (cyc - 1.7) / 5.7;
-      x = 1316 - (1316 - 785) * u;
-      pose = "walk";
-    } else if (cyc < 23.4) {
-      x = 785;
-      pose = "juggle";
-    } else if (cyc < 29.1) {
-      dir = 1;
-      doorOpen = cyc > 28.3 ? (cyc - 28.3) / 0.8 : 0;
-      const u = (cyc - 23.4) / 5.7;
-      x = 785 + (1316 - 785) * u;
-      pose = "walk";
-    } else if (cyc < 29.8) {
-      dir = 1;
-      doorOpen = 1;
-      const u = (cyc - 29.1) / 0.7;
-      x = 1316 + 13 * u;
-      pose = "walk";
-    } else if (cyc < 30.5) {
-      doorOpen = 1 - (cyc - 29.8) / 0.7;
-    }
-
-    if (partner) x += (1329 - x) * 0.26;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
@@ -894,8 +1208,9 @@
       px(lLeg - 1, -1, 3, 1, RIM);
       px(rLeg, -1, 3, 1, RIM);
     } else {
-      // Жонглёр лицом к городу: стойка + каскад из 3 пиксельных шаров
-      const jt = (cyc - 7.4) * 0.65 + (partner ? 0.5 : 0);
+      // Жонглёр лицом к городу: свой соло-каскад + краткая перекидка 5с в середине парной сцены
+      const passing = duet && clock >= 16.8 && clock <= 21.8;
+      const jt = (cyc - 7.4) * 0.65 + (partner ? 1 / 12 : 0);
       const lDip = Math.round(Math.sin(jt * Math.PI * 2) * 1.5);
       const rDip = Math.round(Math.sin((jt + 0.5) * Math.PI * 2) * 1.5);
       // Капюшон/голова чуть приподняты (смотрит вверх на шары)
@@ -918,17 +1233,24 @@
       px(-8 - Math.round(Math.cos(jt * 2 * Math.PI) * 2), -13 + lDip, 2, 2, RIM);
       px(4, -14 + rDip, 3, 3, DARK);
       px(6 + Math.round(Math.cos(jt * 2 * Math.PI) * 2), -13 + rDip, 2, 2, RIM);
-      // 3 пиксельных шара по параболе каскада
+      // 3 пиксельных шара: соло-каскад или перекидка на 5с между 760 и 950
       const handX = 7 * P;
       const handY = oy - 14 * P;
       for (let i = 0; i < 3; i++) {
         const bCyc = (jt + i / 3) % 1;
         const toR = bCyc < 0.5;
         const u = toR ? bCyc * 2 : (bCyc - 0.5) * 2;
-        const s = toR ? -1 + 2 * u : 1 - 2 * u;
-        const reach = (partner ? -1 : 1) * (1329 - 785) * 0.26;
-        const bx = ox + Math.round((s * handX + reach * (toR ? u : 1 - u)) / P) * P;
-        const arc = 4 * u * (1 - u) * (17 * P);
+        let bx;
+        if (passing) {
+          const fromX = partner ? (950 - handX) : (760 + handX);
+          const toX = partner ? (760 + handX) : (950 - handX);
+          const xpos = toR ? (fromX + (toX - fromX) * u) : (toX + (fromX - toX) * u);
+          bx = Math.round(xpos / P) * P;
+        } else {
+          const s = toR ? -1 + 2 * u : 1 - 2 * u;
+          bx = ox + Math.round((s * handX) / P) * P;
+        }
+        const arc = 4 * u * (1 - u) * ((passing ? 21 : 17) * P);
         const by = Math.round((handY - arc) / P) * P;
         ctx.fillStyle = DARK;
         ctx.fillRect(bx - P, by - P, P * 3, P * 3);
@@ -951,10 +1273,16 @@
       `<span class="city-roof-beacon ${c}" style="left:${x}%;top:${y}%"></span>`
     ).join("");
     stage.innerHTML = `
-      <img class="city-base-img" src="./city/city_akira_base.webp?v=247" alt="Джагл-Сити" draggable="false">
+      <img class="city-base-img" src="./city/city_akira_base.webp?v=262" alt="Джагл-Сити" draggable="false">
       <canvas class="city-depth-canvas" width="${W}" height="${H}"></canvas>
+      <div class="city-ball-wrap" id="cityBallWrap">
+        <div class="city-ball-screen" id="cityBallScreen">
+          <video class="city-ball-video" id="cityBallVideo" src="./city/ball_promo.mp4?v=262" autoplay loop muted playsinline preload="auto"></video>
+          <div class="city-ball-scan"></div>
+        </div>
+      </div>
       <div class="city-news-wrap" id="cityNewsWrap">
-        <video class="city-ball-ad" muted autoplay loop playsinline aria-label="Реклама мячей для жонглирования" src="./city/ball_promo.mp4"></video>
+
         <div class="city-news-screen" id="cityNewsScreen">
           <img class="city-news-img active" id="cityNewsImgA" alt="">
           <img class="city-news-img" id="cityNewsImgB" alt="">
@@ -965,7 +1293,7 @@
       <canvas class="city-fx-canvas" width="${W}" height="${H}"></canvas>
       <div class="city-baron-wrap" id="cityBaronWrap">
         <div class="city-baron-actor" id="cityBaronActor">
-          <img class="city-baron-sprite" src="./city/baron_roman.webp?v=247" alt="Барон Мюнхгаузер" draggable="false">
+          <img class="city-baron-sprite" src="./city/baron_roman.webp?v=262" alt="Барон Мюнхгаузер" draggable="false">
           ${buildSantaHatSvg()}
         </div>
       </div>
@@ -989,7 +1317,7 @@
         </defs>
       </svg>
       <div class="city-fg-roof-wrap" id="cityFgRoofWrap">
-        <img class="city-fg-roof" src="./city/fg_roof.webp?v=247" alt="" draggable="false">
+        <img class="city-fg-roof" src="./city/fg_roof.webp?v=262" alt="" draggable="false">
         <canvas class="city-fg-canvas" width="${W}" height="${H}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;image-rendering:pixelated;"></canvas>
         ${buildRoofGarlandSvg()}
         ${beaconsHtml}
@@ -999,6 +1327,9 @@
     hostEl.appendChild(stage);
 
     const depthCanvas = stage.querySelector(".city-depth-canvas");
+    const ballWrap = stage.querySelector("#cityBallWrap");
+    const ballScreen = stage.querySelector("#cityBallScreen");
+    const ballVideo = stage.querySelector("#cityBallVideo");
     const newsWrap = stage.querySelector("#cityNewsWrap");
     const newsScreen = stage.querySelector("#cityNewsScreen");
     const newsImgA = stage.querySelector("#cityNewsImgA");
@@ -1018,12 +1349,13 @@
 
     const depthRenderer = createDepthRenderer(
       depthCanvas,
-      "./city/city_akira_base.webp?v=247",
-      "./city/city_depth.webp?v=247",
+      "./city/city_akira_base.webp?v=262",
+      "./city/city_depth.webp?v=262",
     );
-    const sceneDepthAt = createDepthSampler("./city/city_depth.webp?v=247");
+    if (ballVideo) ballVideo.play().catch(() => {});
+    const sceneDepthAt = createDepthSampler("./city/city_depth.webp?v=262");
     const schoolHeadImg = new Image();
-    schoolHeadImg.src = "./city/school_robot_head.webp?v=247";
+    schoolHeadImg.src = "./city/school_robot_head.webp?v=262";
     const storeMarqueeCanvas = document.createElement("canvas");
     storeMarqueeCanvas.width = 480;
     storeMarqueeCanvas.height = 44;
@@ -1040,7 +1372,20 @@
     let smoothX = 0;
     let smoothY = 0;
     let schoolLift = 0;
-    const makeDrift = (depth, points) => ({depth, points: points.map(([x, y]) => [x, y, 0])});
+    const makeDrift = (depth, rawPts) => {
+      const dense = [];
+      for (let i = 0; i < rawPts.length - 1; i++) {
+        const [x0, y0] = rawPts[i], [x1, y1] = rawPts[i + 1];
+        const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 18));
+        for (let s = 0; s < steps; s++) {
+          const u = s / steps;
+          dense.push([x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 0]);
+        }
+      }
+      const last = rawPts[rawPts.length - 1];
+      dense.push([last[0], last[1], 0]);
+      return { depth, points: dense };
+    };
     const drifts = [
       makeDrift(0.78, [[132,423],[172,429],[204,431],[252,427],[298,424],[366,423]]),
       makeDrift(0.60, [[428,193],[453,187],[489,177],[535,183],[586,189],[633,196]]),
@@ -1053,15 +1398,18 @@
     stage.classList.toggle("city-reduced-motion", reducedMotion);
     stageRefs.add(stage);
 
+    let lastLayoutSw = 0;
+    let lastLayoutSh = 0;
     function layoutOverlays() {
       const sw = stage.offsetWidth;
       const sh = stage.offsetHeight;
       if (!sw || !sh) return;
-      const adQuad = [[468,691],[588,660],[588,743],[468,782]];
-      stage.querySelector(".city-ball-ad").style.transform = quadMatrix3d(320, 220, adQuad.map(([x,y]) => [x * sw / W, y * sh / H]));
+      lastLayoutSw = sw;
+      lastLayoutSh = sh;
       const dst = NEWS_QUAD.map(([x, y]) => [x * (sw / W), y * (sh / H)]);
       newsScreen.style.transform = quadMatrix3d(200, 200, dst);
-      const r = stage.getBoundingClientRect();
+      const ballDst = BALL_QUAD.map(([x, y]) => [x * (sw / W), y * (sh / H)]);
+      ballScreen.style.transform = quadMatrix3d(256, 176, ballDst);
       if (clubBadge) clubBadge.hidden = true;
     }
 
@@ -1142,6 +1490,7 @@
     function showNewsSlide(idx) {
       if (!newsPhotos.length) return;
       const item = newsPhotos[idx % newsPhotos.length];
+      if (newsTitleEl) newsTitleEl.textContent = (item.event || newsMeta.eventName || "NEWS").slice(0, 22);
       const target = useImgA ? newsImgA : newsImgB;
       const other = useImgA ? newsImgB : newsImgA;
       target.onload = () => { target.classList.add("active"); other.classList.remove("active"); newsScreen.classList.add("ready"); };
@@ -1154,7 +1503,7 @@
         if (!d || !d.photos || !d.photos.length) return;
         newsPhotos = d.photos;
         newsMeta.eventName = d.event_name || "Мероприятие";
-        newsTitleEl.textContent = (d.event_name || "NEWS").slice(0, 18);
+        newsTitleEl.textContent = (d.event_name || "NEWS").slice(0, 22);
         showNewsSlide(0);
         setInterval(() => {
           if (active && newsPhotos.length > 1) { newsIdx = (newsIdx + 1) % newsPhotos.length; showNewsSlide(newsIdx); }
@@ -1172,24 +1521,63 @@
       { x0: 684, x1: 1068, y0: 320, y1: 420, d: 0.18 },
       { x0: 1378, x1: 1582, y0: 320, y1: 438, d: 0.24 },
     ];
+    const winColors = ["#ffd584", "#ffbe63", "#7de8ff", "#9ceeff", "#ffe4a8", "#6ec8ff"];
+    const makeDiscreteWin = (x, y, w, h, d, idx, maxAlpha) => {
+      const onDur = 12 + ((idx * 7 + 3) % 27); // 12..38s
+      const offDur = 9 + ((idx * 11 + 5) % 23);
+      const period = onDur + offDur;
+      return { x, y, w, h, d, c: winColors[idx % winColors.length], onDur, period, ph: (idx * 5.73) % period, maxA: maxAlpha };
+    };
     const microWins = Array.from({ length: 84 }, (_, i) => {
       const z = farZones[i % farZones.length];
-      const colors = ["#7de8ff", "#ffd584", "#ff7ec8", "#d6f5ff", "#ffb35c"];
-      return {
-        x: z.x0 + ((i * 67 + 19) % (z.x1 - z.x0)),
-        y: z.y0 + ((i * 43 + 11) % (z.y1 - z.y0)),
-        d: z.d, c: colors[i % colors.length], ph: i * 1.37, sp: 0.8 + (i % 4) * 0.45,
-      };
+      return makeDiscreteWin(
+        z.x0 + ((i * 67 + 19) % (z.x1 - z.x0)),
+        z.y0 + ((i * 43 + 11) % (z.y1 - z.y0)),
+        2.6, 3.8, z.d, i, 0.86
+      );
     });
+    const bldgWinSpecs = [
+      { x0: 214, x1: 370, y0: 686, y1: 842, d: 0.78, cols: 5, rows: 5, w: 6.5, h: 9.5 }, // Store
+      { x0: 626, x1: 786, y0: 706, y1: 756, d: 0.60, cols: 6, rows: 2, w: 5.5, h: 8.0 }, // News
+      { x0: 912, x1: 1060, y0: 512, y1: 576, d: 0.54, cols: 4, rows: 2, w: 4.8, h: 7.0 }, // School left wing
+      { x0: 1148, x1: 1420, y0: 466, y1: 580, d: 0.54, cols: 9, rows: 3, w: 5.2, h: 7.8 }, // School facade
+    ];
+    const buildingWins = [];
+    bldgWinSpecs.forEach((sp, si) => {
+      const dx = (sp.x1 - sp.x0) / sp.cols;
+      const dy = (sp.y1 - sp.y0) / sp.rows;
+      for (let r = 0; r < sp.rows; r++) {
+        for (let c = 0; c < sp.cols; c++) {
+          const idx = buildingWins.length + 100 + si * 31;
+          const jx = ((idx * 13) % 7) - 3;
+          const jy = ((idx * 17) % 5) - 2;
+          buildingWins.push(makeDiscreteWin(
+            sp.x0 + dx * (c + 0.5) + jx,
+            sp.y0 + dy * (r + 0.5) + jy,
+            sp.w, sp.h, sp.d, idx, 0.72
+          ));
+        }
+      }
+    });
+    function evalWindowAlpha(timeSec, w) {
+      const cyc = ((timeSec + w.ph) % w.period + w.period) % w.period;
+      const edge = 0.12;
+      if (cyc < edge) return (cyc / edge) * w.maxA;
+      if (cyc < w.onDur) return w.maxA;
+      if (cyc < w.onDur + edge) return (1 - (cyc - w.onDur) / edge) * w.maxA;
+      return 0;
+    }
     const flyers = [
       // 0: Left-to-Canyon Descent (Away)
-      { cor: 0, u: 0.08, spd: 0.048, laneOff: -6, kind: 0, ph: 0.4, c: "#ff4e6a" },
-      { cor: 0, u: 0.39, spd: 0.056, laneOff: 7, kind: 1, ph: 1.7, c: "#ff7b4a" },
-      { cor: 0, u: 0.72, spd: 0.044, laneOff: -3, kind: 2, ph: 3.1, c: "#ff4e6a" },
+      { cor: 0, u: 0.04, spd: 0.045, laneOff: -6, kind: 0, ph: 0.4, c: "#ff4e6a" },
+      { cor: 0, u: 0.24, spd: 0.050, laneOff: 8, kind: 1, ph: 1.7, c: "#ff7b4a" },
+      { cor: 0, u: 0.52, spd: 0.044, laneOff: -4, kind: 2, ph: 3.1, c: "#ff4e6a" },
+      { cor: 0, u: 0.78, spd: 0.042, laneOff: 4, kind: 3, ph: 4.6, c: "#ff9b3d" },
       // 1: Canyon-to-Right-Arch Ascent (Toward)
-      { cor: 1, u: 0.14, spd: 0.046, laneOff: 6, kind: 1, ph: 0.9, c: "#3de8ff" },
-      { cor: 1, u: 0.51, spd: 0.054, laneOff: -7, kind: 2, ph: 2.3, c: "#3de8ff" },
-      { cor: 1, u: 0.84, spd: 0.050, laneOff: 4, kind: 3, ph: 4.1, c: "#ff5cf0" },
+      { cor: 1, u: 0.14, spd: 0.044, laneOff: 6, kind: 1, ph: 0.9, c: "#3de8ff" },
+      { cor: 1, u: 0.44, spd: 0.050, laneOff: -7, kind: 2, ph: 2.3, c: "#3de8ff" },
+      { cor: 1, u: 0.72, spd: 0.048, laneOff: 5, kind: 3, ph: 4.1, c: "#ff5cf0" },
+      { cor: 1, u: 0.90, spd: 0.046, laneOff: -5, kind: 0, ph: 5.3, c: "#3de8ff" },
       // 2 & 3: High Diagonal Skyway (L->R & R->L)
       { cor: 2, u: 0.16, spd: 0.042, laneOff: -5, kind: 0, ph: 1.2, c: "#ff4e6a" },
       { cor: 2, u: 0.61, spd: 0.052, laneOff: 6, kind: 3, ph: 2.8, c: "#3de8ff" },
@@ -1256,26 +1644,22 @@
     snowLayers.forEach((L, li) => {
       const maxCount = L.count * 2;
       for (let i = 0; i < maxCount; i++) {
-        const s = (i * 9301 + li * 49297 + 233) % 233280;
-        const f1 = s / 233280;
-        const f2 = ((s * 7 + 131) % 233280) / 233280;
-        const f3 = ((s * 13 + 71) % 233280) / 233280;
         snowFlakes.push({
           li,
-          x: f1 * W,
-          y: f2 * H,
-          r: L.rMin + f3 * (L.rMax - L.rMin),
-          vy: L.vyMin + f1 * (L.vyMax - L.vyMin),
-          vx: L.vx + (f2 - 0.5) * 14,
-          sway: L.sway * (0.6 + f3 * 0.7),
-          sp: 0.65 + f2 * 1.15,
-          sp2: 1.35 + f3 * 1.45,
-          ph: f1 * Math.PI * 2,
-          ph2: f3 * Math.PI * 2,
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: L.rMin + Math.random() * (L.rMax - L.rMin),
+          vy: L.vyMin + Math.random() * (L.vyMax - L.vyMin),
+          vx: L.vx + (Math.random() - 0.5) * 26,
+          sway: L.sway * (0.45 + Math.random() * 1.1),
+          sp: 0.55 + Math.random() * 1.35,
+          sp2: 1.15 + Math.random() * 1.75,
+          ph: Math.random() * Math.PI * 2,
+          ph2: Math.random() * Math.PI * 2,
           d: L.d,
-          alpha: L.alpha * (0.68 + f3 * 0.32),
+          alpha: L.alpha * (0.65 + Math.random() * 0.35),
           glow: L.glow,
-          threshold: i / L.count,
+          threshold: (i + Math.random() * 0.85) / L.count,
         });
       }
     });
@@ -1319,15 +1703,18 @@
 
       const sw = stage.offsetWidth || W;
       const sh = stage.offsetHeight || H;
+      if (stage.offsetWidth && (stage.offsetWidth !== lastLayoutSw || stage.offsetHeight !== lastLayoutSh)) {
+        layoutOverlays();
+      }
       const [ndx, ndy] = shiftAt(0.60);
-      newsWrap.style.transform = `translate3d(${(ndx * sw / W).toFixed(2)}px, ${(ndy * sh / H).toFixed(2)}px, 0)`;
+      const newsTx = `translate3d(${(ndx * sw / W).toFixed(2)}px, ${(ndy * sh / H).toFixed(2)}px, 0)`;
+      newsWrap.style.transform = newsTx;
+      if (ballWrap) ballWrap.style.transform = newsTx;
       const [bdx, bdy] = shiftAt(0.89);
       baronWrap.style.transform = `translate3d(${(bdx * sw / W).toFixed(2)}px, ${(bdy * sh / H).toFixed(2)}px, 0)`;
-      const beat = window.JuggleCityAudio?.getBeatEnergy();
-      if (beat) {
-        const kick = beat.pulse * motionScale;
-        actor.style.transform = `translateY(${-2 * kick}%) rotate(${3 * beat.beatFlip * kick}deg) scale(${1 + kick * 0.055}, ${1 - kick * 0.075})`;
-      }
+      const baronTime = window.JuggleCityAudio?.getBaronPlaybackTime?.();
+      actor.classList.toggle("playing-song", baronTime != null);
+      if (baronTime != null) actor.style.animationDelay = -(baronTime % 0.86) + "s";
       const [fdx, fdy] = shiftAt(1.42);
       fgRoofWrap.style.transform = `translate3d(${(fdx * sw / W).toFixed(2)}px, ${(fdy * sh / H).toFixed(2)}px, 0)`;
       bldgGroups.forEach(({ g, depth }) => {
@@ -1361,14 +1748,25 @@
       flyerDrawList.sort((a, b) => a.st.zDepth - b.st.zDepth);
       flyerDrawList.forEach(({ f, st, vis }) => drawCyberVehicle(ctx, st, f, t, vis));
 
-      // 2. Мелкие мерцающие огоньки окон на 2-м и 3-м слоях небоскрёбов
-      microWins.forEach((w) => {
+      // 2. Живой дискретный свет в окнах каньона (microWins) и зданий (Store, News, School): держит 12..38с, переключение 0.12с
+      for (const w of microWins) {
+        const a = evalWindowAlpha(t, w);
+        if (a <= 0.01) continue;
         const [wx, wy] = shiftAt(w.d);
-        const on = 0.16 + 0.72 * (0.5 + 0.5 * Math.sin(t * w.sp + w.ph));
-        ctx.globalAlpha = on;
+        ctx.globalAlpha = a;
         ctx.fillStyle = w.c;
-        ctx.fillRect(w.x + wx, w.y + wy, 2.6, 3.8);
-      });
+        ctx.fillRect(w.x + wx, w.y + wy, w.w, w.h);
+      }
+      for (const w of buildingWins) {
+        const a = evalWindowAlpha(t, w);
+        if (a <= 0.01) continue;
+        const [wx, wy] = shiftAt(w.d);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = w.c;
+        ctx.fillRect(w.x + wx, w.y + wy, w.w, w.h);
+        ctx.globalAlpha = a * 0.28;
+        ctx.fillRect(w.x + wx - 1.5, w.y + wy - 1.5, w.w + 3, w.h + 3);
+      }
       ctx.globalAlpha = 1;
 
       // 3. Огромная дальняя Башня-Булава: мягкий луч (без крутящихся шаров в ∞)
@@ -1430,9 +1828,10 @@
         ctx.fillRect(x + dx - 1.5, y + dy - 5, 3, 5);
       }
       drawStoreMarquee(ctx, storeMarqueeCanvas, stx, sty, t, storeHover);
-      drawStoreCascade3D(ctx, 188 + stx, 376 + sty, t, storeHover);
+      drawStoreCascade3D(ctx, 248 + stx, 370 + sty, t * motionScale, storeHover);
 
-      // 7. Колыхание ветра в кронах сквера «ЗЮ» и парка у пруда + блики воды + фонари
+      // 7. Многослойные микро-пешеходы + колыхание ветра в кронах + блики воды + фонари
+      drawCityPedestrians(ctx, t, shiftAt, reducedMotion);
       treeLeaves.forEach((lf) => {
         const [lx, ly] = shiftAt(lf.d);
         const leafAmp = reducedMotion ? 0.22 : 1.0;
@@ -1565,12 +1964,21 @@
           fgCtx.imageSmoothingEnabled = true;
           snowFlakes.forEach((f) => {
             if (f.threshold >= wInt) return;
+            const L = snowLayers[f.li];
+            const respawnFlake = () => {
+              f.y = -12 - Math.random() * 20;
+              f.x = Math.random() * W;
+              f.vy = L.vyMin + Math.random() * (L.vyMax - L.vyMin);
+              f.vx = L.vx + (Math.random() - 0.5) * 26;
+              f.ph = Math.random() * Math.PI * 2;
+              f.ph2 = Math.random() * Math.PI * 2;
+            };
             const eddyX = Math.sin(t * f.sp + f.ph) * f.sway + Math.cos(t * f.sp2 + f.ph2) * (f.sway * 0.55);
             const prevY = f.y;
-            const eddyY = Math.sin(t * f.sp2 * 0.8 + f.ph) * 4.5;
+            const eddyY = Math.sin(t * f.sp2 * 0.8 + f.ph) * 5.5;
             f.y += Math.max(10, f.vy + eddyY * swayScale) * dt * snowSpeedScale;
             f.x += (f.vx + (globalWind + eddyX) * swayScale) * dt * snowSpeedScale;
-            if (f.y > H + 14) { f.y = -12; f.x = (f.x + W) % W; }
+            if (f.y > H + 14) respawnFlake();
             if (f.x < -20) f.x += W + 40;
             if (f.x > W + 20) f.x -= W + 40;
             const [sx, sy] = shiftAt(f.d);
@@ -1588,10 +1996,22 @@
               const u = (localX - a[0]) / (b[0] - a[0]);
               const top = dy + (a[1] - a[2]) * (1 - u) + (b[1] - b[2]) * u;
               if (y + f.r >= top && y + f.r - (f.y - prevY) <= top) {
-                a[2] = Math.min(15, a[2] + f.r * 0.8 * (1 - u));
-                b[2] = Math.min(15, b[2] + f.r * 0.8 * u);
-                f.y = -12;
-                f.x = Math.random() * W;
+                const addH = f.r * 0.22;
+                a[2] += addH * (1 - u);
+                b[2] += addH * u;
+                // Естественное осыпание крутых пиков на соседей (без искусственного потолка высоты!)
+                for (const idx of [right - 1, right]) {
+                  const cur = drift.points[idx];
+                  for (const nbIdx of [idx - 1, idx + 1]) {
+                    const nb = drift.points[nbIdx];
+                    if (nb && cur[2] - nb[2] > 4.2) {
+                      const slip = (cur[2] - nb[2] - 4.2) * 0.32;
+                      cur[2] -= slip;
+                      nb[2] += slip * 0.92;
+                    }
+                  }
+                }
+                respawnFlake();
                 return;
               }
             }

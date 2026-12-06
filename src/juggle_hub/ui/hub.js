@@ -2044,6 +2044,7 @@ function initCityScreen() {
     hostEl: $("cityCanvasHost"),
     onHover: setHud,
     onSelect: (b) => {
+      if (b.id === "baron_monument") return;
       if (b.id === "club_tower") { switchTab("chat"); openCityScreen(false); }
       else if (b.id === "news_tower") { switchTab("docs"); openCityScreen(false); }
       else {
@@ -2137,10 +2138,16 @@ function initCityScreen() {
   };
   window.JuggleCityAudio?.onChange(syncSoundBtn);
   window.JuggleCityAudio?.setWinterMode(cityCtrl ? cityCtrl.isWinterMode() : true);
-  soundBtn?.addEventListener("click", () => { window.JuggleCityAudio?.toggle(); });
+  soundBtn?.addEventListener("click", () => {
+    const audio = window.JuggleCityAudio;
+    if (audio?.isEnabled() && !audio.isUnlocked()) audio.setEnabled(true);
+    else audio?.toggle();
+  });
   trackSelects.forEach((sel) => {
     sel.addEventListener("change", (e) => {
       window.JuggleCityAudio?.setMode?.(e.target.value);
+      const cur = window.JuggleCityAudio?.getCurrentTrack?.();
+      if (cur?.title) toast(`Мелодия: ${cur.title}`, true);
     });
   });
   ["btnCityNextTrack", "btnSettingsNextTrack"].forEach((id) => {

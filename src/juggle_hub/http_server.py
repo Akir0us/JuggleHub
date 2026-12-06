@@ -117,7 +117,7 @@ def make_handler(service: JuggleHubService):
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
             self.end_headers()
             try:
                 self.wfile.write(data)
@@ -162,7 +162,7 @@ def make_handler(service: JuggleHubService):
             self.send_header("Accept-Ranges", "bytes")
             if status == HTTPStatus.PARTIAL_CONTENT:
                 self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
             self.send_header("X-Content-Type-Options", "nosniff")
             if download_name and (force_download or not is_inline_media_mime(ctype)):
                 self.send_header("Content-Disposition", _content_disposition_attachment(download_name))
@@ -203,7 +203,7 @@ def make_handler(service: JuggleHubService):
         def _handle_sse(self) -> None:
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
             self.send_header("Connection", "keep-alive")
             self.end_headers()
             q = service.subscribe()

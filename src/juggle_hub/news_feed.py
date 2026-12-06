@@ -3,87 +3,138 @@ from __future__ import annotations
 
 import hashlib
 import mimetypes
+import os
+import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 from .config import HubConfig
 
 PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
-MAX_NEWS_PHOTOS = 14
+MAX_NEWS_PHOTOS = 42
+MAX_EVENTS = 14
+DATE_PREFIX_RE = re.compile(r"^\d{2,4}[.\-_]\d{2}[.\-_]\d{2,4}\s*")
+
+
+def _scan_dir_images(folder: Path, limit: int = 120) -> List[Path]:
+    """Быстро собирает до limit фото из папки (или её вложенной подпапки без лого)."""
+    direct: List[Path] = []
+    subs: List[Path] = []
+    try:
+        with os.scandir(folder) as it:
+            for entry in it:
+                if entry.name.startswith("."):
+                    continue
+                if entry.is_file() and Path(entry.name).suffix.lower() in PHOTO_EXTS:
+                    direct.append(Path(entry.path))
+                    if len(direct) >= limit:
+                        break
+                elif entry.is_dir():
+                    subs.append(Path(entry.path))
+    except OSError:
+        return []
+    if direct:
+        return sorted(direct, key=lambda p: p.name.lower())
+    # Для вложенных папок ШЖ 2026 предпочитаем «без лого» / «от Вишнева», чтобы не дублировать водяные знаки
+    subs.sort(key=lambda s: (0 if ("без лого" in s.name.lower() or "вишнев" in s.name.lower()) else 1, s.name.lower()))
+    for sub in subs[:2]:
+        nested = _scan_dir_images(sub, limit=limit)
+        if nested:
+            return nested
+    return []
+
+
+def _clean_event_title(raw: str, prefix: str = "") -> str:
+    cleaned = DATE_PREFIX_RE.sub("", raw).strip(" -_.") or raw.strip()
+    if cleaned == "Нижний Новгород":
+        cleaned = "Н.Новгород"
+    return f"{prefix}{cleaned}" if prefix else cleaned
 
 
 class NewsPhotoFeed:
-    """Находит самую свежую папку мероприятия с фото на Диске и отдаёт лёгкие превью для WebGL."""
+    """Собирает подборку фото с ШЖ 2026 и мероприятий на Диске и отдаёт лёгкие превью."""
 
     def __init__(self, config: HubConfig) -> None:
         self.config = config
         self._cache_dir = config.state_dir / "news_cache"
         self._cached_list: Tuple[str, List[Path]] = ("", [])
 
-    def _find_latest_event_dir(self) -> Tuple[str, Optional[Path]]:
+    def _collect_event_sources(self) -> List[Tuple[str, List[Path], bool]]:
         ws = self.config.load_workspace_config()
         explicit = str(ws.get("news_photos_dir") or "").strip()
         if explicit:
-            p = Path(explicit)
-            if not p.is_absolute():
-                p = self.config.disk_root / p
+            p = Path(explicit) if Path(explicit).is_absolute() else (self.config.disk_root / explicit)
             if p.is_dir():
-                return p.name, p
+                pics = _scan_dir_images(p)
+                if pics:
+                    return [(p.name, pics, True)]
 
+        events: List[Tuple[float, str, List[Path], str]] = []
+        # 1. Гастроли и площадки ШЖ 2026 ПФКИ
+        shzh_rel = str(ws.get("shzh_photos_root") or "ШЖ 2026 ПФКИ/КОНТЕНТ ШЖ 2026/ФОТО ШЖ 2026").strip()
+        shzh_root = Path(shzh_rel) if Path(shzh_rel).is_absolute() else (self.config.disk_root / shzh_rel)
+        if shzh_root.is_dir():
+            for d in sorted([x for x in shzh_root.iterdir() if x.is_dir() and not x.name.startswith(".")], reverse=True):
+                pics = _scan_dir_images(d)
+                if pics:
+                    mtime = max((f.stat().st_mtime for f in pics[:8]), default=0.0)
+                    events.append((mtime + 1e7, _clean_event_title(d.name, "ШЖ-26 · "), pics, d.name))
+
+        # 2. Мероприятия из DISK JUGGLE/006. МАРКЕТИНГ/Фото (2026, 2025 и корень)
         root_rel = str(ws.get("news_photos_root") or "DISK JUGGLE/006. МАРКЕТИНГ/Фото").strip()
         base = Path(root_rel) if Path(root_rel).is_absolute() else (self.config.disk_root / root_rel)
-        if not base.is_dir():
-            return "", None
+        if base.is_dir():
+            year_dirs = sorted(
+                [d for d in base.iterdir() if d.is_dir() and d.name.isdigit() and len(d.name) == 4],
+                key=lambda d: int(d.name),
+                reverse=True,
+            )
+            cand_dirs: List[Path] = []
+            for ydir in year_dirs[:2]:
+                cand_dirs.extend([s for s in ydir.iterdir() if s.is_dir() and not s.name.startswith(".")])
+            if not cand_dirs:
+                cand_dirs = [d for d in base.iterdir() if d.is_dir() and not d.name.startswith(".")]
+            for d in cand_dirs:
+                pics = _scan_dir_images(d)
+                if pics:
+                    mtime = max((f.stat().st_mtime for f in pics[:8]), default=0.0)
+                    events.append((mtime, _clean_event_title(d.name), pics, d.name))
 
-        # Ищем самый свежий год (2026, 2027, ...), затем самую свежую папку мероприятия внутри
-        year_dirs = sorted(
-            [d for d in base.iterdir() if d.is_dir() and d.name.isdigit() and len(d.name) == 4],
-            key=lambda d: int(d.name),
-            reverse=True,
-        )
-        candidates: List[Path] = []
-        for ydir in year_dirs[:2]:
-            subs = [s for s in ydir.iterdir() if s.is_dir() and not s.name.startswith(".")]
-            candidates.extend(subs)
-        if not candidates:
-            candidates = [d for d in base.iterdir() if d.is_dir() and not d.name.startswith(".")]
-
-        def _dir_score(d: Path) -> float:
-            try:
-                pics = [f for f in d.iterdir() if f.is_file() and f.suffix.lower() in PHOTO_EXTS]
-                if not pics:
-                    return -1.0
-                return max(f.stat().st_mtime for f in pics[:30])
-            except OSError:
-                return -1.0
-
-        best = max(candidates, key=_dir_score, default=None)
-        if best and _dir_score(best) > 0:
-            return best.name, best
-        return "", None
+        events.sort(key=lambda item: item[0], reverse=True)
+        if len(events) == 1:
+            return [(events[0][3], events[0][2], True)]
+        return [(ev[1], ev[2], False) for ev in events[:MAX_EVENTS]]
 
     def list_photos(self) -> Dict[str, Any]:
-        event_name, folder = self._find_latest_event_dir()
-        if not folder:
+        sources = self._collect_event_sources()
+        if not sources:
             self._cached_list = ("", [])
             return {"ok": True, "event_name": "", "count": 0, "photos": []}
-        try:
-            files = sorted(
-                [f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in PHOTO_EXTS],
-                key=lambda f: f.name.lower(),
-            )
-        except OSError:
-            files = []
-        # Берём равномерную выборку до MAX_NEWS_PHOTOS, чтобы показать разнообразие всего мероприятия
-        if len(files) > MAX_NEWS_PHOTOS:
-            step = len(files) / float(MAX_NEWS_PHOTOS)
-            files = [files[int(i * step)] for i in range(MAX_NEWS_PHOTOS)]
-        self._cached_list = (event_name, files)
+
+        per_event = max(3, (MAX_NEWS_PHOTOS + len(sources) - 1) // len(sources)) if len(sources) > 1 else MAX_NEWS_PHOTOS
+        buckets: List[List[Tuple[str, Path]]] = []
+        for label, pics, _ in sources:
+            if len(pics) > per_event:
+                step = len(pics) / float(per_event)
+                sampled = [pics[int(i * step)] for i in range(per_event)]
+            else:
+                sampled = list(pics)
+            buckets.append([(label, f) for f in sampled])
+
+        interleaved: List[Tuple[str, Path]] = []
+        max_len = max(len(b) for b in buckets)
+        for slot in range(max_len):
+            for b in buckets:
+                if slot < len(b) and len(interleaved) < MAX_NEWS_PHOTOS:
+                    interleaved.append(b[slot])
+
+        lead_name = sources[0][0] if len(sources) == 1 else "ШЖ-26 · Хроника Джагла"
+        self._cached_list = (lead_name, [f for _, f in interleaved])
         items = [
-            {"index": i, "name": f.name, "url": f"/api/hub/news/photo/{i}"}
-            for i, f in enumerate(files)
+            {"index": i, "name": f.name, "event": ev_label, "url": f"/api/hub/news/photo/{i}"}
+            for i, (ev_label, f) in enumerate(interleaved)
         ]
-        return {"ok": True, "event_name": event_name, "count": len(items), "photos": items}
+        return {"ok": True, "event_name": lead_name, "count": len(items), "photos": items}
 
     def get_photo_bytes(self, idx: int) -> Tuple[bytes, str]:
         if not self._cached_list[1]:
