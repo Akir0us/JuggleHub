@@ -67,6 +67,7 @@ STATIC_FILES = {
     "/hub/juggle_logo.png": "juggle_logo.png",
     "/hub/juggle_wallpaper.svg": "juggle_wallpaper.svg",
     "/hub/icq_uhoh.wav": "icq_uhoh.wav",
+    "/hub/file_ping.wav": "file_ping.wav",
     "/index.html": "index.html",
     "/hub.css": "hub.css",
     "/hub.js": "hub.js",
@@ -75,6 +76,7 @@ STATIC_FILES = {
     "/juggle_logo.png": "juggle_logo.png",
     "/juggle_wallpaper.svg": "juggle_wallpaper.svg",
     "/icq_uhoh.wav": "icq_uhoh.wav",
+    "/file_ping.wav": "file_ping.wav",
     "/favicon.ico": "juggle_logo.png",
 }
 

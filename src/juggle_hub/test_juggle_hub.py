@@ -142,6 +142,11 @@ class TestJuggleHub(unittest.TestCase):
                 self.assertIn("updateBanner", html)
                 self.assertIn("mediaLightbox", html)
 
+            with urlopen(base + "file_ping.wav", timeout=5) as r:
+                self.assertEqual(r.status, 200)
+                self.assertIn("audio/wav", r.headers.get("Content-Type", ""))
+                self.assertTrue(r.read().startswith(b"RIFF"))
+
             code, health = _http_json(base + "api/hub/health")
             self.assertEqual(code, 200)
             self.assertEqual(health["version"], APP_VERSION)

@@ -30,6 +30,8 @@ const SVG_PATHS = {
   "volume-x": '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="m22 9-6 6M16 9l6 6"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   "arrow-up": '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  "arrow-down": '<path d="M12 5v14M5 12l7 7 7-7"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
   city: '<path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   docs: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
@@ -89,6 +91,7 @@ const state = {
   hasCustomWallpaper: false,
   messages: [],
   docs: [],
+  unreadDocsCount: 0,
   activeDoc: null,
   activeDocContent: "",
   gifs: [],
@@ -162,6 +165,7 @@ function sendBrowserNotification(title, body) {
 }
 
 let icqAudio = null;
+let filePingAudio = null;
 let audioUnlocked = false;
 let knownMsgIds = null;
 
@@ -172,6 +176,61 @@ function _ensureIcqAudio() {
     icqAudio.volume = Math.max(0, Math.min(1, (state.icqVolume ?? 70) / 100));
   }
   return icqAudio;
+}
+
+function _ensureFilePingAudio() {
+  if (!filePingAudio) {
+    filePingAudio = new Audio("./file_ping.wav?v=264");
+    filePingAudio.preload = "auto";
+    filePingAudio.volume = Math.max(0, Math.min(1, (state.icqVolume ?? 70) / 100));
+  }
+  return filePingAudio;
+}
+
+function _playFilePingSynthFallback() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    const vol = Math.max(0.02, Math.min(1, (state.icqVolume ?? 70) / 100));
+    const ping = (t0, dur, freq) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.18 * vol, t0 + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    };
+    ping(now, 0.075, 587.33);
+    ping(now + 0.075, 0.125, 880.0);
+  } catch (_) {}
+}
+
+function playFilePing(force = false) {
+  if (!force && (state.dnd || !state.sound)) return;
+  try {
+    const a = _ensureFilePingAudio();
+    a.volume = Math.max(0, Math.min(1, (state.icqVolume ?? 70) / 100));
+    a.currentTime = 0;
+    const p = a.play();
+    if (p && typeof p.catch === "function") p.catch(() => _playFilePingSynthFallback());
+  } catch (_) {
+    _playFilePingSynthFallback();
+  }
+}
+
+function updateDocsUnreadBadge() {
+  const cnt = Math.max(0, Number(state.unreadDocsCount || 0));
+  const bNew = $("badgeDocsNew");
+  const bTot = $("badgeDocs");
+  const bCity = $("cityDocsUnreadNum");
+  if (bNew) { bNew.textContent = String(cnt); bNew.hidden = cnt === 0; }
+  if (bTot) bTot.hidden = cnt > 0;
+  if (bCity) { bCity.textContent = String(cnt); bCity.hidden = cnt === 0; }
 }
 
 function _playIcqSynthFallback() {
@@ -222,6 +281,7 @@ function unlockAudioOnce() {
   try {
     const a = _ensureIcqAudio();
     a.load();
+    _ensureFilePingAudio().load();
   } catch (_) {}
 }
 
@@ -426,6 +486,7 @@ function updateUnreadBadges() {
   if (!state.authenticated || !state.role) {
     $("badgeUnread").hidden = true;
     $("btnMarkAllRead").hidden = true;
+    updateComposerUnreadFab();
     return;
   }
   const unreadAll = state.messages.filter((m) => m.sender_role !== state.role && !m.is_read).length;
@@ -438,6 +499,7 @@ function updateUnreadBadges() {
   ).length;
   $("btnMarkAllRead").hidden = unreadInRoom === 0;
   renderSidebar();
+  updateComposerUnreadFab();
 }
 
 function updateUnreadJumpBar() {
@@ -467,15 +529,77 @@ function updateUnreadJumpBar() {
   }
 }
 
+function getUnseenOutgoing48h() {
+  const cutoffMs = Date.now() - 48 * 3600 * 1000;
+  return state.messages.filter((m) => {
+    if (!msgMatchesRoom(m, state.activeRoom) || m.sender_role !== state.role) return false;
+    if (m.read_by && m.read_by.length > 0) return false;
+    const ts = Date.parse(m.timestamp_iso || "");
+    return Number.isFinite(ts) && ts >= cutoffMs;
+  });
+}
+
+function updateComposerUnreadFab() {
+  const btn = $("btnComposerUnread");
+  const ico = $("composerUnreadIco");
+  const badge = $("composerUnreadBadge");
+  const feed = $("chatFeed");
+  if (!btn || !ico || !badge || !state.authenticated || !state.role || state.tab !== "chat") {
+    if (btn) { btn.hidden = true; btn.dataset.fabMode = ""; }
+    return;
+  }
+  const unreadIn = state.messages.filter(
+    (m) => msgMatchesRoom(m, state.activeRoom) && m.sender_role !== state.role && !m.is_read
+  ).length;
+  if (unreadIn > 0) {
+    btn.dataset.fabMode = "incoming";
+    btn.className = "composer-unread-fab is-incoming";
+    ico.innerHTML = iconSvg("mail", 18);
+    badge.textContent = String(unreadIn);
+    badge.hidden = false;
+    btn.title = `Непрочитанные входящие: ${unreadIn} (клик — перейти и прочитать)`;
+    btn.hidden = false;
+    return;
+  }
+  const unseenOut = getUnseenOutgoing48h().length;
+  if (unseenOut > 0) {
+    btn.dataset.fabMode = "out-unseen";
+    btn.className = "composer-unread-fab is-out-unseen";
+    ico.innerHTML = iconSvg("check", 18);
+    badge.textContent = String(unseenOut);
+    badge.hidden = false;
+    btn.title = `Не прочитано другими: ${unseenOut} (клик — показать)`;
+    btn.hidden = false;
+    return;
+  }
+  const distBottom = feed ? (feed.scrollHeight - feed.scrollTop - feed.clientHeight) : 0;
+  if (distBottom > 140) {
+    btn.dataset.fabMode = "scroll";
+    btn.className = "composer-unread-fab is-scroll";
+    ico.innerHTML = iconSvg("arrow-down", 18);
+    badge.textContent = "";
+    badge.hidden = true;
+    btn.title = "Вниз к последним сообщениям";
+    btn.hidden = false;
+    return;
+  }
+  btn.hidden = true;
+  btn.dataset.fabMode = "";
+}
+
 function attachReadObserver() {
   if (readObserver) readObserver.disconnect();
-  if (!state.authenticated || !state.role || state.tab !== "chat" || document.hidden) return;
+  if (!state.authenticated || !state.role || state.tab !== "chat" || document.hidden || !document.hasFocus()) {
+    updateUnreadJumpBar();
+    return;
+  }
   if (!$("authLockOverlay")?.hidden) return;
   const cityEl = $("cityScreen");
   if (cityEl && !cityEl.classList.contains("closed")) return;
   if (typeof IntersectionObserver === "undefined") return;
   const feed = $("chatFeed");
   readObserver = new IntersectionObserver((entries) => {
+    if (document.hidden || !document.hasFocus()) return;
     const seen = [];
     for (const ent of entries) {
       if (ent.isIntersecting && ent.target.dataset.unread === "1") {
@@ -692,6 +816,7 @@ function renderMessages(scrollBottom = false) {
   const feed = $("chatFeed");
   if (!visible.length) {
     feed.innerHTML = `<div class="empty">Сообщений в этом чате пока нет. Напишите первым внизу — файл мгновенно улетит в Яндекс.Диск!</div>`;
+    updateComposerUnreadFab();
     return;
   }
   let html = "";
@@ -723,15 +848,15 @@ function renderMessages(scrollBottom = false) {
     const readers = (m.read_by || []).map((rid) => roleInfo(rid).label.split(" (")[0]);
     const ticks = isOut
       ? (readers.length
-        ? `<span class="ticks read" title="Прочитали: ${esc(readers.join(", "))}">${iconSvg("checks", 14)}</span>`
-        : `<span class="ticks sent" title="Доставлено в Яндекс.Диск, ещё не прочитано командой">${iconSvg("check", 14)}</span>`)
+        ? `<span class="ticks read" title="Прочитали: ${esc(readers.join(", "))}">${iconSvg("checks", 14)}<span class="read-state-lbl is-read">прочитано</span></span>`
+        : `<span class="ticks sent" title="Доставлено в Яндекс.Диск, ещё не прочитано командой">${iconSvg("check", 14)}<span class="read-state-lbl unread">не прочитано</span></span>`)
       : "";
     const sigBadge = m.integrity_status === "verified"
       ? `<span class="sig-badge ok" title="Подпись отправителя подтверждена (оригинал)">${iconSvg("shield-check", 13)}</span>`
       : (m.integrity_status === "tampered"
         ? `<span class="sig-badge warn" title="Внимание: файл сообщения был изменён вручную после отправки!">${iconSvg("alert-triangle", 13)}<span>изменено вручную</span></span>`
         : "");
-    html += `<div class="msg-row ${isOut ? "out" : "in"}" data-msg-id="${esc(m.id)}" data-unread="${isUnreadIn ? "1" : "0"}">
+    html += `<div class="msg-row ${isOut ? "out" : "in"}" data-msg-id="${esc(m.id)}" data-unread="${isUnreadIn ? "1" : "0"}" data-out-unseen="${isOut && !readers.length ? "1" : "0"}">
       ${isOut ? "" : avatarHtml(m.sender_role, m.sender, "av-sm")}
       <div class="bubble">
         ${isOut ? "" : `<div class="bubble-author">${esc(m.sender)} ${isUnreadIn ? '<span class="badge new-pill">новое</span>' : ""}</div>`}
@@ -754,6 +879,7 @@ function renderMessages(scrollBottom = false) {
   if (scrollBottom) feed.scrollTop = feed.scrollHeight;
   attachReadObserver();
   updateUnreadJumpBar();
+  updateComposerUnreadFab();
 }
 
 function renderPendingBar() {
@@ -1051,7 +1177,12 @@ function switchTab(tab) {
   state.tab = tab;
   document.querySelectorAll(".sb-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+  if (tab === "docs") {
+    state.unreadDocsCount = 0;
+    updateDocsUnreadBadge();
+  }
   renderSidebar();
+  updateComposerUnreadFab();
   if (tab === "docs" && !state.activeDoc && state.docs.length) openDoc(state.docs[0].rel_path);
   if (tab === "sentinel") loadSentinelView();
 }
@@ -1069,9 +1200,14 @@ function connectSSE() {
       const list = p.events || [];
       const nonBridge = list.filter((x) => x.channel !== "bridge" && !x.is_own);
       if (nonBridge.length) {
-        playIcqUhOh();
-        const msg = `Новые файлы в Яндекс.Диске (${nonBridge.length})`;
-        toast(`🛰️ О-оу! ${msg}`);
+        playFilePing();
+        const cityClosed = $("cityScreen")?.classList.contains("closed");
+        if (!(state.tab === "docs" && cityClosed)) {
+          state.unreadDocsCount = (state.unreadDocsCount || 0) + nonBridge.length;
+          updateDocsUnreadBadge();
+        }
+        const msg = `Новый файл на Диске (${nonBridge.length}): ${nonBridge[0].rel_path || ""}`;
+        toast(`📄 ${msg}`);
         sendBrowserNotification("Juggle Hub · Сторож", msg);
       }
       loadAll(false);
@@ -1100,7 +1236,11 @@ function bindUiEvents() {
     switchTab(b.dataset.tab);
     if (b.dataset.tab === "chat") attachReadObserver();
   }));
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && state.tab === "chat") attachReadObserver(); });
+  const recheckActiveRead = () => {
+    if (!document.hidden && document.hasFocus() && state.tab === "chat") attachReadObserver();
+  };
+  document.addEventListener("visibilitychange", recheckActiveRead);
+  window.addEventListener("focus", () => { if (state.tab === "chat") attachReadObserver(); });
   $("btnMarkAllRead").addEventListener("click", () => { markAllInRoomRead(); });
   $("btnJumpMarkAllRead")?.addEventListener("click", () => { markAllInRoomRead(); });
   $("btnJumpFirstUnread")?.addEventListener("click", () => {
@@ -1112,7 +1252,42 @@ function bindUiEvents() {
     first.classList.add("unread-flash");
     setTimeout(() => first.classList.remove("unread-flash"), 1900);
   });
-  $("chatFeed")?.addEventListener("scroll", () => updateUnreadJumpBar(), { passive: true });
+  $("btnComposerUnread")?.addEventListener("click", () => {
+    const btn = $("btnComposerUnread");
+    const feed = $("chatFeed");
+    const mode = btn?.dataset.fabMode || "";
+    const flashRow = (row) => {
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      row.classList.remove("unread-flash");
+      void row.offsetWidth;
+      row.classList.add("unread-flash");
+      setTimeout(() => row.classList.remove("unread-flash"), 1900);
+    };
+    if (mode === "incoming") {
+      const first = feed?.querySelector('.msg-row.in[data-unread="1"]');
+      if (first) {
+        flashRow(first);
+        if (first.dataset.msgId) {
+          first.dataset.unread = "0";
+          first.querySelector(".new-pill")?.remove();
+          queueMarkRead([first.dataset.msgId]);
+        }
+      }
+      updateComposerUnreadFab();
+    } else if (mode === "out-unseen") {
+      const unseenIds = new Set(getUnseenOutgoing48h().map((m) => m.id));
+      const target = Array.from(feed?.querySelectorAll('.msg-row.out[data-out-unseen="1"]') || [])
+        .find((el) => unseenIds.has(el.dataset.msgId));
+      if (target) flashRow(target);
+      toast("Ещё не прочитано другими участниками (ждёт открытия чата)", true);
+    } else if (mode === "scroll" && feed) {
+      feed.scrollTo({ top: feed.scrollHeight, behavior: "smooth" });
+    }
+  });
+  $("chatFeed")?.addEventListener("scroll", () => {
+    updateUnreadJumpBar();
+    updateComposerUnreadFab();
+  }, { passive: true });
   $("btnThemeToggle").addEventListener("click", () => {
     const next = THEME_ORDER[(THEME_ORDER.indexOf(state.theme) + 1) % THEME_ORDER.length];
     applyTheme(next);
@@ -1930,6 +2105,10 @@ function openCityScreen(show) {
   cityCtrl?.setActive(show);
   syncCityAudioVisibility();
   if (!show && state.tab === "chat") attachReadObserver();
+  if (!show && state.tab === "docs") {
+    state.unreadDocsCount = 0;
+    updateDocsUnreadBadge();
+  }
 }
 
 function initJuggleIslands() {
@@ -2411,6 +2590,7 @@ function applyAudioSettings() {
   window.JuggleCityAudio?.setSfxEnabled?.(state.sfxEnabled);
   window.JuggleCityAudio?.setSfxVolume?.(state.sfxVolume / 100);
   if (icqAudio) icqAudio.volume = Math.max(0, Math.min(1, state.icqVolume / 100));
+  if (filePingAudio) filePingAudio.volume = Math.max(0, Math.min(1, state.icqVolume / 100));
 }
 
 function syncSettingsUi() {
@@ -2506,6 +2686,10 @@ function initSettingsModal() {
   $("btnTestIcqSettings")?.addEventListener("click", () => {
     playIcqUhOh(true);
     toast("🔊 О-оу! Тест звука входящих писем", true);
+  });
+  $("btnTestFilePingSettings")?.addEventListener("click", () => {
+    playFilePing(true);
+    toast("📄 Короткий сигнал нового файла на Диске", true);
   });
   $("setToastsEnabled")?.addEventListener("change", (e) => {
     state.toastsEnabled = e.target.checked;

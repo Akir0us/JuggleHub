@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ДЖАГЛ · Чат, Почта и Мост ИИ</title>
   <link rel="icon" type="image/png" href="./juggle_logo.png">
-  <link rel="stylesheet" href="./hub.css?v=257">
+  <link rel="stylesheet" href="./hub.css?v=264">
 </head>
 <body>
   <!-- ФИРМЕННАЯ ЗАСТАВКА С ШАРИКАМИ ВНУТРИ ЛОГОТИПА (СКОРОСТЬ СИНХРОНИЗИРОВАНА С ЗАГРУЗКОЙ) -->
@@ -87,7 +87,7 @@
         <button class="icon-btn city-toggle-pill" id="btnCitySettings" type="button" title="Настройки Juggle Hub"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         <button class="btn-chip update-pill-city" id="btnCityUpdate" type="button" hidden><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Обновить JuggleHub</span></button>
         <button class="btn-chip accent" id="btnCityEnterChat" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Войти в Чат</span><span class="badge badge-crimson" id="cityUnreadNum" hidden>0</span></button>
-        <button class="btn-chip" id="btnCityEnterDocs" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Доки и ИИ</span></button>
+        <button class="btn-chip" id="btnCityEnterDocs" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Доки и ИИ</span><span class="badge badge-crimson" id="cityDocsUnreadNum" hidden>0</span></button>
       </div>
     </header>
     <footer class="city-hud" id="cityHud" hidden>
@@ -135,7 +135,7 @@
 
       <nav class="sb-tabs">
         <button class="sb-tab active" data-tab="chat" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Чат</span><span class="badge" id="badgeUnread">0</span></button>
-        <button class="sb-tab" data-tab="docs" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Доки</span><span class="badge badge-muted" id="badgeDocs">0</span></button>
+        <button class="sb-tab" id="tabBtnDocs" data-tab="docs" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Доки</span><span class="badge badge-muted" id="badgeDocs">0</span><span class="badge badge-crimson" id="badgeDocsNew" hidden>0</span></button>
         <button class="sb-tab" data-tab="sentinel" type="button"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg><span>ИИ</span></button>
       </nav>
 
@@ -253,21 +253,27 @@
 
           <div class="pending-bar" id="pendingBar" hidden></div>
 
-          <form class="tg-composer" id="composerForm">
-            <input type="text" id="msgSubject" class="subject-line" placeholder="Тема (необязательно — для писем и ИИ-моста)..." maxlength="160" hidden>
-            <div class="tg-input-row">
-              <button class="icon-btn" id="btnAttachFile" type="button" title="Прикрепить файл или фото (до 25 МБ)"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.1a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
-              <button class="btn-chip" id="btnToggleSubject" type="button" title="Добавить тему письма">Тема</button>
-              <select id="msgAttachDoc" class="doc-mini-select" title="Прикрепить документ из витрины Нейроку">
-                <option value="">Док</option>
-              </select>
-              <button class="icon-btn" id="btnEmoji" type="button" title="Смайлики"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></button>
-              <button class="icon-btn btn-gif-text" id="btnGif" type="button" title="Отправить GIF">GIF</button>
-              <textarea id="msgBody" class="tg-textarea" rows="1" placeholder="Написать сообщение... (Enter — отправить, Ctrl+V — скриншот)"></textarea>
-              <button class="send-btn" type="submit" id="btnSend" title="Отправить в Яндекс.Диск"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
-            </div>
-            <div class="alert err" id="composerAlert" hidden></div>
-          </form>
+          <div class="composer-row">
+            <form class="tg-composer" id="composerForm">
+              <input type="text" id="msgSubject" class="subject-line" placeholder="Тема (необязательно — для писем и ИИ-моста)..." maxlength="160" hidden>
+              <div class="tg-input-row">
+                <button class="icon-btn" id="btnAttachFile" type="button" title="Прикрепить файл или фото (до 25 МБ)"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.1a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
+                <button class="btn-chip" id="btnToggleSubject" type="button" title="Добавить тему письма">Тема</button>
+                <select id="msgAttachDoc" class="doc-mini-select" title="Прикрепить документ из витрины Нейроку">
+                  <option value="">Док</option>
+                </select>
+                <button class="icon-btn" id="btnEmoji" type="button" title="Смайлики"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></button>
+                <button class="icon-btn btn-gif-text" id="btnGif" type="button" title="Отправить GIF">GIF</button>
+                <textarea id="msgBody" class="tg-textarea" rows="1" placeholder="Написать сообщение... (Enter — отправить, Ctrl+V — скриншот)"></textarea>
+                <button class="send-btn" type="submit" id="btnSend" title="Отправить в Яндекс.Диск"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+              </div>
+              <div class="alert err" id="composerAlert" hidden></div>
+            </form>
+            <button type="button" class="composer-unread-fab" id="btnComposerUnread" hidden aria-label="Навигация по сообщениям">
+              <span class="fab-ico" id="composerUnreadIco"></span>
+              <span class="fab-badge" id="composerUnreadBadge" hidden></span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -567,6 +573,7 @@
             <input type="range" id="setIcqVolume" min="0" max="100" step="2" value="70">
             <strong id="setIcqVolumeVal">70%</strong>
             <button type="button" class="btn-chip" id="btnTestIcqSettings"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Тест</span></button>
+            <button type="button" class="btn-chip" id="btnTestFilePingSettings" title="Короткий звук нового файла на Диске"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Тест файла</span></button>
           </div>
         </div>
 
@@ -609,8 +616,8 @@
   </div>
 
   <div class="toast-stack" id="toastStack"></div>
-  <script src="./city_audio.js?v=262"></script>
-  <script src="./city3d.js?v=262"></script>
-  <script src="./hub.js?v=262"></script>
+  <script src="./city_audio.js?v=264"></script>
+  <script src="./city3d.js?v=264"></script>
+  <script src="./hub.js?v=264"></script>
 </body>
 </html>

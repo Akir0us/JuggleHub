@@ -220,9 +220,12 @@ html, body { height: 100%; margin: 0; font-family: "Segoe UI", system-ui, sans-s
 .bubble-att-file:hover { border-color: var(--accent); }
 .bubble-att-doc { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); border: none; font-size: 12px; font-weight: 600; cursor: pointer; align-self: flex-start; }
 .bubble-meta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--muted); line-height: 1; }
-.ticks { display: inline-flex; align-items: center; line-height: 1; }
+.ticks { display: inline-flex; align-items: center; gap: 3px; line-height: 1; }
 .ticks.sent { color: var(--muted); }
 .ticks.read { color: var(--ok); }
+.read-state-lbl { font-size: 10.5px; letter-spacing: 0.01em; }
+.read-state-lbl.unread { color: var(--muted); opacity: 0.85; }
+.read-state-lbl.is-read { color: var(--ok); font-weight: 600; }
 .sig-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; line-height: 1; }
 .sig-badge.ok { opacity: 0.72; color: var(--ok); cursor: help; }
 .sig-badge.ok:hover { opacity: 1; }
@@ -240,7 +243,22 @@ html, body { height: 100%; margin: 0; font-family: "Segoe UI", system-ui, sans-s
 .pending-bar { pointer-events: auto; width: min(740px, 100%); display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .pending-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9px; background: var(--composer-bg); color: var(--ink); border: 1px solid var(--bubble-out-border); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
 .pending-chip button { display: inline-flex; align-items: center; border: none; background: transparent; color: var(--muted); cursor: pointer; font-weight: 700; padding: 0 2px; }
-.tg-composer { pointer-events: auto; width: min(740px, 100%); border-radius: 18px; padding: 6px 8px; background: var(--composer-bg); backdrop-filter: blur(12px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; position: relative; z-index: 1; }
+.composer-row { width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 10px; pointer-events: none; }
+.tg-composer { pointer-events: auto; flex: 0 1 740px; min-width: 0; width: auto; max-width: 740px; border-radius: 18px; padding: 6px 8px; background: var(--composer-bg); backdrop-filter: blur(12px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; position: relative; z-index: 1; }
+.composer-unread-fab { pointer-events: auto; position: relative; width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; border: 1px solid var(--border); color: #fff; transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease; z-index: 2; }
+.composer-unread-fab:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.composer-unread-fab:active { transform: scale(0.95); }
+.composer-unread-fab .fab-ico { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.composer-unread-fab .fab-badge { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 16px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--bg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.composer-unread-fab.is-incoming { background: linear-gradient(135deg, #f3921e, #eb412b); border-color: rgba(255, 196, 120, 0.68); color: #fff; box-shadow: 0 6px 18px rgba(235, 65, 43, 0.42); animation: fabPulseIncoming 2.1s ease-in-out infinite; }
+.composer-unread-fab.is-incoming .fab-badge { background: #ffffff; color: #b8252a; }
+.composer-unread-fab.is-out-unseen { background: linear-gradient(135deg, #6d28d9, #d97706); border-color: rgba(243, 146, 30, 0.55); color: #fff; box-shadow: 0 6px 18px rgba(109, 40, 217, 0.38); }
+.composer-unread-fab.is-out-unseen .fab-badge { background: #fbbf24; color: #161124; }
+.composer-unread-fab.is-scroll { background: var(--composer-bg); backdrop-filter: blur(12px); border-color: var(--border); color: var(--ink); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); }
+@keyframes fabPulseIncoming {
+  0%, 100% { box-shadow: 0 6px 18px rgba(235, 65, 43, 0.42), 0 0 0 0 rgba(243, 146, 30, 0.48); }
+  55% { box-shadow: 0 6px 20px rgba(235, 65, 43, 0.56), 0 0 0 7px rgba(243, 146, 30, 0); }
+}
 .subject-line { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; color: var(--ink); font: inherit; font-size: 12.5px; padding: 5px 10px; outline: none; }
 .subject-line:focus { border-color: var(--accent); }
 .tg-input-row { display: flex; align-items: flex-end; gap: 5px; }
@@ -751,9 +769,10 @@ textarea::-webkit-scrollbar-thumb:hover, .events-list::-webkit-scrollbar-thumb:h
 .seg-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .seg-row .btn-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .settings-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; cursor: pointer; }
-.settings-slider-row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
-.settings-slider-row span { min-width: 130px; }
-.settings-slider-row input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+.settings-slider-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.settings-slider-row > span { min-width: 120px; }
+.settings-slider-row .btn-chip { flex-shrink: 0; white-space: nowrap; }
+.settings-slider-row input[type="range"] { flex: 1; min-width: 90px; accent-color: var(--accent); cursor: pointer; }
 .settings-slider-row strong { min-width: 42px; text-align: right; color: var(--ink); font-size: 12.5px; }
 .settings-track-select { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 9px; }
 .ui-switch { appearance: none; -webkit-appearance: none; width: 38px; height: 22px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.18s ease, border-color 0.18s ease; }

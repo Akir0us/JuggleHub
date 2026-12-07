@@ -116,6 +116,10 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
     def hub_icq_sound() -> FileResponse:
         return FileResponse(ui_dir / "icq_uhoh.wav", media_type="audio/wav")
 
+    @router.get("/hub/file_ping.wav")
+    def hub_file_ping_sound() -> FileResponse:
+        return FileResponse(ui_dir / "file_ping.wav", media_type="audio/wav")
+
     @router.get("/api/hub/health")
     def hub_health() -> Dict[str, Any]:
         return service.health()
