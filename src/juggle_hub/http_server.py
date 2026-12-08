@@ -14,12 +14,13 @@ import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from .config import RESERVED_PORTS
 from .media_store import MAX_UPLOAD_BYTES, is_inline_media_mime
 from .service import JuggleHubService
+from .version import APP_VERSION
 
 _RE_RANGE = re.compile(r"bytes=(\d*)-(\d*)", re.I)
 
@@ -28,6 +29,22 @@ def _content_disposition_attachment(filename: str) -> str:
     ascii_fallback = re.sub(r"[^A-Za-z0-9._-]+", "_", filename).strip("._") or "file"
     utf8_name = quote(filename, safe="")
     return f"attachment; filename=\"{ascii_fallback}\"; filename*=UTF-8''{utf8_name}"
+
+def _filter_restart_argv(argv: List[str]) -> List[str]:
+    out: List[str] = []
+    skip_next = False
+    for arg in argv:
+        if skip_next:
+            skip_next = False
+            continue
+        if arg == "--port":
+            skip_next = True
+            continue
+        if arg.startswith("--port=") or arg in ("--no-open", "--restart-wait"):
+            continue
+        out.append(arg)
+    return out
+
 
 def _restart_after_update(srv: ThreadingHTTPServer, service: JuggleHubService, port: int) -> None:
     """Плавно закрывает сокет старого сервера и перезапускает обновлённый Juggle Hub на том же порту."""
@@ -38,17 +55,28 @@ def _restart_after_update(srv: ThreadingHTTPServer, service: JuggleHubService, p
         pass
     try:
         srv.shutdown()
+    except Exception:
+        pass
+    try:
         srv.server_close()
     except Exception:
         pass
+    extra_args = _filter_restart_argv(list(sys.argv[1:]))
     root_dir = Path(__file__).resolve().parents[2]
-    if getattr(sys, "frozen", False):
-        cmd = [sys.executable, "--no-open", "--restart-wait", "--port", str(port)]
+    is_frozen = bool(getattr(sys, "frozen", False))
+    if is_frozen:
+        cmd = [sys.executable, *extra_args, "--no-open", "--restart-wait", "--port", str(port)]
         cwd = str(Path(sys.executable).resolve().parent)
     else:
-        cmd = [sys.executable, "-m", "src.juggle_hub", "--no-open", "--restart-wait", "--port", str(port)]
+        cmd = [sys.executable, "-m", "src.juggle_hub", *extra_args, "--no-open", "--restart-wait", "--port", str(port)]
         cwd = str(root_dir)
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" and getattr(sys, "frozen", False) else 0
+    flags = 0
+    if os.name == "nt":
+        flags = getattr(subprocess, "DETACHED_PROCESS", 0x00000008) | getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200
+        )
+        if is_frozen:
+            flags |= getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
     try:
         subprocess.Popen(cmd, cwd=cwd, close_fds=True, creationflags=flags)
     except Exception:
@@ -210,7 +238,7 @@ def make_handler(service: JuggleHubService):
             self.end_headers()
             q = service.subscribe()
             try:
-                hello = json.dumps({"ok": True, "sentinel": service.sentinel.status()}, ensure_ascii=False)
+                hello = json.dumps({"ok": True, "version": APP_VERSION, "sentinel": service.sentinel.status()}, ensure_ascii=False)
                 self.wfile.write(f"event: hello\ndata: {hello}\n\n".encode("utf-8"))
                 self.wfile.flush()
                 while True:
@@ -268,6 +296,8 @@ def make_handler(service: JuggleHubService):
                     self._send_json(HTTPStatus.OK, service.get_sync_digest())
                 elif path == "/api/hub/updates/check":
                     self._send_json(HTTPStatus.OK, service.check_updates())
+                elif path == "/api/hub/bridges/status":
+                    self._send_json(HTTPStatus.OK, service.bridges_status())
                 elif path == "/api/hub/diagnostics":
                     self._send_json(HTTPStatus.OK, service.get_diagnostics())
                 elif path == "/api/hub/gifs":
@@ -407,6 +437,10 @@ def make_handler(service: JuggleHubService):
                     self._send_json(HTTPStatus.OK, service.record_client_error(body))
                 elif path == "/api/hub/diagnostics/dismiss-crash":
                     self._send_json(HTTPStatus.OK, service.dismiss_crash())
+                elif path == "/api/hub/bridges/heartbeat":
+                    self._send_json(HTTPStatus.OK, service.record_bridge_heartbeat(body))
+                elif path == "/api/hub/bridges/inbound":
+                    self._send_json(HTTPStatus.CREATED, service.receive_bridge_inbound(body))
                 else:
                     self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
             except PermissionError as exc:
@@ -432,6 +466,7 @@ def create_http_server(service: JuggleHubService) -> Tuple[ThreadingHTTPServer, 
     handler = make_handler(service)
     server = _HubHTTPServer((service.config.host, service.config.port), handler)
     host, port = server.server_address[:2]
+    service.set_restart_handler(lambda: _restart_after_update(server, service, int(port)))
     return server, f"http://{host}:{port}/"
 
 
@@ -461,7 +496,7 @@ def bind_http_server_with_fallback(
 ) -> Tuple[ThreadingHTTPServer, str]:
     """Привязывает HTTP-сервер к svc.config.port или к свободному порту при конфликте."""
     orig_port = int(svc.config.port)
-    attempts = 15 if restart_wait else 1
+    attempts = 45 if restart_wait else 1
     last_err: Optional[OSError] = None
     for idx in range(attempts):
         try:

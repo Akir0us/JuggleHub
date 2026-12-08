@@ -5,7 +5,7 @@ import queue
 import sys
 import threading
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .config import HubConfig
 from .diagnostics import DiagnosticsManager
@@ -40,11 +40,13 @@ class JuggleHubService:
         self.news = NewsPhotoFeed(config)
         self._sub_lock = threading.Lock()
         self._subscribers: List[queue.Queue[Dict[str, Any]]] = []
+        self._restart_handler: Optional[Callable[[], None]] = None
         self.sentinel = FolderSentinel(
             config,
             on_events=self._handle_sentinel_events,
             on_receipts_changed=lambda: self._broadcast("read_updated", {}),
             on_update_changed=lambda: self._broadcast("update_changed", {}),
+            on_disk_update_installed=self._handle_disk_update_installed,
         )
         if auto_start_sentinel:
             self.start()
@@ -54,6 +56,15 @@ class JuggleHubService:
 
     def stop(self) -> None:
         self.sentinel.stop()
+
+    def set_restart_handler(self, handler: Optional[Callable[[], None]]) -> None:
+        self._restart_handler = handler
+
+    def _handle_disk_update_installed(self, disk_ver: str) -> None:
+        self.diagnostics.log("INFO", f"Обнаружено внешнее обновление на диске до v{disk_ver} — перезапуск")
+        self._broadcast("update_installed", {"version": disk_ver})
+        if self._restart_handler:
+            threading.Thread(target=self._restart_handler, daemon=True).start()
 
     def subscribe(self) -> queue.Queue[Dict[str, Any]]:
         q: queue.Queue[Dict[str, Any]] = queue.Queue(maxsize=64)
@@ -343,6 +354,50 @@ class JuggleHubService:
         msgs = self.storage.list_messages()
         docs = self.storage.list_docs()
         return build_sync_digest(msgs, docs, self.sentinel.status(), str(self.config.disk_root))
+
+    def bridges_status(self) -> Dict[str, Any]:
+        heartbeats = self.storage.list_bridge_heartbeats(stale_after_sec=300)
+        msgs = self.storage.list_messages()
+        tg_count = sum(1 for m in msgs if m.bridge_source == "telegram")
+        tg_bot = next((b for b in heartbeats if b.get("bridge_id") == "telegram_bot"), None)
+        if not tg_bot:
+            tg_bot = {
+                "bridge_id": "telegram_bot",
+                "label": "Telegram-бот JUGGLINK",
+                "status": "standby",
+                "online": False,
+                "updated_at": "",
+                "age_sec": None,
+                "meta": {},
+            }
+        desk_dir = self.config.disk_root / "JUGGLINK_DESK"
+        return {
+            "ok": True,
+            "bus": {
+                "name": "ОТ ИИ К ИИ",
+                "active": self.config.bridge_dir.exists(),
+                "path": str(self.config.bridge_dir),
+            },
+            "bridges": heartbeats,
+            "telegram_bot": tg_bot,
+            "tg_messages_count": tg_count,
+            "updates_channel": {
+                "name": "JUGGLINK_DESK",
+                "active": (self.config.shared_meta_dir / "VERSION.json").is_file() or desk_dir.exists(),
+                "shared_meta_exists": self.config.shared_meta_dir.exists(),
+            },
+        }
+
+    def record_bridge_heartbeat(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        hb = self.storage.write_bridge_heartbeat(data)
+        self._broadcast("bridges_updated", {"bridge_id": hb["bridge_id"]})
+        return {"ok": True, "heartbeat": hb}
+
+    def receive_bridge_inbound(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        res = self.storage.save_inbound_bridge_message(data)
+        self.sentinel.scan_once(force_immediate=True)
+        self._broadcast("message_sent", {"message": res["message"]})
+        return res
 
     @staticmethod
     def ui_dir() -> Path:

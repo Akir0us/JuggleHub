@@ -395,6 +395,11 @@ class TestJuggleHub(unittest.TestCase):
         self.assertEqual(applied["updated_to"], "9.9.9")
         self.assertIn("9.9.9", (fake_pkg / "version.py").read_text(encoding="utf-8"))
         self.assertTrue((fake_pkg.with_name("juggle_hub.bak") / "version.py").is_file())
+        synced_ver = json.loads((fake_pkg.parents[1] / "VERSION.json").read_text(encoding="utf-8"))
+        self.assertEqual(synced_ver["version"], "9.9.9")
+        self.assertEqual(synced_ver["name"], "JUGGLINK")
+        self.assertNotIn("sha256", synced_ver)
+        self.assertNotIn("zip_file", synced_ver)
 
         # Проверка защиты SHA-256 при повреждённом/недосинхронизированном архиве
         bad_manifest = dict(manifest, sha256="0" * 64)
@@ -892,6 +897,339 @@ class TestJuggleHub(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_jugglink_rebrand_and_three_way_sentinel_kate_and_potanin_sync(self) -> None:
+        from src.juggle_hub.version import APP_NAME
+
+        self.assertEqual(APP_NAME, "JUGGLINK")
+        ui_dir = Path(__file__).resolve().parent / "ui"
+        html_text = (ui_dir / "index.html").read_text(encoding="utf-8")
+        js_text = (ui_dir / "hub.js").read_text(encoding="utf-8")
+        self.assertIn("<title>JUGGLINK", html_text)
+        self.assertIn("Вход в JUGGLINK", html_text)
+        self.assertIn("Настройки JUGGLINK", html_text)
+        self.assertIn("JUGGLINK · Сторож", js_text)
+
+        # Configure custom workspace.json without Kate folders + members.json with Ekaterina (key 321)
+        (self.cfg.shared_meta_dir / "workspace.json").write_text(
+            json.dumps({"radar_dirs": {"📥 От Романа": "ИИ_ВХОДЯЩИЕ/ОТ_РОМЫ_ДЛЯ_ИИ"}}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        (self.cfg.members_file).write_text(
+            json.dumps(
+                {
+                    "mode": "data_only",
+                    "no_auto_exec": true_val if (true_val := True) else True,
+                    "members": [
+                        {"id": "vladislav", "label": "Владислав", "prefix": "SAI", "own_prefixes": "SAI-,NEUROKU-", "access_key": "123"},
+                        {"id": "roman", "label": "Роман", "prefix": "ROMAN", "own_prefixes": "ROMAN-", "access_key": "456"},
+                        {
+                            "id": "ekaterina",
+                            "label": "Екатерина Пухова (Юрист / Дивинити)",
+                            "prefix": "DIVINITY",
+                            "own_prefixes": "DIVINITY-,EKATERINA-",
+                            "access_key": "321",
+                            "demo_prefill": True,
+                        },
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        sync_doc = self.cfg.docs_dir / "00_ЖИВОЙ_СИНХРОН_ЗАЯВКИ_ПОТАНИН.md"
+        sync_doc.write_text("# Табло Потанина\n- старт\n", encoding="utf-8")
+
+        svc = JuggleHubService(self.cfg, auto_start_sentinel=False)
+        # Missing ОТ_КАТИ_ДЛЯ_ИИ / ОТ_ИИ_ДЛЯ_КАТИ must be present in radar_dirs and NOT crash scan_once
+        radar_paths = {p.name for p in self.cfg.radar_dirs.values()}
+        self.assertIn("ОТ_КАТИ_ДЛЯ_ИИ", radar_paths)
+        self.assertIn("ОТ_ИИ_ДЛЯ_КАТИ", radar_paths)
+        self.assertEqual(svc.sentinel.scan_once(force_immediate=True, role_id="vladislav"), [])
+
+        # Ekaterina auth unlock with key 321
+        auth_ok = svc.storage.verify_access_key("ekaterina", "321")
+        self.assertTrue(auth_ok if isinstance(auth_ok, bool) else auth_ok.get("ok"))
+
+        # Drop DIVINITY-* and EKATERINA-* letters, a file in ОТ_КАТИ_ДЛЯ_ИИ, and edit 00_ЖИВОЙ_СИНХРОН_ЗАЯВКИ_ПОТАНИН.md
+        (self.cfg.bridge_dir / "DIVINITY-20261207-001.json").write_text(
+            json.dumps({"from": "Дивинити", "message": "Графы портала сняты"}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        (self.cfg.bridge_dir / "EKATERINA-20261207-002.json").write_text(
+            json.dumps({"from": "Екатерина", "message": "Юрблок НКО проверен"}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        kate_in = self.disk / "ИИ_ВХОДЯЩИЕ" / "ОТ_КАТИ_ДЛЯ_ИИ"
+        kate_in.mkdir(parents=True, exist_ok=True)
+        (kate_in / "potanin_limits.json").write_text('{"fields": 34}', encoding="utf-8")
+        sync_doc.write_text("# Табло Потанина\n- старт\n- дельта Кати и Влада\n", encoding="utf-8")
+
+        evts = svc.sentinel.scan_once(force_immediate=True, role_id="vladislav")
+        by_file = {e.filename: e for e in evts}
+        self.assertIn("DIVINITY-20261207-001.json", by_file)
+        self.assertFalse(by_file["DIVINITY-20261207-001.json"].is_own)
+        self.assertIn("EKATERINA-20261207-002.json", by_file)
+        self.assertFalse(by_file["EKATERINA-20261207-002.json"].is_own)
+        self.assertIn("potanin_limits.json", by_file)
+        self.assertTrue(by_file["potanin_limits.json"].channel.startswith("radar:"))
+        self.assertIn("00_ЖИВОЙ_СИНХРОН_ЗАЯВКИ_ПОТАНИН.md", by_file)
+        self.assertEqual(by_file["00_ЖИВОЙ_СИНХРОН_ЗАЯВКИ_ПОТАНИН.md"].kind, "updated")
+        self.assertEqual(self.cfg.own_prefixes_for("ekaterina"), ("DIVINITY-", "EKATERINA-"))
+
+    @unittest.skipUnless(
+        (Path(__file__).resolve().parents[2] / "tools" / "build_juggle_hub_exe.py").is_file(),
+        "tools/ not bundled in src zip",
+    )
+    def test_launcher_bootstrap_sha256_no_downgrade_reexec_and_setup_tag(self) -> None:
+        import sys
+        import types
+
+        tools_dir = Path(__file__).resolve().parents[2] / "tools"
+        if str(tools_dir) not in sys.path:
+            sys.path.insert(0, str(tools_dir))
+        import build_juggle_hub_exe
+        import juggle_hub_setup_app
+
+        # 1) Setup wizard HTML rebranded to JUGGLINK + local VERSION.json overrides stale GitHub v2.3.8
+        wizard_html = (tools_dir / "setup_wizard.html").read_text(encoding="utf-8")
+        self.assertIn("<title>Установка JUGGLINK</title>", wizard_html)
+        self.assertIn("<h1>Установка JUGGLINK</h1>", wizard_html)
+        self.assertIn("Установить JUGGLINK", wizard_html)
+        self.assertNotIn("Установка Juggle Hub", wizard_html)
+
+        shared = self.cfg.shared_meta_dir
+        (shared / "VERSION.json").write_text(
+            json.dumps({"name": "JUGGLINK", "version": "2.4.2", "sha256": "a" * 64}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        (shared / "juggle_hub_src.zip").write_bytes(b"PK")
+        (shared / "JuggleHub.exe").write_bytes(b"MZ-launcher")
+        st = juggle_hub_setup_app.InstallerState(local_dir=shared)
+        self.assertEqual(st.latest_tag, "v2.4.2")
+        st.apply_github_tag("v2.3.8")
+        self.assertEqual(st.info_payload()["latest_tag"], "v2.4.2")
+        self.assertEqual(st.info_payload()["source"], "local")
+
+        # 2) Execute real LAUNCHER_CODE in an isolated module and test SHA-256, semver downgrade, and re-exec unlock
+        launcher_mod = types.ModuleType("_test_launcher_mod")
+        exec(compile(build_juggle_hub_exe.LAUNCHER_CODE, "<launcher>", "exec"), launcher_mod.__dict__)
+
+        app_dir = self.root / "LocalAppData" / "JuggleHub"
+        drop_dir = self.disk / "ОТ ИИ К ИИ" / "_JUGGLE_HUB"
+        fake_exe = drop_dir / "JuggleHub.exe"
+        fake_exe.write_bytes(b"MZ-v242-launcher")
+
+        zip_file = drop_dir / "juggle_hub_src.zip"
+        with zipfile.ZipFile(zip_file, "w") as zf:
+            zf.writestr("src/juggle_hub/__main__.py", "def main(): pass\n")
+            zf.writestr("src/juggle_hub/version.py", 'APP_VERSION = "2.4.2"\n')
+            zf.writestr("VERSION.json", json.dumps({"name": "JUGGLINK", "version": "2.4.2"}))
+        good_sha = hashlib.sha256(zip_file.read_bytes()).hexdigest().lower()
+
+        # 2a) Partial Yandex.Disk sync (SHA-256 mismatch) on clean machine -> raises ValueError, does NOT unpack
+        (drop_dir / "VERSION.json").write_text(
+            json.dumps({"version": "2.4.2", "sha256": "0" * 64}), encoding="utf-8"
+        )
+        with self.assertRaises(ValueError):
+            launcher_mod._bootstrap_shared_launcher(
+                drop_dir, app_dir, is_frozen=True, current_exe=fake_exe, argv=[], env={}
+            )
+        self.assertFalse((app_dir / "src" / "juggle_hub" / "__main__.py").exists())
+
+        # 2b) Valid SHA-256 -> unpacks to app_dir, copies JuggleHub.exe, spawns app_dir/JuggleHub.exe with re-exec guard
+        (drop_dir / "VERSION.json").write_text(
+            json.dumps({"version": "2.4.2", "sha256": good_sha}), encoding="utf-8"
+        )
+        with mock.patch.object(launcher_mod.subprocess, "Popen") as m_popen:
+            out_dir, spawned = launcher_mod._bootstrap_shared_launcher(
+                drop_dir, app_dir, is_frozen=True, current_exe=fake_exe, argv=["--port", "8079"], env={}
+            )
+        self.assertTrue(spawned)
+        self.assertEqual(out_dir, app_dir)
+        self.assertTrue((app_dir / "JuggleHub.exe").is_file())
+        self.assertEqual(json.loads((app_dir / "VERSION.json").read_text(encoding="utf-8"))["version"], "2.4.2")
+        m_popen.assert_called_once()
+        popen_cmd = m_popen.call_args[0][0]
+        popen_kwargs = m_popen.call_args[1]
+        self.assertEqual(Path(popen_cmd[0]).resolve(), (app_dir / "JuggleHub.exe").resolve())
+        self.assertIn("--reexec-from-shared", popen_cmd)
+        self.assertEqual(popen_kwargs["env"]["JUGGLINK_REEXEC_GUARD"], "1")
+        self.assertEqual(Path(popen_kwargs["cwd"]).resolve(), app_dir.resolve())
+
+        # 2c) Infinite re-exec loop guard: if JUGGLINK_REEXEC_GUARD=1 or running from app_dir, spawned is False
+        with mock.patch.object(launcher_mod.subprocess, "Popen") as m_popen2:
+            _, spawned_guarded = launcher_mod._bootstrap_shared_launcher(
+                drop_dir,
+                app_dir,
+                is_frozen=True,
+                current_exe=fake_exe,
+                argv=["--reexec-from-shared"],
+                env={"JUGGLINK_REEXEC_GUARD": "1"},
+            )
+            _, spawned_same = launcher_mod._bootstrap_shared_launcher(
+                app_dir,
+                app_dir,
+                is_frozen=True,
+                current_exe=app_dir / "JuggleHub.exe",
+                argv=[],
+                env={},
+            )
+        self.assertFalse(spawned_guarded)
+        self.assertFalse(spawned_same)
+        m_popen2.assert_not_called()
+
+        # 2d) Semver downgrade protection: older 2.3.8 zip in _JUGGLE_HUB NEVER overwrites newer 2.4.2 in app_dir
+        with zipfile.ZipFile(zip_file, "w") as zf:
+            zf.writestr("src/juggle_hub/__main__.py", "# old 2.3.8\n")
+            zf.writestr("src/juggle_hub/version.py", 'APP_VERSION = "2.3.8"\n')
+            zf.writestr("VERSION.json", json.dumps({"name": "JUGGLINK", "version": "2.3.8"}))
+        old_sha = hashlib.sha256(zip_file.read_bytes()).hexdigest().lower()
+        (drop_dir / "VERSION.json").write_text(
+            json.dumps({"version": "2.3.8", "sha256": old_sha}), encoding="utf-8"
+        )
+        with mock.patch.object(launcher_mod.subprocess, "Popen"):
+            launcher_mod._bootstrap_shared_launcher(
+                drop_dir, app_dir, is_frozen=True, current_exe=fake_exe, argv=[], env={}
+            )
+        self.assertIn("2.4.2", (app_dir / "src" / "juggle_hub" / "version.py").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads((app_dir / "VERSION.json").read_text(encoding="utf-8"))["version"], "2.4.2")
+
+        # 2e) Corrupted/missing VERSION.json or older EXE must NOT overwrite existing app_dir/JuggleHub.exe
+        fake_exe.write_bytes(b"MZ-OLD-OR-PARTIAL-EXE")
+        (drop_dir / "VERSION.json").write_text("{corrupt-mid-sync", encoding="utf-8")
+        with mock.patch.object(launcher_mod.subprocess, "Popen"):
+            launcher_mod._bootstrap_shared_launcher(
+                drop_dir, app_dir, is_frozen=True, current_exe=fake_exe, argv=[], env={}
+            )
+        self.assertEqual((app_dir / "JuggleHub.exe").read_bytes(), b"MZ-v242-launcher")
+
+        # 2f) Setup installer _verify_local_bundle rejects SHA-256 mismatch instead of bypassing/downgrading
+        with self.assertRaises(ValueError):
+            juggle_hub_setup_app._verify_local_bundle(shared)
+
+    def test_telegram_bridge_inbound_status_heartbeat_sse_hello_and_reply_route(self) -> None:
+        cfg = HubConfig(disk_root=self.disk, state_dir=self.root / "bridge_state", default_role="alice", port=0)
+        svc = JuggleHubService(cfg, auto_start_sentinel=False)
+        server, base = create_http_server(svc)
+        t = threading.Thread(target=server.serve_forever, daemon=True)
+        t.start()
+        try:
+            # 1) SSE hello содержит APP_VERSION
+            with urlopen(base + "api/hub/events", timeout=5) as resp:
+                hello_data = {}
+                for _ in range(6):
+                    line = resp.readline().decode("utf-8", errors="replace").strip()
+                    if line.startswith("data: "):
+                        hello_data = json.loads(line[6:])
+                        break
+                self.assertEqual(hello_data.get("version"), APP_VERSION)
+                self.assertTrue(hello_data.get("ok"))
+
+            # 2) Heartbeat + bridges/status
+            code, hb = _http_json(
+                base + "api/hub/bridges/heartbeat",
+                method="POST",
+                payload={"bridge_id": "telegram_bot", "label": "Telegram-бот Джагл", "status": "online", "meta": {"chat": "hall"}},
+            )
+            self.assertEqual(code, 200)
+            self.assertTrue(hb["ok"])
+
+            # 3) Inbound TG message
+            code, inb = _http_json(
+                base + "api/hub/bridges/inbound",
+                method="POST",
+                payload={
+                    "source": "telegram",
+                    "tg_user": "Андрей Вишнёв",
+                    "department": "Зал",
+                    "subject": "Разминка",
+                    "body": "Ждём всех в зале к 18:00",
+                },
+            )
+            self.assertEqual(code, 201)
+            msg = inb["message"]
+            self.assertTrue(inb["filename"].startswith("TG-"))
+            self.assertEqual(msg["bridge_source"], "telegram")
+            self.assertEqual(msg["bridge_user"], "Андрей Вишнёв")
+            self.assertEqual(msg["bridge_dept"], "Зал")
+            self.assertEqual(msg["sender"], "Андрей Вишнёв (Telegram)")
+
+            # 4) Сырой TG-*.json без body не должен тащить служебные ключи в body
+            raw_tg = self.disk / "ОТ ИИ К ИИ" / "TG-20261208-120000-raw1.json"
+            raw_tg.write_text(
+                json.dumps(
+                    {
+                        "id": "TG-20261208-120000-raw1",
+                        "source": "telegram",
+                        "bridge": "tg_bot",
+                        "tg_user": "Роман",
+                        "tg_username": "roman_juggle",
+                        "tg_chat_id": "-100999",
+                        "department": "Синхрон",
+                        "mode": "data_only",
+                        "schema": "v2",
+                        "extra_note": "Чистое примечание",
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            listed = svc.list_messages(viewer_role="alice")["messages"]
+            raw_parsed = next(x for x in listed if x["id"] == "TG-20261208-120000-raw1")
+            self.assertEqual(raw_parsed["bridge_source"], "telegram")
+            self.assertEqual(raw_parsed["sender"], "Роман (Telegram)")
+            for leak in ("tg_username", "tg_chat_id", "roman_juggle", "schema"):
+                self.assertNotIn(leak, raw_parsed["body"])
+            self.assertIn("Чистое примечание", raw_parsed["body"])
+
+            # 5) Bridges status показывает active шину, online telegram_bot и счётчик TG-писем
+            code, st = _http_json(base + "api/hub/bridges/status")
+            self.assertEqual(code, 200)
+            self.assertTrue(st["bus"]["active"])
+            self.assertTrue(st["telegram_bot"]["online"])
+            self.assertEqual(st["telegram_bot"]["status"], "online")
+            self.assertGreaterEqual(st["tg_messages_count"], 2)
+
+            # 6) Ответ на TG-сообщение записывает bridge_route с target_bridge="telegram"
+            reply_res = svc.send_message(
+                {"role_id": "alice", "subject": "Re: Разминка", "body": "Буду через 10 минут", "in_reply_to": [msg["id"]]}
+            )
+            reply_file = self.disk / "ОТ ИИ К ИИ" / reply_res["message"]["filename"]
+            reply_json = json.loads(reply_file.read_text(encoding="utf-8"))
+            self.assertEqual(
+                reply_json.get("bridge_route"),
+                {"origin": "jugglink_desk", "reply_to": msg["id"], "target_bridge": "telegram"},
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+            svc.stop()
+
+    def test_sentinel_disk_update_detector_and_restart_argv_filter(self) -> None:
+        import time
+
+        from src.juggle_hub.http_server import _filter_restart_argv
+        from src.juggle_hub.sentinel import FolderSentinel
+
+        self.assertEqual(
+            _filter_restart_argv(["--disk-root", "D:/YD", "--port", "8079", "--port=8081", "--no-open", "--restart-wait", "--poll", "5"]),
+            ["--disk-root", "D:/YD", "--poll", "5"],
+        )
+        ver_file = self.root / "DISK_VERSION.json"
+        ver_file.write_text(json.dumps({"version": "9.9.9"}), encoding="utf-8")
+        triggered: list[str] = []
+        sentinel = FolderSentinel(
+            self.cfg,
+            on_disk_update_installed=lambda v: triggered.append(v),
+            local_version_file=ver_file,
+            disk_update_settle_sec=0.05,
+        )
+        sentinel._check_installed_disk_version()
+        self.assertEqual(triggered, [])
+        time.sleep(0.08)
+        sentinel._check_installed_disk_version()
+        self.assertEqual(triggered, ["9.9.9"])
 
 
 if __name__ == "__main__":

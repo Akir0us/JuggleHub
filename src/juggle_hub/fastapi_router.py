@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from .media_store import MAX_UPLOAD_BYTES, is_inline_media_mime
 from .service import JuggleHubService
+from .version import APP_VERSION
 
 
 class SendMessagePayload(BaseModel):
@@ -236,6 +237,24 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
     def hub_dismiss_crash() -> Dict[str, Any]:
         return service.dismiss_crash()
 
+    @router.get("/api/hub/bridges/status")
+    def hub_bridges_status() -> Dict[str, Any]:
+        return service.bridges_status()
+
+    @router.post("/api/hub/bridges/heartbeat")
+    async def hub_bridges_heartbeat(request: Request) -> Dict[str, Any]:
+        try:
+            return service.record_bridge_heartbeat(await request.json())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @router.post("/api/hub/bridges/inbound", status_code=201)
+    async def hub_bridges_inbound(request: Request) -> Dict[str, Any]:
+        try:
+            return service.receive_bridge_inbound(await request.json())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
     @router.post("/api/hub/feedback", status_code=201)
     async def hub_feedback(request: Request) -> Dict[str, Any]:
         try:
@@ -362,7 +381,7 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
         async def gen():
             q = service.subscribe()
             try:
-                hello = json.dumps({"ok": True, "sentinel": service.sentinel.status()}, ensure_ascii=False)
+                hello = json.dumps({"ok": True, "version": APP_VERSION, "sentinel": service.sentinel.status()}, ensure_ascii=False)
                 yield f"event: hello\ndata: {hello}\n\n"
                 while True:
                     try:

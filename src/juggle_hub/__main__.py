@@ -123,7 +123,7 @@ def open_desktop_window(url: str, state_dir: Path, force_browser: bool = False) 
 
 def main() -> None:
     is_frozen = bool(getattr(sys, "frozen", False))
-    parser = argparse.ArgumentParser(description="Juggle Hub — мессенджер, почта и сторож поверх Яндекс.Диска")
+    parser = argparse.ArgumentParser(description="JUGGLINK — мессенджер, почта и сторож поверх Яндекс.Диска")
     parser.add_argument("--disk-root", default=None, help="Путь к папке Яндекс.Диска (автоопределение по умолчанию)")
     parser.add_argument("--state-dir", default=None, help="Локальная папка состояния сторожа (вне Яндекс.Диска)")
     parser.add_argument("--role", default=None, help="Роль по умолчанию (id из _JUGGLE_HUB/members.json)")
@@ -154,20 +154,20 @@ def main() -> None:
             if saved_url and saved_url != target_url and _is_already_running(saved_url):
                 running_url = saved_url
         if running_url:
-            print(f"[Juggle Hub] Уже запущен на {running_url} — открываю окно...")
+            print(f"[JUGGLINK] Уже запущен на {running_url} — открываю окно...")
             if should_open:
                 open_desktop_window(running_url, cfg.state_dir, force_browser=args.browser)
             return
 
     svc = JuggleHubService(cfg, auto_start_sentinel=True)
     svc.diagnostics.install_hooks()
-    svc.diagnostics.log("INFO", f"Запуск Juggle Hub (порт {cfg.port}, frozen={is_frozen})")
+    svc.diagnostics.log("INFO", f"Запуск JUGGLINK (порт {cfg.port}, frozen={is_frozen})")
     server, url = bind_http_server_with_fallback(svc, allow_fallback=True, restart_wait=args.restart_wait)
     _save_active_server(cfg.state_dir, url, svc.config.port)
 
-    print(f"[Juggle Hub] Адрес: {url}")
-    print(f"[Juggle Hub] Яндекс.Диск: {cfg.disk_root}")
-    print(f"[Juggle Hub] Роль: {cfg.default_role} | Сторож: каждые {cfg.poll_interval_sec:.0f} с")
+    print(f"[JUGGLINK] Адрес: {url}")
+    print(f"[JUGGLINK] Яндекс.Диск: {cfg.disk_root}")
+    print(f"[JUGGLINK] Роль: {cfg.default_role} | Сторож: каждые {cfg.poll_interval_sec:.0f} с")
 
     if should_open:
         threading.Timer(
@@ -178,7 +178,7 @@ def main() -> None:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n[Juggle Hub] Остановка...")
+        print("\n[JUGGLINK] Остановка...")
     finally:
         _clear_active_server(cfg.state_dir)
         server.server_close()

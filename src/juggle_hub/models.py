@@ -56,6 +56,9 @@ class BridgeMessage:
     is_read: bool = False
     read_by: List[str] = field(default_factory=list)
     integrity_status: str = "legacy"
+    bridge_source: str = ""
+    bridge_user: str = ""
+    bridge_dept: str = ""
     raw_preview: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:

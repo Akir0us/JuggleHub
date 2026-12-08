@@ -64,7 +64,13 @@ def _extract_body(payload: Dict[str, Any]) -> str:
             parts.append(val.strip())
     if not parts:
         # Компактное человекочитаемое резюме остальных верхнеуровневых ключей
-        skip = {"id", "date", "created_at", "from", "to", "type", "status", "mode", "no_auto_exec", "in_reply_to", "subject", "attachments", "sig"}
+        skip = {
+            "id", "date", "created_at", "from", "to", "type", "status", "mode",
+            "no_auto_exec", "in_reply_to", "subject", "attachments", "sig",
+            "source", "bridge", "tg_user", "tg_author", "telegram_user",
+            "tg_username", "tg_chat_id", "department", "tg_topic",
+            "channel_title", "schema", "bridge_route",
+        }
         for k, v in payload.items():
             if k in skip:
                 continue
@@ -419,7 +425,23 @@ class BridgeStorage:
             except Exception as exc:
                 raw = {"message": f"Ошибка чтения JSON: {exc}"}
             msg_id = str(raw.get("id") or f.stem)
-            sender = str(raw.get("from") or "Неизвестный отправитель")
+            raw_src = str(raw.get("source") or raw.get("bridge") or "").strip().lower()
+            fname_up = f.name.upper()
+            is_tg = raw_src in {"telegram", "tg", "tg_bot", "jugglink_tg"} or fname_up.startswith(
+                ("TG-", "BOT_OUT_", "TG_IN_", "JUGGLINK_TG-")
+            )
+            bridge_user = str(raw.get("tg_user") or raw.get("tg_author") or raw.get("telegram_user") or "").strip()
+            bridge_dept = str(raw.get("department") or raw.get("tg_topic") or raw.get("channel_title") or "").strip()
+            raw_from = str(raw.get("from") or "").strip()
+            if is_tg:
+                bridge_source = "telegram"
+                if bridge_user:
+                    sender = raw_from if ("(telegram)" in raw_from.lower() and bridge_user.lower() in raw_from.lower()) else f"{bridge_user} (Telegram)"
+                else:
+                    sender = raw_from or "Telegram-мост"
+            else:
+                bridge_source = raw_src
+                sender = raw_from or bridge_user or "Неизвестный отправитель"
             to_val = raw.get("to") or []
             recipients = [str(x) for x in to_val] if isinstance(to_val, list) else [str(to_val)]
             reply_val = raw.get("in_reply_to") or []
@@ -429,7 +451,9 @@ class BridgeStorage:
             subject = str(raw.get("subject") or raw.get("type") or msg_id)
             created_at = str(raw.get("created_at") or "")
             ts_iso = created_at if len(created_at) >= 19 else mtime_iso
-            sender_role = _infer_role_from_name(f.name, sender, members)
+            sender_role = _infer_role_from_name(f.name, "" if is_tg else sender, members)
+            if not bridge_source and sender_role == "ai_bridge":
+                bridge_source = "ai_bridge"
             sig_val = str(raw.get("sig") or "").strip()
             if not sig_val:
                 integrity_status = "legacy"
@@ -456,6 +480,9 @@ class BridgeStorage:
                 sha256_short=h_short,
                 is_read=(msg_id in read_ids),
                 integrity_status=integrity_status,
+                bridge_source=bridge_source,
+                bridge_user=bridge_user,
+                bridge_dept=bridge_dept,
                 raw_preview=raw,
             )
 
@@ -525,6 +552,23 @@ class BridgeStorage:
         bdir.mkdir(parents=True, exist_ok=True)
         target = bdir / filename
 
+        reply_list = [str(x).strip() for x in (in_reply_to or []) if str(x).strip()]
+        reply_to_val = reply_list[0] if reply_list else ""
+        target_bridge = ""
+        if reply_list:
+            if any(r.upper().startswith(("TG-", "BOT_OUT_", "TG_IN_", "JUGGLINK_TG-")) for r in reply_list):
+                target_bridge = "telegram"
+            else:
+                for existing in self.list_messages():
+                    if existing.id in reply_list and existing.bridge_source:
+                        target_bridge = existing.bridge_source
+                        break
+        if not target_bridge:
+            if any("telegram" in str(r).lower() for r in (recipients or [])):
+                target_bridge = "telegram"
+            else:
+                target_bridge = "ai_bridge"
+
         payload: Dict[str, Any] = {
             "id": msg_id,
             "date": now.strftime("%Y-%m-%d"),
@@ -534,8 +578,13 @@ class BridgeStorage:
             "type": msg_type,
             "subject": subject_clean,
             "message": body_clean,
-            "in_reply_to": in_reply_to or [],
+            "in_reply_to": reply_list,
             "attachments": attachments or [],
+            "bridge_route": {
+                "origin": "jugglink_desk",
+                "reply_to": reply_to_val,
+                "target_bridge": target_bridge,
+            },
             "mode": "data_only",
             "no_auto_exec": True,
             "status": "sent",
@@ -616,6 +665,104 @@ class BridgeStorage:
                     )
             result[key] = entries
         return result
+
+    def write_bridge_heartbeat(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        raw_id = str(data.get("bridge_id") or "telegram_bot").strip()
+        bridge_id = re.sub(r"[^A-Za-z0-9_-]+", "_", raw_id).strip("_") or "telegram_bot"
+        now_iso = datetime.now().astimezone().isoformat(timespec="seconds")
+        payload: Dict[str, Any] = {
+            "bridge_id": bridge_id,
+            "label": str(data.get("label") or ("Telegram-бот JUGGLINK" if bridge_id == "telegram_bot" else bridge_id)).strip(),
+            "status": str(data.get("status") or "online").strip() or "online",
+            "updated_at": str(data.get("updated_at") or now_iso).strip(),
+            "meta": data.get("meta") if isinstance(data.get("meta"), dict) else {},
+        }
+        target = self.config.bridge_heartbeat_dir / f"{bridge_id}.json"
+        self._atomic_write_text(target, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+        return payload
+
+    def list_bridge_heartbeats(self, stale_after_sec: int = 300) -> List[Dict[str, Any]]:
+        hb_dir = self.config.bridge_heartbeat_dir
+        if not hb_dir.exists():
+            return []
+        now_ts = datetime.now(timezone.utc).timestamp()
+        items: List[Dict[str, Any]] = []
+        for f in sorted(hb_dir.glob("*.json")):
+            if is_temp_sync_file(f):
+                continue
+            try:
+                st = f.stat()
+                raw = json.loads(f.read_text(encoding="utf-8"))
+                if not isinstance(raw, dict):
+                    continue
+            except Exception:
+                continue
+            ref_ts = st.st_mtime
+            updated_at = str(raw.get("updated_at") or "").strip()
+            if updated_at:
+                try:
+                    dt = datetime.fromisoformat(updated_at)
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    ref_ts = dt.timestamp()
+                except ValueError:
+                    pass
+            age_sec = max(0, int(now_ts - ref_ts))
+            is_online = age_sec <= stale_after_sec
+            items.append({
+                "bridge_id": str(raw.get("bridge_id") or f.stem),
+                "label": str(raw.get("label") or f.stem),
+                "status": "online" if is_online else "standby",
+                "online": is_online,
+                "reported_status": str(raw.get("status") or ""),
+                "updated_at": updated_at or datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).astimezone().isoformat(timespec="seconds"),
+                "age_sec": age_sec,
+                "meta": raw.get("meta") if isinstance(raw.get("meta"), dict) else {},
+            })
+        return items
+
+    def save_inbound_bridge_message(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        body_clean = str(data.get("body") or data.get("message") or data.get("text") or "").strip()
+        atts = list(data.get("attachments") or [])
+        if not body_clean and not atts:
+            raise ValueError("Текст входящего мостового сообщения не может быть пустым.")
+        subject_clean = str(data.get("subject") or "").strip() or (body_clean.splitlines()[0][:80] if body_clean else "Вложение Telegram")
+        warnings = scan_sensitive_text(f"{subject_clean}\n{body_clean}", extra_terms=self.config.extra_sensitive_terms)
+        if warnings and not bool(data.get("allow_sensitive", False)):
+            raise ValueError(f"Предохранитель 152-ФЗ/секретов: обнаружено ({', '.join(warnings)}).")
+        now = datetime.now().astimezone()
+        msg_id = f"TG-{now.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}"
+        tg_user = str(data.get("tg_user") or data.get("tg_author") or data.get("telegram_user") or "").strip()
+        dept = str(data.get("department") or data.get("tg_topic") or data.get("channel_title") or "").strip()
+        reply_raw = data.get("reply_to") if data.get("reply_to") is not None else data.get("in_reply_to")
+        if isinstance(reply_raw, list):
+            in_reply = [str(x).strip() for x in reply_raw if str(x).strip()]
+        elif isinstance(reply_raw, str) and reply_raw.strip():
+            in_reply = [reply_raw.strip()]
+        else:
+            in_reply = []
+        payload: Dict[str, Any] = {
+            "id": msg_id,
+            "date": now.strftime("%Y-%m-%d"),
+            "created_at": now.isoformat(timespec="seconds"),
+            "source": str(data.get("source") or "telegram").strip() or "telegram",
+            "tg_user": tg_user,
+            "department": dept,
+            "from": f"{tg_user} (Telegram)" if tg_user else "Telegram-мост",
+            "to": data.get("to") or data.get("recipients") or ["Команда Джагл / Нейроку"],
+            "type": str(data.get("type") or "telegram_bridge_message"),
+            "subject": subject_clean,
+            "message": body_clean,
+            "in_reply_to": in_reply,
+            "attachments": atts,
+            "mode": "data_only",
+            "no_auto_exec": True,
+            "status": "received",
+        }
+        target = self.config.bridge_dir / f"{msg_id}.json"
+        self._atomic_write_text(target, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+        parsed = self._parse_message_file(target, set(), self._load_members_raw())
+        return {"ok": True, "message": parsed.to_dict() if parsed else payload, "filename": target.name}
 
     @staticmethod
     def _atomic_write_text(target: Path, content: str) -> None:

@@ -5,6 +5,7 @@ import json
 import os
 import secrets
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
@@ -12,6 +13,8 @@ from typing import Callable, Dict, List, Optional, Tuple
 from .config import HubConfig
 from .models import SentinelEvent
 from .storage import MESSAGE_SUFFIXES, is_temp_sync_file, sha256_file
+from .updater import parse_semver
+from .version import APP_VERSION
 
 
 MAX_HASH_BYTES = 2 * 1024 * 1024  # 2 МБ: для тяжёлых медиа/PDF в радаре используем быстрый отпечаток
@@ -51,12 +54,21 @@ class FolderSentinel:
         on_events: Optional[Callable[[List[SentinelEvent]], None]] = None,
         on_receipts_changed: Optional[Callable[[], None]] = None,
         on_update_changed: Optional[Callable[[], None]] = None,
+        on_disk_update_installed: Optional[Callable[[str], None]] = None,
+        local_version_file: Optional[Path] = None,
+        disk_update_settle_sec: float = 5.0,
         stability_passes: int = 2,
     ) -> None:
         self.config = config
         self._on_events = on_events
         self._on_receipts_changed = on_receipts_changed
         self._on_update_changed = on_update_changed
+        self._on_disk_update_installed = on_disk_update_installed
+        self._local_version_file = local_version_file or (Path(__file__).resolve().parents[2] / "VERSION.json")
+        self._disk_update_settle_sec = max(0.0, float(disk_update_settle_sec))
+        self._disk_update_seen_at: Optional[float] = None
+        self._disk_update_ver: str = ""
+        self._disk_update_triggered: bool = False
         self._stability_passes = max(1, stability_passes)
         self._lock = threading.Lock()
         self._stop_evt = threading.Event()
@@ -277,11 +289,41 @@ class FolderSentinel:
                 except Exception:
                     pass
 
+    def _check_installed_disk_version(self) -> None:
+        if self._disk_update_triggered or not self._on_disk_update_installed:
+            return
+        vf = self._local_version_file
+        if not vf.is_file():
+            self._disk_update_seen_at = None
+            self._disk_update_ver = ""
+            return
+        try:
+            raw = json.loads(vf.read_text(encoding="utf-8"))
+            disk_ver = str(raw.get("version") or "").strip() if isinstance(raw, dict) else ""
+        except Exception:
+            return
+        if not disk_ver or parse_semver(disk_ver) <= parse_semver(APP_VERSION):
+            self._disk_update_seen_at = None
+            self._disk_update_ver = ""
+            return
+        now_mono = time.monotonic()
+        if self._disk_update_ver != disk_ver or self._disk_update_seen_at is None:
+            self._disk_update_ver = disk_ver
+            self._disk_update_seen_at = now_mono
+            return
+        if (now_mono - self._disk_update_seen_at) >= self._disk_update_settle_sec:
+            self._disk_update_triggered = True
+            try:
+                self._on_disk_update_installed(disk_ver)
+            except Exception:
+                pass
+
     def _loop(self) -> None:
         try:
             self.scan_once(force_immediate=True)
             self._check_receipts_change()
             self._check_update_manifest_change()
+            self._check_installed_disk_version()
         except Exception:
             pass
         while not self._stop_evt.wait(self.config.poll_interval_sec):
@@ -289,6 +331,7 @@ class FolderSentinel:
                 self.scan_once(force_immediate=False)
                 self._check_receipts_change()
                 self._check_update_manifest_change()
+                self._check_installed_disk_version()
             except Exception:
                 continue
 

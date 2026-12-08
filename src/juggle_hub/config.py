@@ -16,14 +16,14 @@ ROLE_PRESETS: Dict[str, Dict[str, str]] = {
         "id": "member",
         "label": "Участник команды",
         "prefix": "TEAM",
-        "from_name": "Участник (Juggle Hub)",
+        "from_name": "Участник (JUGGLINK)",
         "own_prefixes": "TEAM-",
     },
     "ai_bridge": {
         "id": "ai_bridge",
         "label": "ИИ-Ассистент (Мост моделей)",
         "prefix": "JUGGLE",
-        "from_name": "ИИ-Ассистент (Juggle Hub)",
+        "from_name": "ИИ-Ассистент (JUGGLINK)",
         "own_prefixes": "JUGGLE-",
     },
 }
@@ -163,6 +163,10 @@ class HubConfig:
         return self.shared_meta_dir / "feedback"
 
     @property
+    def bridge_heartbeat_dir(self) -> Path:
+        return self.shared_meta_dir / "bridge_heartbeat"
+
+    @property
     def workspace_file(self) -> Path:
         return self.shared_meta_dir / "workspace.json"
 
@@ -194,23 +198,35 @@ class HubConfig:
     @property
     def radar_dirs(self) -> Dict[str, Path]:
         ws = self.load_workspace_config()
+        out: Dict[str, Path] = {}
+        seen_paths: set[str] = set()
         custom = ws.get("radar_dirs")
-        if isinstance(custom, dict) and custom:
-            out: Dict[str, Path] = {}
+        if isinstance(custom, dict):
             for label, rel in custom.items():
                 if isinstance(rel, str) and rel.strip():
-                    out[str(label)] = self.disk_root / Path(rel.strip())
-            if out:
-                return out
-        # Авто-обнаружение папок радара в ИИ_ВХОДЯЩИЕ / ИИ_ИСХОДЯЩИЕ
-        found: Dict[str, Path] = {}
+                    p = self.disk_root / Path(rel.strip())
+                    out[str(label)] = p
+                    seen_paths.add(os.path.normcase(str(p)))
+        # Авто-обнаружение новых папок в ИИ_ВХОДЯЩИЕ / ИИ_ИСХОДЯЩИЕ (вкл. ОТ_КАТИ_ДЛЯ_ИИ и ОТ_ИИ_ДЛЯ_КАТИ)
         for parent_name, icon in (("ИИ_ВХОДЯЩИЕ", "📥"), ("ИИ_ИСХОДЯЩИЕ", "📤")):
             pdir = self.disk_root / parent_name
             if pdir.is_dir():
                 for child in sorted(pdir.iterdir()):
                     if child.is_dir() and not child.name.startswith("."):
-                        found[f"{icon} {child.name}"] = child
-        return found
+                        key_norm = os.path.normcase(str(child))
+                        if key_norm not in seen_paths:
+                            out[f"{icon} {child.name}"] = child
+                            seen_paths.add(key_norm)
+        for default_label, default_rel in (
+            ("📥 ОТ_КАТИ_ДЛЯ_ИИ", "ИИ_ВХОДЯЩИЕ/ОТ_КАТИ_ДЛЯ_ИИ"),
+            ("📤 ОТ_ИИ_ДЛЯ_КАТИ", "ИИ_ИСХОДЯЩИЕ/ОТ_ИИ_ДЛЯ_КАТИ"),
+        ):
+            dp = self.disk_root / Path(default_rel)
+            key_norm = os.path.normcase(str(dp))
+            if key_norm not in seen_paths:
+                out[default_label] = dp
+                seen_paths.add(key_norm)
+        return out
 
     @property
     def state_file(self) -> Path:

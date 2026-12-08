@@ -1273,11 +1273,11 @@
       `<span class="city-roof-beacon ${c}" style="left:${x}%;top:${y}%"></span>`
     ).join("");
     stage.innerHTML = `
-      <img class="city-base-img" src="./city/city_akira_base.webp?v=264" alt="Джагл-Сити" draggable="false">
+      <img class="city-base-img" src="./city/city_akira_base.webp?v=266" alt="Джагл-Сити" draggable="false">
       <canvas class="city-depth-canvas" width="${W}" height="${H}"></canvas>
       <div class="city-ball-wrap" id="cityBallWrap">
         <div class="city-ball-screen" id="cityBallScreen">
-          <video class="city-ball-video" id="cityBallVideo" src="./city/ball_promo.mp4?v=264" autoplay loop muted playsinline preload="auto"></video>
+          <video class="city-ball-video" id="cityBallVideo" src="./city/ball_promo.mp4?v=266" autoplay loop muted playsinline preload="auto"></video>
           <div class="city-ball-scan"></div>
         </div>
       </div>
@@ -1293,7 +1293,7 @@
       <canvas class="city-fx-canvas" width="${W}" height="${H}"></canvas>
       <div class="city-baron-wrap" id="cityBaronWrap">
         <div class="city-baron-actor" id="cityBaronActor">
-          <img class="city-baron-sprite" src="./city/baron_roman.webp?v=264" alt="Барон Мюнхгаузер" draggable="false">
+          <img class="city-baron-sprite" src="./city/baron_roman.webp?v=266" alt="Барон Мюнхгаузер" draggable="false">
           ${buildSantaHatSvg()}
         </div>
       </div>
@@ -1317,7 +1317,7 @@
         </defs>
       </svg>
       <div class="city-fg-roof-wrap" id="cityFgRoofWrap">
-        <img class="city-fg-roof" src="./city/fg_roof.webp?v=264" alt="" draggable="false">
+        <img class="city-fg-roof" src="./city/fg_roof.webp?v=266" alt="" draggable="false">
         <canvas class="city-fg-canvas" width="${W}" height="${H}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;image-rendering:pixelated;"></canvas>
         ${buildRoofGarlandSvg()}
         ${beaconsHtml}
@@ -1349,13 +1349,13 @@
 
     const depthRenderer = createDepthRenderer(
       depthCanvas,
-      "./city/city_akira_base.webp?v=264",
-      "./city/city_depth.webp?v=264",
+      "./city/city_akira_base.webp?v=266",
+      "./city/city_depth.webp?v=266",
     );
     if (ballVideo) ballVideo.play().catch(() => {});
-    const sceneDepthAt = createDepthSampler("./city/city_depth.webp?v=264");
+    const sceneDepthAt = createDepthSampler("./city/city_depth.webp?v=266");
     const schoolHeadImg = new Image();
-    schoolHeadImg.src = "./city/school_robot_head.webp?v=264";
+    schoolHeadImg.src = "./city/school_robot_head.webp?v=266";
     const storeMarqueeCanvas = document.createElement("canvas");
     storeMarqueeCanvas.width = 480;
     storeMarqueeCanvas.height = 44;

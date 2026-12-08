@@ -293,6 +293,41 @@ def _install_zip_bytes(
                     shutil.copy2(item, dst)
             raise
 
+        if len(package_dir.parents) >= 2:
+            install_root = package_dir.parents[1]
+            dst_ver_file = install_root / "VERSION.json"
+            meta: Dict[str, Any] = {}
+            zip_ver_cand = src_pkg.parents[1] / "VERSION.json" if len(src_pkg.parents) >= 2 else None
+            zip_ver_file = (
+                zip_ver_cand
+                if (zip_ver_cand and zip_ver_cand.is_file())
+                else next(tmp_root.rglob("VERSION.json"), None)
+            )
+            for cand_ver in (dst_ver_file, zip_ver_file):
+                if cand_ver and cand_ver.is_file():
+                    try:
+                        loaded = json.loads(cand_ver.read_text(encoding="utf-8"))
+                        if isinstance(loaded, dict):
+                            meta.update(loaded)
+                    except Exception:
+                        pass
+            for transient_key in ("zip_file", "sha256", "zip_sha256", "release_notes"):
+                meta.pop(transient_key, None)
+            if not meta.get("name") or str(meta.get("name")).strip().lower() == "juggle hub":
+                meta["name"] = "JUGGLINK"
+            meta.setdefault("repo", get_github_repo())
+            meta.setdefault("mode", "data_only")
+            meta.setdefault("no_auto_exec", True)
+            meta["version"] = latest_version
+            try:
+                install_root.mkdir(parents=True, exist_ok=True)
+                dst_ver_file.write_text(
+                    json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+            except OSError:
+                pass
+
     return {
         "ok": True,
         "source": source,

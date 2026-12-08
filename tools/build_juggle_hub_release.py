@@ -92,10 +92,13 @@ def publish_to_shared_dir(
     zip_path: Path,
     sums_text: str,
     release_notes: str = "",
+    setup_exe: Path | None = None,
 ) -> None:
-    """Публикует JuggleHub.exe, juggle_hub_src.zip, SHA256SUMS.txt и VERSION.json в _JUGGLE_HUB."""
+    """Публикует JuggleHub.exe, JuggleHub_Setup.exe, juggle_hub_src.zip, SHA256SUMS.txt и VERSION.json в _JUGGLE_HUB."""
     publish_dir.mkdir(parents=True, exist_ok=True)
     _atomic_copy(rel_exe, publish_dir / "JuggleHub.exe")
+    if setup_exe and setup_exe.is_file():
+        _atomic_copy(setup_exe, publish_dir / "JuggleHub_Setup.exe")
     _atomic_copy(zip_path, publish_dir / zip_path.name)
     _atomic_write_text(publish_dir / "SHA256SUMS.txt", sums_text)
     meta = json.loads((ROOT / "VERSION.json").read_text(encoding="utf-8"))
@@ -140,7 +143,15 @@ def main() -> None:
         print(" ", line)
 
     if args.publish_dir:
-        publish_to_shared_dir(Path(args.publish_dir), rel_exe, zip_path, sums_text, release_notes=args.notes)
+        setup_cand = RELEASE_DIR / "JuggleHub_Setup.exe"
+        publish_to_shared_dir(
+            Path(args.publish_dir),
+            rel_exe,
+            zip_path,
+            sums_text,
+            release_notes=args.notes,
+            setup_exe=setup_cand if setup_cand.is_file() else None,
+        )
 
 
 if __name__ == "__main__":

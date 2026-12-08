@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Установка Juggle Hub</title>
+  <title>Установка JUGGLINK</title>
   <link rel="icon" type="image/png" href="./juggle_logo.png">
   <style>
     :root { --bg:#0b0d1b; --card:#15172e; --in:#1f2242; --border:#363366; --ink:#f2f4ff; --muted:#9ea7cc; --purple:#470b7c; --crimson:#eb412b; --accent:#f3921e; --err:#ff6b6b; }
@@ -50,9 +50,9 @@
   <div class="wizard">
     <div class="hero">
       <canvas id="brandCanvas" width="240" height="240" class="logo-canvas"></canvas>
-      <h1>Установка Juggle Hub</h1>
+      <h1>Установка JUGGLINK</h1>
       <div class="sub">3D Джагл-Сити · Мессенджер, Документы и ИИ-мост поверх Яндекс.Диска</div>
-      <span class="pill" id="relPill">GitHub: Akir0us/JuggleHub · проверка релиза...</span>
+      <span class="pill" id="relPill">JUGGLINK · проверка релиза...</span>
     </div>
 
     <div id="stepConfig">
@@ -64,9 +64,9 @@
       <div class="opts">
         <label class="chk"><input type="checkbox" id="optStartMenu" checked> <span>Создать ярлык в меню «Пуск»</span></label>
         <label class="chk"><input type="checkbox" id="optDesktop"> <span>Создать ярлык на Рабочем столе</span></label>
-        <label class="chk"><input type="checkbox" id="optLaunch" checked> <span>Запустить Juggle Hub сразу после установки</span></label>
+        <label class="chk"><input type="checkbox" id="optLaunch" checked> <span>Запустить JUGGLINK сразу после установки</span></label>
       </div>
-      <button class="btn-primary" id="btnInstall" type="button">🚀 Установить Juggle Hub</button>
+      <button class="btn-primary" id="btnInstall" type="button">🚀 Установить JUGGLINK</button>
     </div>
 
     <div class="prog-wrap" id="stepProgress" hidden>
@@ -119,7 +119,8 @@
     async function init() {
       const r = await fetch("/api/info").then((x) => x.json());
       $("dirInput").value = r.default_dir || "";
-      $("relPill").textContent = `GitHub: ${r.repo} · ${r.latest_tag || "последний релиз"}`;
+      const prefix = r.source === "local" ? "Яндекс.Диск: JUGGLINK" : `GitHub: ${r.repo}`;
+      $("relPill").textContent = `${prefix} · ${r.latest_tag || "последний релиз"}`;
     }
     $("btnBrowse").onclick = async () => {
       $("btnBrowse").disabled = true;

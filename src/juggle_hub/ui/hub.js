@@ -1,4 +1,4 @@
-/* Juggle Hub v2 — Telegram-style интерфейс поверх Яндекс.Диска */
+/* JUGGLINK v2 — Telegram-style интерфейс поверх Яндекс.Диска */
 const $ = (id) => document.getElementById(id);
 
 const EMOJIS = [
@@ -856,10 +856,13 @@ function renderMessages(scrollBottom = false) {
       : (m.integrity_status === "tampered"
         ? `<span class="sig-badge warn" title="Внимание: файл сообщения был изменён вручную после отправки!">${iconSvg("alert-triangle", 13)}<span>изменено вручную</span></span>`
         : "");
+    const tgBadge = m.bridge_source === "telegram"
+      ? `<span class="badge tg-bridge-pill">TG-мост</span>${m.bridge_dept ? `<span class="badge tg-dept-pill">${esc(m.bridge_dept)}</span>` : ""}`
+      : "";
     html += `<div class="msg-row ${isOut ? "out" : "in"}" data-msg-id="${esc(m.id)}" data-unread="${isUnreadIn ? "1" : "0"}" data-out-unseen="${isOut && !readers.length ? "1" : "0"}">
       ${isOut ? "" : avatarHtml(m.sender_role, m.sender, "av-sm")}
       <div class="bubble">
-        ${isOut ? "" : `<div class="bubble-author">${esc(m.sender)} ${isUnreadIn ? '<span class="badge new-pill">новое</span>' : ""}</div>`}
+        ${isOut ? "" : `<div class="bubble-author">${esc(m.sender)} ${tgBadge} ${isUnreadIn ? '<span class="badge new-pill">новое</span>' : ""}</div>`}
         ${reply}
         ${showSubj ? `<div class="bubble-subj">${esc(m.subject)}</div>` : ""}
         ${m.body ? `<div class="bubble-text">${esc(m.body)}</div>` : ""}
@@ -1086,7 +1089,7 @@ async function loadAll(scrollBottom = false) {
         const top = freshIncoming[0];
         const preview = top.subject || top.filename || "Новое сообщение";
         toast(`💬 О-оу! Письмо от ${top.sender}: ${preview}`);
-        sendBrowserNotification(`Juggle Hub · ${top.sender}`, preview);
+        sendBrowserNotification(`JUGGLINK · ${top.sender}`, preview);
       }
     }
 
@@ -1187,12 +1190,29 @@ function switchTab(tab) {
   if (tab === "sentinel") loadSentinelView();
 }
 
+let bootServerVersion = "";
+
 function connectSSE() {
   try {
     const es = new EventSource("/api/hub/events");
     es.addEventListener("hello", (ev) => {
-      const p = JSON.parse(ev.data || "{}");
-      if (p.sentinel) { state.sentinel = p.sentinel; updateSentinelBadge(p.sentinel); }
+      const data = JSON.parse(ev.data || "{}");
+      if (data.sentinel) { state.sentinel = data.sentinel; updateSentinelBadge(data.sentinel); }
+      if (data.version) {
+        if (!bootServerVersion) {
+          bootServerVersion = data.version;
+        } else if (data.version !== bootServerVersion) {
+          sessionStorage.setItem("juggle_just_updated", data.version);
+          window.location.replace(window.location.pathname + "?v=" + encodeURIComponent(data.version));
+          return;
+        }
+      }
+    });
+    es.addEventListener("update_installed", () => {
+      toast("🔄 Обновление устанавливается, окно перезагрузится автоматически...", true);
+    });
+    es.addEventListener("bridges_updated", () => {
+      if (!$("settingsModal")?.hidden) window._juggleRefreshBridges?.();
     });
     es.addEventListener("sentinel_events", (ev) => {
       if (!state.authenticated) return;
@@ -1208,7 +1228,7 @@ function connectSSE() {
         }
         const msg = `Новый файл на Диске (${nonBridge.length}): ${nonBridge[0].rel_path || ""}`;
         toast(`📄 ${msg}`);
-        sendBrowserNotification("Juggle Hub · Сторож", msg);
+        sendBrowserNotification("JUGGLINK · Сторож", msg);
       }
       loadAll(false);
     });
@@ -1309,7 +1329,7 @@ function bindUiEvents() {
   });
   $("btnSoundTest").addEventListener("click", () => {
     playIcqUhOh(true);
-    toast("О-оу! (звук входящего письма Juggle Hub)", true);
+    toast("О-оу! (звук входящего письма JUGGLINK)", true);
   });
   $("btnToggleSubject")?.addEventListener("click", () => {
     const inp = $("msgSubject");
@@ -1744,7 +1764,7 @@ function bindSupportAndUpdates() {
     if (updateAppliedVer) {
       banner.hidden = false;
       banner.classList.add("updated");
-      $("updateBannerTitle").textContent = `JuggleHub обновлён до v${updateAppliedVer}`;
+      $("updateBannerTitle").textContent = `JUGGLINK обновлён до v${updateAppliedVer}`;
       $("updateBannerMeta").textContent = "Перезапустите JuggleHub.exe, чтобы применить новую версию.";
       $("btnBannerApplyUpd").hidden = true;
       if (cityBtn) cityBtn.hidden = true;
@@ -1768,7 +1788,7 @@ function bindSupportAndUpdates() {
       if (dismissedUpdateVer !== u.latest_version) {
         banner.hidden = false;
         banner.classList.remove("updated");
-        $("updateBannerTitle").textContent = `Доступно обновление JuggleHub v${u.latest_version}`;
+        $("updateBannerTitle").textContent = `Доступно обновление JUGGLINK v${u.latest_version}`;
         const noteLine = String(u.release_notes || "").split(/\r?\n/).map((s) => s.trim()).find(Boolean) || "";
         const srcText = sourceLabel(u.source);
         $("updateBannerMeta").textContent = noteLine ? `${srcText} · ${noteLine}` : `${srcText} · текущая v${u.current_version}`;
@@ -1801,7 +1821,7 @@ function bindSupportAndUpdates() {
         stEl.textContent = `🎉 Доступна новая версия v${u.latest_version} (${sourceLabel(u.source)} · текущая v${u.current_version})`;
         $("updReleaseLink").href = u.release_url || "#";
         $("updActions").hidden = false;
-        if (!silent) toast(`⬆️ Доступно обновление JuggleHub v${u.latest_version}`);
+        if (!silent) toast(`⬆️ Доступно обновление JUGGLINK v${u.latest_version}`);
       } else if (u.status === "syncing") {
         stEl.textContent = `⏳ Версия v${u.latest_version} ещё синхронизируется в Яндекс.Диске...`;
         $("updActions").hidden = true;
@@ -1812,7 +1832,7 @@ function bindSupportAndUpdates() {
         stEl.textContent = `Репозиторий ${u.repo} подключён (релизов пока нет). Текущая версия v${u.current_version}.`;
         $("updActions").hidden = true;
       } else if (u.status === "offline") {
-        stEl.textContent = "GitHub сейчас недоступен — Juggle Hub работает автономно (проверяется _JUGGLE_HUB).";
+        stEl.textContent = "GitHub сейчас недоступен — JUGGLINK работает автономно (проверяется _JUGGLE_HUB).";
         $("updActions").hidden = true;
       } else {
         stEl.textContent = `✅ Установлена последняя версия v${u.current_version} (${sourceLabel(u.source)}).`;
@@ -1830,26 +1850,33 @@ function bindSupportAndUpdates() {
     updateApplying = true;
     const bBtn = $("btnBannerApplyUpd");
     const mBtn = $("btnApplyUpd");
+    const cBtn = $("btnCityUpdate");
+    const sBtn = $("btnSettingsApplyUpd");
     if (bBtn) { bBtn.disabled = true; bBtn.textContent = "⏳ Обновляю..."; }
     if (mBtn) { mBtn.disabled = true; mBtn.textContent = "⏳ Обновляю..."; }
-    $("updStatusText").textContent = "Проверяю SHA-256 и устанавливаю обновление...";
+    if (cBtn) { cBtn.disabled = true; cBtn.innerHTML = `${iconSvg("arrow-up", 15)}<span>Обновляю...</span>`; }
+    if (sBtn) { sBtn.disabled = true; sBtn.textContent = "⏳ Обновляю..."; }
+    $("updStatusText").textContent = "🔄 Обновление устанавливается, окно перезагрузится автоматически...";
+    if ($("settingsUpdStatus")) $("settingsUpdStatus").textContent = $("updStatusText").textContent;
+    toast("🔄 Обновление устанавливается, окно перезагрузится автоматически...", true);
     try {
       const res = await api("/api/hub/updates/apply", { method: "POST" });
       updateAppliedVer = res.updated_to || state.lastUpdateInfo?.latest_version || "";
-      $("updStatusText").textContent = `⏳ Обновлено до v${updateAppliedVer} (${sourceLabel(res.source)}) — перезапускаю сервер...`;
+      $("updStatusText").textContent = `🔄 Обновлено до v${updateAppliedVer} (${sourceLabel(res.source)}) — перезагрузка окна...`;
+      if ($("settingsUpdStatus")) $("settingsUpdStatus").textContent = $("updStatusText").textContent;
       $("updActions").hidden = true;
       renderUpdateBanner(state.lastUpdateInfo);
-      toast(`⏳ Обновление v${updateAppliedVer} установлено — перезапуск...`);
-      await new Promise((r) => setTimeout(r, 900));
+      await new Promise((r) => setTimeout(r, 700));
       let restarted = false;
-      for (let i = 0; i < 16; i += 1) {
+      for (let i = 0; i < 30; i += 1) {
         try {
           const r = await fetch(`/api/hub/health?t=${Date.now()}`, { cache: "no-store" });
           if (r.ok) {
             const h = await r.json();
-            if (!updateAppliedVer || h.version === updateAppliedVer) {
+            if (h && h.ok && h.version && (updateAppliedVer ? h.version === updateAppliedVer : h.version !== state.appVersion)) {
               restarted = true;
-              window.location.reload();
+              sessionStorage.setItem("juggle_just_updated", h.version);
+              window.location.replace(window.location.pathname + "?v=" + encodeURIComponent(h.version));
               return;
             }
           }
@@ -1861,11 +1888,13 @@ function bindSupportAndUpdates() {
       }
     } catch (err) {
       $("updStatusText").textContent = `❌ Ошибка обновления: ${err.message}`;
-      toast(`❌ Ошибка обновления: ${err.message}`);
+      toast(`❌ Ошибка обновления: ${err.message}`, true);
     } finally {
       updateApplying = false;
       if (bBtn) { bBtn.disabled = false; bBtn.textContent = "⬆️ Обновить в 1 клик"; }
       if (mBtn) { mBtn.disabled = false; mBtn.textContent = "⬆️ Обновить сейчас"; }
+      if (cBtn) { cBtn.disabled = false; }
+      if (sBtn) { sBtn.disabled = false; }
     }
   }
 
@@ -1878,7 +1907,7 @@ function bindSupportAndUpdates() {
   };
   $("btnSupport").addEventListener("click", () => openSupport("idea"));
   $("btnUpdate").addEventListener("click", () => { openSupport("idea"); checkUpdates(false); });
-  $("btnCityUpdate")?.addEventListener("click", () => { switchTab("chat"); openCityScreen(false); });
+  $("btnCityUpdate")?.addEventListener("click", runApplyUpdate);
   $("btnBannerDetails")?.addEventListener("click", () => { openSupport("idea"); checkUpdates(false); });
   $("btnDismissUpdate")?.addEventListener("click", () => {
     dismissedUpdateVer = state.lastUpdateInfo?.latest_version || "dismissed";
@@ -1892,7 +1921,7 @@ function bindSupportAndUpdates() {
   window._juggleApplyUpdate = runApplyUpdate;
   $("btnSendCrash").addEventListener("click", () => {
     const c = state.pendingCrash || {};
-    openSupport("crash", `Краш Juggle Hub v${c.app_version || state.appVersion}`, `Источник: ${c.source || "app"}\n\n${(c.traceback || "").slice(-600)}`);
+    openSupport("crash", `Краш JUGGLINK v${c.app_version || state.appVersion}`, `Источник: ${c.source || "app"}\n\n${(c.traceback || "").slice(-600)}`);
   });
   $("btnDismissCrash").addEventListener("click", async () => {
     $("crashBanner").hidden = true;
@@ -1925,7 +1954,7 @@ function bindSupportAndUpdates() {
     }
   });
   $("btnOpenGithubIssue").addEventListener("click", async () => {
-    const title = encodeURIComponent($("fbTitle").value.trim() || `[Juggle Hub v${state.appVersion}] Обратная связь`);
+    const title = encodeURIComponent($("fbTitle").value.trim() || `[JUGGLINK v${state.appVersion}] Обратная связь`);
     let bodyText = $("fbDesc").value.trim() || "Опишите проблему или идею:";
     if ($("fbIncludeLogs").checked) {
       try {
@@ -2621,9 +2650,38 @@ function syncSettingsUi() {
 function initSettingsModal() {
   const modal = $("settingsModal");
   if (!modal) return;
+  const loadBridgesStatus = async () => {
+    const busEl = $("bridgeBusStatus");
+    const tgEl = $("bridgeTgStatus");
+    const deskEl = $("bridgeDeskStatus");
+    const cntEl = $("bridgeTgCount");
+    if (!busEl || !tgEl) return;
+    try {
+      const st = await api("/api/hub/bridges/status");
+      const busOk = Boolean(st.bus?.active);
+      busEl.textContent = busOk ? "Активна" : "Папка не найдена";
+      busEl.className = `bridge-pill ${busOk ? "is-online" : "is-standby"}`;
+      const tgOnline = Boolean(st.telegram_bot?.online);
+      tgEl.textContent = tgOnline ? "Активен" : "Ожидание подключения бота в зале";
+      tgEl.className = `bridge-pill ${tgOnline ? "is-online" : "is-standby"}`;
+      if (deskEl) {
+        const deskOk = Boolean(st.updates_channel?.active);
+        deskEl.textContent = deskOk ? "Готов" : "Ожидание";
+        deskEl.className = `bridge-pill ${deskOk ? "is-online" : "is-standby"}`;
+      }
+      if (cntEl) cntEl.textContent = `Сообщений из Telegram: ${Number(st.tg_messages_count || 0)}`;
+    } catch (_) {
+      busEl.textContent = "Ошибка опроса";
+      tgEl.textContent = "Нет связи";
+    }
+  };
+  window._juggleRefreshBridges = loadBridgesStatus;
+  $("btnRefreshBridges")?.addEventListener("click", loadBridgesStatus);
+
   const openSettings = () => {
     syncSettingsUi();
     modal.hidden = false;
+    loadBridgesStatus();
   };
   const closeSettings = () => { modal.hidden = true; };
 
@@ -2721,7 +2779,7 @@ function initSettingsModal() {
       toast("🚫 Разрешите уведомления для этого окна", true);
       return;
     }
-    new Notification("Juggle Hub · Тест уведомлений", { body: "О-оу! Системные уведомления работают отлично.", icon: "./juggle_logo.png" });
+    new Notification("JUGGLINK · Тест уведомлений", { body: "О-оу! Системные уведомления работают отлично.", icon: "./juggle_logo.png" });
   });
   $("setDndMode")?.addEventListener("change", (e) => {
     state.dnd = e.target.checked;
@@ -2786,5 +2844,10 @@ bootApp().finally(() => {
     cityCtrl?.setUnreadCount(state.messages.filter((x) => x.sender_role !== state.role && !x.is_read).length);
   }
   splash.finish();
+  const justUpdatedVer = sessionStorage.getItem("juggle_just_updated");
+  if (justUpdatedVer) {
+    sessionStorage.removeItem("juggle_just_updated");
+    toast(`✅ Мессенджер автоматически обновлён до v${justUpdatedVer}!`, true);
+  }
 });
 connectSSE();
