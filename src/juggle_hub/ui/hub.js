@@ -1603,6 +1603,12 @@ function bindUiEvents() {
   $("btnLabExpand")?.addEventListener("click", () => setLabExpanded(!state.labExpanded));
   $("btnLabQuickNeo")?.addEventListener("click", () => { loadLabModule("neo_matrix", false); renderSidebar(); });
   $("btnLabQuickProg")?.addEventListener("click", () => { loadLabModule("neuroku_lab", false); renderSidebar(); });
+  $("btnLabNewTab")?.addEventListener("click", (e) => {
+    const mod = LAB_MODULES.find((m) => m.id === state.activeLabModule) || LAB_MODULES[0];
+    if (!mod) return;
+    const w = window.open(mod.url, "NeurokuLabAppWindow", "popup=yes,width=1480,height=920,resizable=yes,scrollbars=yes");
+    if (w) { e.preventDefault(); w.focus(); }
+  });
 
   async function openBridgeFileInWindows(relPath) {
     if (!relPath) return;

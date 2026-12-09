@@ -128,7 +128,9 @@ function updateSiteswapBadge(raw) {
   return parsed;
 }
 
-const paneState = { video: true, skel: true, neo: true, stats: true, controls: true };
+const isCompactEmbed = (typeof window !== "undefined") && ((window.self !== window.top) || window.innerWidth < 1360);
+const elTopPresetSelect = document.getElementById("nmTopPresetSelect");
+const paneState = { video: true, skel: true, neo: true, stats: !isCompactEmbed, controls: !isCompactEmbed };
 
 function syncPaneLayout() {
   if (elVideoPane) elVideoPane.classList.toggle("hidden", !paneState.video);
@@ -582,6 +584,17 @@ async function fetchPresets() {
       elPresetVideoSelect.value = curVal;
     }
   }
+  if (elTopPresetSelect) {
+    const curTop = elTopPresetSelect.value;
+    elTopPresetSelect.innerHTML = "";
+    for (const p of neoPresets) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.title || p.label || p.id;
+      elTopPresetSelect.appendChild(opt);
+    }
+    if (neoPresets.some((p) => p.id === curTop)) elTopPresetSelect.value = curTop;
+  }
   return neoPresets;
 }
 
@@ -620,6 +633,7 @@ async function loadPreset(presetId, opts = {}) {
   }
   if (!clip) return { ok: false, presetId: preset.id };
   if (elPresetVideoSelect && neoPresets.some((p) => p.id === preset.id)) elPresetVideoSelect.value = preset.id;
+  if (elTopPresetSelect && neoPresets.some((p) => p.id === preset.id)) elTopPresetSelect.value = preset.id;
   await openSplitDemoVideoWithClip(clip, {
     videoUrl: preset.video_url || "/api/neo_matrix/demo_video",
     title: preset.title || preset.label || "Эталон CV",
@@ -632,7 +646,12 @@ async function loadPreset(presetId, opts = {}) {
 
 if (elPresetVideoSelect) {
   elPresetVideoSelect.addEventListener("change", () => {
-    loadPreset(elPresetVideoSelect.value);
+    loadPreset(elPresetVideoSelect.value, { autoplay: true });
+  });
+}
+if (elTopPresetSelect) {
+  elTopPresetSelect.addEventListener("change", () => {
+    loadPreset(elTopPresetSelect.value, { autoplay: true });
   });
 }
 
@@ -1728,9 +1747,17 @@ window.__neoMatrixApp = {
   else timer = setTimeout(hide, 2400);
 })();
 
+if (typeof ResizeObserver !== "undefined" && hostEl) {
+  new ResizeObserver(() => {
+    scene3d.resize();
+    resizeAimCanvas();
+    resizeCvOverlayCanvas();
+  }).observe(hostEl);
+}
+
 fetchPresets().then(() => {
   if (neoPresets.length > 0) {
-    loadPreset(neoPresets[0].id, { autoplay: false }).catch(() => {});
+    loadPreset(neoPresets[0].id, { autoplay: true }).catch(() => {});
   }
 });
 loadParticipantsList();

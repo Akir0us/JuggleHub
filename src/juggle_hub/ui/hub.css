@@ -818,10 +818,10 @@ textarea::-webkit-scrollbar-thumb:hover, .events-list::-webkit-scrollbar-thumb:h
 
 .school-frame { width: 100%; height: 100%; border: none; display: block; background: #141722; }
 
-.app-shell.school-expanded { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+.app-shell.school-expanded { grid-template-columns: minmax(0, 1fr); gap: 0; }
 
 .app-shell.school-expanded .sidebar { display: none; }
-.app-shell.lab-expanded { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+.app-shell.lab-expanded { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .app-shell.lab-expanded .sidebar { display: none; }
 .demo-pill { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(243, 146, 30, 0.45); font-size: 10px; font-weight: 800; letter-spacing: 0.04em; vertical-align: middle; margin-left: 4px; }
 
