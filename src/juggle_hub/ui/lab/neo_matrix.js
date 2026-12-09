@@ -1705,7 +1705,7 @@ window.__neoMatrixApp = {
   loadProgress: loadParticipantProgress,
 };
 fetchPresets().then(() => {
-  if (neoPresets.length > 0 && new URLSearchParams(location.search).has("demo")) {
+  if (neoPresets.length > 0) {
     loadPreset(neoPresets[0].id, { autoplay: false }).catch(() => {});
   }
 });

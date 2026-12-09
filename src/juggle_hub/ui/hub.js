@@ -118,22 +118,22 @@ const SCHOOL_MODULES = [
 
 const LAB_MODULES = [
   {
-    id: "neuroku_lab",
-    title: "Нейроку Лаб (ДЕМО)",
-    sub: "9 ступеней, 3D-инструктор, когнитивные тесты",
-    headerTitle: "Нейроку Лаб · Программы и тесты",
-    headerSub: "Ознакомительное ДЕМО · 9 ступеней L1–L9, 3D-тренер и тесты без тяжёлого CV",
-    badge: "ДЕМО",
-    url: "./lab/index.html?demo=1&nosplash=1",
-  },
-  {
     id: "neo_matrix",
-    title: "Нео-Матрица 3D (ДЕМО)",
+    title: "🕶 Нео-Матрица 3D (ДЕМО)",
     sub: "Готовые видео + 2D скелет + физика Нео",
     headerTitle: "Нео-Матрица 3D · Видео и скелет",
     headerSub: "Ознакомительное ДЕМО · видео-пресеты, 3D-физика и сайтсвопы без GPU",
     badge: "ДЕМО",
     url: "./lab/neo_matrix.html?demo=1",
+  },
+  {
+    id: "neuroku_lab",
+    title: "🧬 Нейроку Лаб (ДЕМО)",
+    sub: "9 ступеней, 3D-инструктор, когнитивные тесты",
+    headerTitle: "Нейроку Лаб · Программы и тесты",
+    headerSub: "Ознакомительное ДЕМО · 9 ступеней L1–L9, 3D-тренер и тесты без тяжёлого CV",
+    badge: "ДЕМО",
+    url: "./lab/index.html?demo=1&nosplash=1",
   },
   {
     id: "partner_3d",
@@ -148,7 +148,7 @@ const LAB_MODULES = [
 
 const state = {
   tab: "chat",
-  activeLabModule: "neuroku_lab",
+  activeLabModule: "neo_matrix",
   labExpanded: false,
   activeSchoolModule: "finger_fitness",
 
@@ -1361,6 +1361,8 @@ function loadLabModule(modId, forceReload = false) {
   if ($("labHeaderTitle")) $("labHeaderTitle").textContent = mod.headerTitle || mod.title;
   if ($("labHeaderSub")) $("labHeaderSub").textContent = mod.headerSub || mod.sub;
   if ($("btnLabNewTab")) $("btnLabNewTab").href = mod.url;
+  $("btnLabQuickNeo")?.classList.toggle("accent", mod.id === "neo_matrix");
+  $("btnLabQuickProg")?.classList.toggle("accent", mod.id === "neuroku_lab");
   const frame = $("labDemoFrame");
   if (!frame) return;
   if (forceReload || frame.dataset.loadedMod !== mod.id) {
@@ -1599,6 +1601,8 @@ function bindUiEvents() {
   $("btnSchoolExpand")?.addEventListener("click", () => setSchoolExpanded(!state.schoolExpanded));
   $("btnLabReload")?.addEventListener("click", () => loadLabModule(state.activeLabModule, true));
   $("btnLabExpand")?.addEventListener("click", () => setLabExpanded(!state.labExpanded));
+  $("btnLabQuickNeo")?.addEventListener("click", () => { loadLabModule("neo_matrix", false); renderSidebar(); });
+  $("btnLabQuickProg")?.addEventListener("click", () => { loadLabModule("neuroku_lab", false); renderSidebar(); });
 
   async function openBridgeFileInWindows(relPath) {
     if (!relPath) return;
