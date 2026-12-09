@@ -112,6 +112,13 @@ def build_juggle_hub_router(service: JuggleHubService) -> APIRouter:
             raise HTTPException(status_code=404, detail="School asset not found")
         return FileResponse(target)
 
+    @router.get("/hub/lab/{fname:path}")
+    def hub_lab_asset(fname: str) -> FileResponse:
+        target = (ui_dir / "lab" / fname).resolve()
+        if not target.is_relative_to((ui_dir / "lab").resolve()) or not target.is_file():
+            raise HTTPException(status_code=404, detail="Lab asset not found")
+        return FileResponse(target)
+
     @router.get("/hub/juggle_logo.png")
     def hub_logo() -> FileResponse:
         return FileResponse(ui_dir / "juggle_logo.png", media_type="image/png")

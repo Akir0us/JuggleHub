@@ -1251,5 +1251,34 @@ class TestJuggleHub(unittest.TestCase):
             svc.stop()
 
 
+    def test_lab_demo_assets_video_range_and_traversal_guard(self) -> None:
+        svc = JuggleHubService(self.cfg, auto_start_sentinel=False)
+        srv, base = create_http_server(svc)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urlopen(base + "lab/index.html", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("ДЕМО", resp.read().decode("utf-8"))
+            with urlopen(base + "lab/neo_matrix.html", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("ДЕМО", resp.read().decode("utf-8"))
+            with urlopen(base + "lab/demo_suite/manifest.json", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                manifest = json.loads(resp.read().decode("utf-8"))
+                self.assertGreaterEqual(len(manifest.get("presets", [])), 3)
+            req = Request(base + "lab/demo_suite/combo_columns.mp4", headers={"Range": "bytes=0-15"})
+            with urlopen(req, timeout=5) as resp:
+                self.assertEqual(resp.status, 206)
+                self.assertEqual(len(resp.read()), 16)
+            with self.assertRaises(HTTPError) as ctx:
+                urlopen(base + "lab/../http_server.py", timeout=5)
+            self.assertEqual(ctx.exception.code, 404)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            svc.stop()
+
+
 if __name__ == "__main__":
     unittest.main()

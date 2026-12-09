@@ -1,0 +1,30 @@
+{
+  "schema": "neo-demo-suite-v1",
+  "mode": "demo_offline",
+  "presets": [
+    {
+      "id": "combo_columns",
+      "title": "1. Связка: Каскад + Колонны (3 мяча)",
+      "video_file": "combo_columns.mp4",
+      "clip_file": "combo_columns.json",
+      "fps": 29.97,
+      "frames": 473
+    },
+    {
+      "id": "bedroom_white3b",
+      "title": "2. Белые мячи в комнате (каскад 25 fps)",
+      "video_file": "bedroom_white3b.mp4",
+      "clip_file": "bedroom_white3b.json",
+      "fps": 25.0,
+      "frames": 250
+    },
+    {
+      "id": "beige_cascade",
+      "title": "3. Высокий каскад (динамика рук)",
+      "video_file": "beige_cascade.mp4",
+      "clip_file": "beige_cascade.json",
+      "fps": 30.0,
+      "frames": 302
+    }
+  ]
+}

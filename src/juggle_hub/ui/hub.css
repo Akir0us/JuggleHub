@@ -108,8 +108,10 @@ html, body { height: 100%; margin: 0; font-family: "Segoe UI", system-ui, sans-s
 .role-select { flex: 1; min-width: 0; background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); border-radius: 14px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; outline: none; }
 .role-select option { background: var(--surface); color: var(--ink); }
 
-.sb-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px 8px 4px; }
-.sb-tab { border: none; background: transparent; color: var(--muted); font-size: 11.8px; font-weight: 600; padding: 7px 4px; border-radius: 999px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; transition: background 0.16s ease, color 0.16s ease; }
+.sb-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 8px 6px 4px; }
+
+.sb-tab { border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; padding: 6px 2px; border-radius: 999px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; transition: background 0.16s ease, color 0.16s ease; }
+
 .sb-tab.active { background: var(--accent-soft); color: var(--accent); }
 .badge { background: var(--accent); color: #111; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px; flex-shrink: 0; align-self: center; line-height: 1.2; }
 .badge-muted { background: var(--surface-2); color: var(--ink); }
@@ -808,9 +810,18 @@ textarea::-webkit-scrollbar-thumb:hover, .events-list::-webkit-scrollbar-thumb:h
 .city-entered .city-title { animation: cityOpeningTitle 3s both; }
 @keyframes cityOpeningTitle { 0%, 100% { opacity: 0; } 20%, 72% { opacity: 1; } }
 #cityHud[hidden] { display: none; }
-
-/* ШКОЛА ЖОНГЛИРОВАНИЯ */
-.school-stage { flex: 1; min-height: 0; display: flex; background: #141722; overflow: hidden; }
-.school-frame { width: 100%; height: 100%; border: none; display: block; background: #141722; }
-.app-shell.school-expanded { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
-.app-shell.school-expanded .sidebar { display: none; }
+
+
+/* ШКОЛА ЖОНГЛИРОВАНИЯ */
+
+.school-stage { flex: 1; min-height: 0; display: flex; background: #141722; overflow: hidden; }
+
+.school-frame { width: 100%; height: 100%; border: none; display: block; background: #141722; }
+
+.app-shell.school-expanded { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+
+.app-shell.school-expanded .sidebar { display: none; }
+.app-shell.lab-expanded { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+.app-shell.lab-expanded .sidebar { display: none; }
+.demo-pill { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(243, 146, 30, 0.45); font-size: 10px; font-weight: 800; letter-spacing: 0.04em; vertical-align: middle; margin-left: 4px; }
+

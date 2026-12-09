@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="НЕЙРОКУ" />
+  <title>НЕЙРОКУ (ДЕМО) — Ознакомительная лаборатория</title>
+  <link rel="icon" type="image/png" href="logo_oxford.png" />
+  <link rel="stylesheet" href="styles.css?v=t83" />
+</head>
+<body>
+  <!-- Заставка при запуске (как по правилам гранта: фонд → бренд → ННГУ) -->
+  <div id="splashScreen" class="splash-screen" role="dialog" aria-label="Заставка НЕЙРОКУ">
+    <div class="splash-card">
+      <div class="splash-fund">
+        <span class="splash-fund-badge">СПОРТ ДЛЯ ВСЕХ</span>
+        <div class="splash-fund-text">
+          <strong>Благотворительный фонд Владимира Потанина</strong>
+          <span>Грантовая программа «Спорт для всех» • 2026–2027</span>
+        </div>
+      </div>
+
+      <div class="splash-brand-wrap">
+        <img src="neuroku_lockup.png" alt="НЕЙРОКУ — Кафедра психофизиологии ФСН ННГУ им. Н. И. Лобачевского" class="splash-lockup" />
+      </div>
+
+      <div class="splash-loader" aria-hidden="true"><div class="splash-loader-fill"></div></div>
+      <div class="splash-footer">
+        <span>Совместно с кафедрой психофизиологии ФСН ННГУ им. Н. И. Лобачевского</span>
+        <span class="splash-skip">Нажмите, чтобы продолжить →</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand" id="brandHome" title="Нажмите, чтобы показать заставку">
+      <div class="brand-logo" aria-hidden="true">
+        <img src="logo_oxford.png" alt="Лаборатория жонглирования" width="40" height="40" />
+      </div>
+      <div class="brand-text">
+        <h1><span>НЕЙРО<span style="color:var(--primary)">КУ</span></span> <span class="badge-beta" style="background:rgba(243,146,30,0.22);border:1px solid rgba(243,146,30,0.65);color:#fbbf24;">ДЕМО · БЕЗ ТЯЖЁЛОГО CV</span></h1>
+        <p class="brand-sub">Ознакомительный режим: видео-примеры, Нео 3D, упражнения 9 ступеней и тесты</p>
+      </div>
+    </div>
+
+    <nav class="main-nav" role="tablist" aria-label="Разделы программы">
+      <button class="nav-btn active" data-tab="start" role="tab" aria-selected="true"><span class="nav-num">1</span> Профиль</button>
+      <button class="nav-btn" data-tab="cognitive" role="tab" aria-selected="false"><span class="nav-num">2</span> Тесты</button>
+      <button class="nav-btn" data-tab="training" role="tab" aria-selected="false"><span class="nav-num">3</span> Тренировка</button>
+      <span class="nav-divider" aria-hidden="true"></span>
+      <button class="nav-btn nav-btn-sci" data-tab="research" role="tab" aria-selected="false"><span class="nav-num">4</span> Кабинет</button>
+      <button class="nav-btn nav-btn-sci" data-tab="ml" role="tab" aria-selected="false"><span class="nav-num">5</span> ИИ и обучение</button>
+    </nav>
+
+    <div class="status-group">
+      <span class="pill pill-subject" title="Текущий обезличенный участник">ID: <strong id="stepSubjectLabel">SUBJ-001</strong></span>
+      <span id="roleBadge" class="pill pill-info hidden" title="Текущая роль доступа (RBAC)">Исследователь</span>
+      <span id="backendStatus" class="pill pill-warn" title="Статус подключения к локальному SQLite-бэкенду">● Автономно</span>
+      <button id="btnInstallPwa" class="btn btn-secondary btn-sm hidden" title="Установить НЕЙРОКУ как приложение (PWA)">📲 Установить</button>
+      <button id="btnAuthToken" class="icon-btn hidden" title="Токен доступа API (JAGLI_API_TOKEN)" aria-label="Токен доступа API">🔐</button>
+      <button id="themeToggle" class="icon-btn" title="Переключить светлую / тёмную тему" aria-label="Сменить тему">🌙</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== ВКЛАДКА 1: ПРОФИЛЬ И СТАРТ ==================== -->
+    <section id="tab-start" class="tab-panel active">
+      <div class="hero-card">
+        <div class="hero-text">
+          <span class="eyebrow">Кафедра психофизиологии ФСН ННГУ им. Н. И. Лобачевского • 152-ФЗ</span>
+          <h2>НЕЙРО<span style="color:var(--primary)">КУ</span> — Лаборатория жонглирования</h2>
+          <p>
+            Платформа помогает мягко развивать координацию, панорамное зрение (фокус на <strong>Апекс</strong>)
+            и когнитивную выносливость. Видео <strong>не сохраняется</strong> — фиксируются только обезличенные координаты и научные метрики.
+          </p>
+          <div class="protocol-steps" aria-label="Этапы сессии">
+            <button type="button" class="step-pill active" data-goto-tab="start"><span>1</span> Профиль (ID)</button>
+            <span class="step-arrow" aria-hidden="true">→</span>
+            <button type="button" class="step-pill" data-goto-tab="cognitive" data-goto-phase="pre"><span>2</span> Тест ДО</button>
+            <span class="step-arrow" aria-hidden="true">→</span>
+            <button type="button" class="step-pill" data-goto-tab="training"><span>3</span> Жонглирование</button>
+            <span class="step-arrow" aria-hidden="true">→</span>
+            <button type="button" class="step-pill" data-goto-tab="cognitive" data-goto-phase="post"><span>4</span> Тест ПОСЛЕ и Δ</button>
+          </div>
+        </div>
+        <div class="hero-summary">
+          <div class="active-subject-box">
+            <div class="label">Текущий участник</div>
+            <div id="activeSubjectCode" class="big-id">SUBJ-001</div>
+            <div id="activeSubjectMeta" class="muted">Реабилитация ОДА • Сидя • 45–54</div>
+            <button id="btnStartProtocol" class="btn btn-primary btn-lg">
+              Начать сессию (Тест ДО) →
+            </button>
+            <button id="btnQuickDemo" class="btn btn-secondary btn-sm" style="margin-top:8px;width:100%" title="Демо-сценарий без камеры и шлема (T-32): сразу показывает работу трекера и метрик">
+              🚀 Демо без камеры (1 клик)
+            </button>
+            <a href="neo_matrix.html?demo=1" class="btn btn-secondary btn-sm" style="margin-top:6px;width:100%;display:inline-flex;justify-content:center;text-decoration:none;" title="Открыть 3D-матрицу Нео с готовыми видео и скелетом">
+              🕶 Нео-Матрица 3D + Видео (ДЕМО) →
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Выбор участника</h3>
+          <p class="muted">Выберите обезличенный профиль из базы или создайте новый.</p>
+          <div id="participantsList" class="participants-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Новый обезличенный профиль</h3>
+          <form id="participantForm" class="form-grid">
+            <label>
+              Код участника (без ФИО)
+              <input type="text" id="inputSubjectId" placeholder="SUBJ-004" maxlength="32" required />
+            </label>
+            <label>
+              Когорта исследования (ННГУ)
+              <select id="inputGroup">
+                <option value="G1_norm">G1 — Норма / студенты (60 чел.)</option>
+                <option value="G2_light">G2 — Лёгкие нарушения координации (60 чел.)</option>
+                <option value="G3a_kids_ovz">G3а — Дети с ОВЗ (30 чел., адаптивная)</option>
+                <option value="G3b_adults_svo">G3б — Взрослые / реабилитация и СВО (30 чел.)</option>
+              </select>
+            </label>
+            <label>
+              Положение при занятии
+              <select id="inputPosition">
+                <option value="standing">Стоя</option>
+                <option value="sitting">Сидя (адаптивный режим)</option>
+              </select>
+            </label>
+            <label>
+              Возрастной диапазон
+              <select id="inputAgeRange">
+                <option value="7-12">7–12 (дети)</option>
+                <option value="13-17">13–17 (подростки)</option>
+                <option value="18-24">18–24</option>
+                <option value="25-34" selected>25–34</option>
+                <option value="35-44">35–44</option>
+                <option value="45-54">45–54</option>
+                <option value="55+">55+</option>
+              </select>
+            </label>
+            <label>
+              Формат занятий
+              <select id="inputFormatMode">
+                <option value="offline" selected>Очно (зал / лаборатория)</option>
+                <option value="online">Онлайн (самостоятельно, G1)</option>
+              </select>
+            </label>
+            <label class="checkbox-row full-width">
+              <input type="checkbox" id="inputWaitlist" />
+              <span>Контрольная подгруппа отложенного старта (wait-list)</span>
+            </label>
+            <label class="checkbox-row full-width">
+              <input type="checkbox" id="inputConsent" checked required />
+              <span>Информированное согласие оформлено у оператора (152-ФЗ)</span>
+            </label>
+            <button type="submit" class="btn btn-secondary full-width">Создать и выбрать профиль</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 2: КОГНИТИВНЫЕ ТЕСТЫ ДО / ПОСЛЕ ==================== -->
+    <section id="tab-cognitive" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>Когнитивный замер: ДО и ПОСЛЕ тренировки</h2>
+          <p class="muted">Быстрая объективная проверка реакции и внимания (30–60 сек) для расчёта когнитивной дельты Δ.</p>
+        </div>
+        <div class="phase-switch" role="group" aria-label="Этап замера">
+          <button class="phase-btn active" data-phase="pre">Этап: ДО тренировки</button>
+          <button class="phase-btn" data-phase="post">Этап: ПОСЛЕ тренировки</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Тест 1: Реакция -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Тест 1. ПЗМР (зрительно-моторная реакция)</h3>
+            <span id="rtProgress" class="pill pill-info">0 / 5 попыток</span>
+          </div>
+          <p class="muted">Нажмите на поле сразу, как только оно станет <strong>зелёным</strong>.</p>
+          <div id="reactionPad" class="reaction-pad state-idle" role="button" tabindex="0">
+            <div class="reaction-label">Нажмите, чтобы начать тест</div>
+            <div class="reaction-sub">Замер с точностью до 1 мс</div>
+          </div>
+          <div class="test-stats-row">
+            <div>Среднее время: <strong id="rtMeanDisplay">—</strong></div>
+            <button id="btnResetRt" class="btn btn-ghost btn-sm">Сбросить</button>
+          </div>
+        </div>
+
+        <!-- Тест 2: Go/No-Go (протокол ННГУ без барьера чтения) -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Тест 2. Go / No-Go (тормозной контроль)</h3>
+            <span id="gngProgress" class="pill pill-info">0 / 16 стимулов</span>
+          </div>
+          <p class="muted"><strong>Зелёный круг ● (Go)</strong> — жмите быстро; <strong>красный крест ✕ (No-Go)</strong> — удержитесь от нажатия.</p>
+          <div id="gngPad" class="gng-pad state-idle" role="button" tabindex="0">
+            <div id="gngSymbol" class="gng-symbol">▶</div>
+            <div id="gngSub" class="reaction-sub">Нажмите поле или Пробел для старта (16 стимулов)</div>
+          </div>
+          <div class="test-stats-row">
+            <div>Go RT: <strong id="gngRtDisplay">—</strong> • Точность: <strong id="gngAccDisplay">—</strong> • Ошибки No-Go: <strong id="gngCommDisplay">0</strong></div>
+            <button id="btnResetGng" class="btn btn-ghost btn-sm">Сбросить</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Архивная карточка Струпа сохранена в DOM (hidden) для обратной совместимости -->
+      <div id="cardStroopLegacy" class="card hidden" aria-hidden="true">
+        <div class="card-head">
+          <h3>Архивная проба цвета</h3>
+          <span id="stroopProgress" class="pill pill-info">0 / 8 карточек</span>
+        </div>
+        <div class="stroop-stage">
+          <div id="stroopWord" class="stroop-word">Готовы?</div>
+          <button id="btnStartStroop" class="btn btn-primary">Старт</button>
+          <div id="stroopChoices" class="stroop-choices hidden">
+            <button class="stroop-btn" data-color="red" style="--c:#ef4444">Красный</button>
+            <button class="stroop-btn" data-color="blue" style="--c:#3b82f6">Синий</button>
+            <button class="stroop-btn" data-color="green" style="--c:#10b981">Зелёный</button>
+            <button class="stroop-btn" data-color="amber" style="--c:#f59e0b">Жёлтый</button>
+          </div>
+        </div>
+        <div class="test-stats-row">
+          <div>Точность: <strong id="stroopAccDisplay">—</strong> • Скорость: <strong id="stroopRtDisplay">—</strong></div>
+          <button id="btnResetStroop" class="btn btn-ghost btn-sm">Сбросить</button>
+        </div>
+      </div>
+
+      <!-- Фаза B (протокол ННГУ): Билатеральный теппинг -->
+      <div style="margin-top: 16px;">
+        <!-- Тест 3: Билатеральный теппинг -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Тест 3. Билатеральный теппинг (лабильность НС)</h3>
+            <span id="tapProgress" class="pill pill-info">Левая 10с → Правая 10с</span>
+          </div>
+          <p class="muted">Максимально быстрые ритмичные нажатия по 10 сек каждой рукой (клик по зоне или клавиши <code>F</code> левая / <code>J</code> правая).</p>
+          <div id="tapPad" class="tap-pad state-idle" role="button" tabindex="0">
+            <div id="tapMainLabel" class="reaction-label">Нажмите для старта — Левая рука (10 с)</div>
+            <div id="tapSubLabel" class="reaction-sub">Замер частоты (Гц) и межполушарной асимметрии L/R</div>
+          </div>
+          <div class="test-stats-row">
+            <div>L / R: <strong id="tapLRDisplay">—</strong> • Асимметрия: <strong id="tapAsymDisplay">—</strong></div>
+            <button id="btnResetTap" class="btn btn-ghost btn-sm">Сбросить</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ручной ввод моторных проб (T-50, Фаза B): Box & Block и 9-Hole Peg -->
+      <div class="card motor-manual-card" style="margin-top: 16px;">
+        <div class="card-head">
+          <h3>✋ Моторные пробы (ручной ввод оператора)</h3>
+          <span id="manualMotorPhasePill" class="pill pill-info">Этап: ДО тренировки</span>
+        </div>
+        <p class="muted">Клинические тесты ловкости кистей для протокола ННГУ. Введите показатели для выбранного этапа (ДО / ПОСЛЕ).</p>
+        <div class="motor-forms-grid">
+          <div class="motor-form-box">
+            <div class="motor-form-head">
+              <strong>Box &amp; Block Test</strong>
+              <span class="muted">число кубиков за 60 с</span>
+            </div>
+            <div class="motor-inputs-row">
+              <label>Левая рука (куб.)
+                <input type="number" id="bnbLeft" min="0" max="200" step="1" placeholder="напр. 54" />
+              </label>
+              <label>Правая рука (куб.)
+                <input type="number" id="bnbRight" min="0" max="200" step="1" placeholder="напр. 58" />
+              </label>
+            </div>
+            <div class="motor-form-footer">
+              <button type="button" id="btnSaveBnb" class="btn btn-primary btn-sm">Сохранить Box &amp; Block</button>
+              <span id="bnbStatus" class="muted motor-status">Не сохранено</span>
+            </div>
+          </div>
+
+          <div class="motor-form-box">
+            <div class="motor-form-head">
+              <strong>9-Hole Peg Test</strong>
+              <span class="muted">время выполнения, сек (меньше — лучше)</span>
+            </div>
+            <div class="motor-inputs-row">
+              <label>Левая рука (с)
+                <input type="number" id="nhptLeft" min="1" max="600" step="0.1" placeholder="напр. 21.4" />
+              </label>
+              <label>Правая рука (с)
+                <input type="number" id="nhptRight" min="1" max="600" step="0.1" placeholder="напр. 19.8" />
+              </label>
+            </div>
+            <div class="motor-form-footer">
+              <button type="button" id="btnSaveNhpt" class="btn btn-primary btn-sm">Сохранить 9-Hole Peg</button>
+              <span id="nhptStatus" class="muted motor-status">Не сохранено</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Сводка Дельты ДО -> ПОСЛЕ -->
+      <div class="card delta-card">
+        <div class="card-head">
+          <h3>Сравнение ДО → ПОСЛЕ (текущая сессия: <span id="cognitiveSubjectBadge">SUBJ-001</span>)</h3>
+          <button id="btnGoTraining" class="btn btn-primary">Перейти к тренировке →</button>
+        </div>
+        <div class="delta-grid">
+          <div class="delta-box">
+            <span class="label">Реакция ДО</span>
+            <strong id="deltaRtPre">—</strong>
+          </div>
+          <div class="delta-box">
+            <span class="label">Реакция ПОСЛЕ</span>
+            <strong id="deltaRtPost">—</strong>
+          </div>
+          <div class="delta-box highlight">
+            <span class="label">Прирост скорости (Δ)</span>
+            <strong id="deltaRtDiff">Пройдите оба этапа</strong>
+          </div>
+          <div class="delta-box highlight">
+            <span class="label">Go/No-Go / Теппинг / Моторные пробы</span>
+            <strong id="deltaStroopDiff">—</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 3: ТРЕНИРОВКА И ДАТЧИКИ ==================== -->
+    <section id="tab-training" class="tab-panel">
+      <div class="training-layout">
+        <!-- Левая колонка: Видео / Симуляция + Управление -->
+        <div class="card stage-card">
+          <div class="stage-toolbar">
+            <div class="mode-pills">
+              <button id="btnModeSim" class="pill-btn active">🧍 3D-инструктор</button>
+              <button id="btnModeCv" class="pill-btn">🤖 Демо CV</button>
+              <button id="btnModeCam" class="pill-btn">📷 Камера + ИИ</button>
+            </div>
+            <div class="toolbar-right">
+              <select id="selectCamera" class="level-compact-select hidden" aria-label="Камера" title="Выбор веб-камеры для живого CV">
+                <option value="0">Камера #0</option>
+              </select>
+              <select id="selectLevel" class="level-compact-select" aria-label="Ступень методики (L1–L9)">
+                <option value="L1">L1 — Моторный образ (0–1 мяч)</option>
+                <option value="L2">L2 — 1 мяч: импульс и локоть ≈90°</option>
+                <option value="L3">L3 — 1 мяч: хлопки / касания (N−1)</option>
+                <option value="L4">L4 — Разметка XY («Коробочка», «∞»)</option>
+                <option value="L5">L5 — Dual-task: баланс и под ногой</option>
+                <option value="L6">L6 — Калибровка перехвата (апекс)</option>
+                <option value="L7">L7 — 2 мяча: синхрон → асинхрон</option>
+                <option value="L8">L8 — Пальцевый праксис (2 из 1 руки)</option>
+                <option value="L9" selected>L9 — Каскад 3 мячами + Siteswap</option>
+              </select>
+              <button id="btnPlacement" class="btn btn-secondary btn-sm" title="Экспресс-тест 1→2→3 мяча (L2 → L7 → L9) по 20 секунд — программа подберёт стартовую ступень">🎯 Тест</button>
+              <button id="btnRecord" class="btn btn-ghost btn-sm" title="Запись канваса сцены с оверлеем (в автономном веб-режиме камеры — сырой поток) в webm">● Запись</button>
+              <button id="btnCoachSound" class="btn btn-ghost btn-sm" title="Голос и сигналы тренера (T-21), по умолчанию выключены">🔕 Звук: ВЫКЛ</button>
+            </div>
+          </div>
+
+          <!-- Панель калибровки живой камеры + 120 FPS + 2-я боковая камера + 3D-напарник (T-47..T-60) -->
+          <div id="camConfigBar" class="cam-config-bar hidden">
+            <label class="cam-only" title="Вариант 1: USB-камера на сервере (дома/мощный ПК, 60–120 FPS). Вариант 2: камера этого ноутбука/смартфона с отправкой на сервер по WebSocket.">Источник:
+              <select id="selectCamSource" class="level-compact-select">
+                <option value="server" selected>💻 Сервер (USB)</option>
+                <option value="client">🌐 Это устройство (Облако / Смартфон)</option>
+              </select>
+            </label>
+            <button id="btnFlipMobileCam" type="button" class="btn btn-ghost btn-sm hidden" title="Переключить фронтальную / тыловую камеру смартфона">🔄 Фронтальная</button>
+            <span id="remoteRttBadge" class="pill pill-info hidden" title="Задержка и частота потока клиентской камеры до сервера">🌐 WS: —</span>
+            <label class="cam-only" title="Частота захвата основной камеры (120 FPS использует DSHOW+MJPG 1280×720 для сверхточного Normalized Jerk)">FPS:
+              <select id="selectCamFps" class="level-compact-select">
+                <option value="0" selected>Авто</option>
+                <option value="120">120 FPS (Jerk/Спорт)</option>
+                <option value="60">60 FPS</option>
+                <option value="30">30 FPS</option>
+              </select>
+            </label>
+            <label class="cam-only" title="Одновременная 2-я камера сбоку 90° (плоскость Z,Y: стабильность плоскости броска и угол локтя, строго в RAM)">Бок 90°:
+              <select id="selectSideCamera" class="level-compact-select">
+                <option value="" selected>Выкл (1 камера)</option>
+              </select>
+            </label>
+            <label class="cam-only">Детектор:
+              <select id="selectCvMode" class="level-compact-select">
+                <option value="color" selected>Цвет (HSV)</option>
+                <option value="ai">Нейросеть (AI)</option>
+              </select>
+            </label>
+            <label class="cam-only">Мячи:
+              <select id="selectBallColors" class="level-compact-select">
+                <option value="orange,yellow,green" selected>Оранж + Жёлт + Зел</option>
+                <option value="orange">Только оранжевые</option>
+                <option value="yellow">Только жёлтые</option>
+                <option value="green">Только зелёные</option>
+                <option value="red">Только красные</option>
+                <option value="blue">Только синие</option>
+              </select>
+            </label>
+            <label class="cam-check cam-only" title="Повышает порог насыщенности S ≥ 165, чтобы трекер не реагировал на кожу лица">
+              <input type="checkbox" id="chkAntiSkin" checked />
+              <span>Анти-кожа (S≥165)</span>
+            </label>
+            <label class="cam-check cam-only" title="Умное подавление статичного фона, ламп, лица и подтверждение треков (T-51)">
+              <input type="checkbox" id="chkSmartFilter" checked />
+              <span>🧠 Анти-фон</span>
+            </label>
+            <label class="cam-check cam-partner-check" title="Показывать 3D-напарника рядом с камерой/Демо CV с солидарным падением и эмпатичным подъёмом мяча (T-60)">
+              <input type="checkbox" id="chkPartner3d" checked />
+              <span>🤝 3D-напарник (солидарность)</span>
+            </label>
+            <button id="btnMagnetBall" type="button" class="btn btn-magnet btn-sm cam-only" title="Включить центральную зону автозахвата мяча по удержанию (1.2 сек), Пробелу или клику">🧲 Захватить мяч</button>
+            <label class="cam-check cam-only" title="Сохранять стандартные цветовые пресеты вместе с примагниченными мячами">
+              <input type="checkbox" id="chkKeepPresets" />
+              <span>+ пресеты</span>
+            </label>
+            <button id="btnMagnetReset" type="button" class="btn btn-ghost btn-sm hidden cam-only" title="Сбросить захваченные цвета мячей">↺ Сброс магнита</button>
+            <button id="btnPopoutCam" type="button" class="btn btn-secondary btn-sm cam-only" title="Открыть крупное отдельное переносимое окно камеры">🪟 Отдельное окно</button>
+            <button id="btnWideStage" type="button" class="btn btn-ghost btn-sm" title="Развернуть видео во всю ширину окна">⛶ Крупно</button>
+          </div>
+          <div id="calChipsMain" class="cal-chips-bar hidden" aria-label="Примагниченные мячи"></div>
+
+          <!-- Полоса статуса обработки видео в прямом эфире -->
+          <div id="cvPipelineBar" class="pipeline-strip">
+            <span class="pipe-node active" id="pipeSrc">● Источник: 3D-инструктор</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-node" id="pipeDet">Детектор 3 мячей (60 Гц)</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-node" id="pipeHands">MediaPipe Руки (30 Гц)</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-node" id="pipeApex">Апекс + Метрики → SQLite</span>
+          </div>
+
+          <!-- T-57: 9 ступеней методики «Джагл» (L1..L9), срез T0/T1/T2 и адаптация -->
+          <div class="level-panel" id="levelPanel">
+            <div id="stepLadder" class="step-ladder" role="tablist" aria-label="9 ступеней методики обучения"></div>
+            <div class="level-panel-row">
+              <div class="level-panel-main">
+                <span id="levelGoal" class="level-goal"></span>
+                <span id="levelAdvance" class="muted level-advance"></span>
+                <span id="levelAdaptHint" class="level-adapt-hint hidden"></span>
+              </div>
+              <div class="level-panel-badges">
+                <span id="sittingChip" class="pill pill-info hidden" title="Профиль участника — положение сидя">Сидячий режим</span>
+                <span id="placementStatus" class="pill pill-warn hidden"></span>
+              </div>
+            </div>
+            <div class="level-protocol-bar">
+              <label class="level-mini-field">Срез:
+                <select id="selectVisit" class="level-compact-select">
+                  <option value="training" selected>Тренировка</option>
+                  <option value="T0">T0 (До курса)</option>
+                  <option value="T_mid">T_mid (3–4 нед.)</option>
+                  <option value="T1">T1 (После 32 зан.)</option>
+                  <option value="T2">T2 (Сохранность, 1 мес.)</option>
+                  <option value="T1_post">T1_post (Wait-list после курса)</option>
+                  <option value="T2_post">T2_post (Wait-list сохранность)</option>
+                </select>
+              </label>
+              <label class="level-mini-field">Проба:
+                <select id="selectProbeType" class="level-compact-select" title="Q2: эталонная проба L2–L3 одинакова для всех групп во всех точках T0/T1/T2">
+                  <option value="training" selected>Тренировка</option>
+                  <option value="baseline_ref">Эталон L2–L3 (1 мяч, L/R)</option>
+                  <option value="max_siteswap">Макс. паттерн (T1/T2)</option>
+                </select>
+              </label>
+              <label class="level-mini-field">Адаптация:
+                <select id="selectAdaptation" class="level-compact-select">
+                  <option value="standard" selected>Стандарт</option>
+                  <option value="silent_touch">Тихие касания (3б)</option>
+                  <option value="visual_metronome">Визуальный ритм (3б)</option>
+                  <option value="seated_orthosis">Сидя / ортезы (3а/3б)</option>
+                  <option value="with_support">С опорой</option>
+                  <option value="tactile_balls">Тактильные мячи (3а/3б)</option>
+                </select>
+              </label>
+              <label class="level-mini-field">Зачёт:
+                <select id="selectMastery" class="level-compact-select" title="Решение инструктора об освоении ступени (Q1)">
+                  <option value="in_progress" selected>В работе</option>
+                  <option value="passed">✓ Освоено</option>
+                  <option value="adapted_pass">✓ Освоено адапт.</option>
+                </select>
+              </label>
+              <label class="cam-check" id="instructorPassWrap" title="Ручное подтверждение освоения ступени инструктором (особенно для L1, L3, L5, L8)">
+                <input type="checkbox" id="chkInstructorPass" />
+                <span>✓ Зачёт инструктора</span>
+              </label>
+              <input type="text" id="inputSafetyNote" class="level-compact-select" maxlength="240" placeholder="Самочувствие/утомление (без ПДн)" title="Короткая обезличенная отметка об утомлении и комфорте (Q1, строго без ПДн)" style="min-width:190px" />
+            </div>
+          </div>
+
+          <div class="viewport-wrap" id="viewportWrap">
+            <div id="magnetBannerMain" class="magnet-banner-main">
+              <span id="magnetBannerMainText">🧲 Поднесите мяч в круг и держите 1.2 сек (или кликните по мячу)</span>
+              <button id="btnCaptureCenterMain" type="button" class="btn-capture-center">🎯 Захватить сразу (Пробел)</button>
+              <button id="btnHideCaptureMain" type="button" class="btn-hide-capture">✕ Скрыть прицел</button>
+            </div>
+            <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
+            <img id="cvMjpegImg" class="hidden" alt="Живой видеопоток CV">
+
+            <div id="cvStageWrap" class="cv-stage-wrap hidden">
+              <div id="cvPipHeader" class="pip-mini-header hidden">
+                <span id="cvPipTitle" class="pip-mini-title">📷 Камера + ИИ</span>
+                <button type="button" id="btnSwapPipFromCam" class="pip-mini-btn" title="Поменять местами камеру и 3D-напарника">⇄ Поменять местами</button>
+              </div>
+              <div id="cvStageGrid" class="cv-stage-grid">
+                <div class="cv-pane-front">
+                  <canvas id="stageCanvas" width="960" height="540"></canvas>
+                  <span id="cvFrontBadge" class="cv-cam-badge hidden">Фронт X,Y · — FPS</span>
+                </div>
+                <div id="cvSidePane" class="cv-pane-side hidden">
+                  <img id="cvSideMjpegImg" class="cv-side-mjpeg" alt="Боковая камера 90° (Z,Y)">
+                  <span id="cvSideBadge" class="cv-cam-badge cv-cam-badge-side">Сбоку 90° · — FPS</span>
+                  <span id="cvSideMetricsBadge" class="cv-side-metrics hidden">Z-плоск: — • Локоть: —</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="stage3dWrap" class="stage-3d-wrap">
+              <div id="stage3dPipHeader" class="pip-mini-header hidden">
+                <span class="pip-mini-title">🤝 3D-напарник</span>
+                <div class="pip-mini-actions">
+                  <button type="button" id="btnPipTestDrop" class="pip-mini-btn pip-mini-icon" title="Тест солидарного падения">🫣</button>
+                  <button type="button" id="btnSwapPip" class="pip-mini-btn" title="Поменять местами 3D-напарника и камеру">⇄ Поменять местами</button>
+                </div>
+              </div>
+              <div class="stage-3d-hud-top">
+                <div class="hud3d-group" role="group" aria-label="Ракурс камеры 3D">
+                  <button type="button" class="hud3d-btn active" data-cam-preset="front" title="Основной вертикальный вид спереди">Спереди</button>
+                  <button type="button" class="hud3d-btn" data-cam-preset="threeQuarter" title="Объёмный ракурс ¾">¾ Объём</button>
+                  <button type="button" class="hud3d-btn" data-cam-preset="pov" title="Вид со спины (корпус полупрозрачный, кисти и мячи 100% чёткие)">👁 Со спины</button>
+                  <button type="button" class="hud3d-btn" data-cam-preset="hands" title="Крупный план ладоней и 5 пальцев">Кисти</button>
+                </div>
+                <div class="hud3d-group" role="group" aria-label="Скорость, поза и 2-й монитор">
+                  <button type="button" class="hud3d-btn" data-sim-speed="0.25" title="Замедление 0.25× для разбора пальцев">0.25×</button>
+                  <button type="button" class="hud3d-btn" data-sim-speed="0.5" title="Замедление 0.5×">0.5×</button>
+                  <button type="button" class="hud3d-btn active" data-sim-speed="1" title="Нормальный темп 1:1 с BPM">1×</button>
+                  <button type="button" id="btn3dPause" class="hud3d-btn" title="Пауза / Показ 3D-разбора без записи в БД">⏸ Пауза</button>
+                  <button type="button" id="btn3dStep" class="hud3d-btn" title="Шагнуть вперёд на 0.08 такта для разбора момента ловли">+Кадр</button>
+                  <button type="button" id="btn3dPosture" class="hud3d-btn" title="Быстрое переключение позы 3D-инструктора в 1 клик (Стоя / Сидя)">🧍 Стоя</button>
+                  <button type="button" id="btn3dTestDrop" class="hud3d-btn" title="Запустить демонстрацию солидарного падения и эмпатичного подъёма мяча">🫣 Тест падения</button>
+                  <button type="button" id="btn3dGuides" class="hud3d-btn active" title="Показать/скрыть плоскость броска, дуги, кольца ловли и углы локтей">📐 Ориентиры</button>
+                  <button type="button" id="btn3dPopout" class="hud3d-btn hud3d-popout-btn" title="Открыть вертикальное окно 3D-напарника для вывода на второй монитор (живая синхронизация)">🪟 2-й монитор</button>
+                  <a href="neo_matrix.html" target="_blank" class="hud3d-btn" style="text-decoration:none" title="Открыть интерактивную Физическую Матрицу с Нео (3D-перехват, рогатка, камера)">🕶 Матрица Нео</a>
+                </div>
+              </div>
+              <div id="stage3dHost" class="stage-3d-host" aria-label="Интерактивный 3D-инструктор жонглирования (вертикальный формат)">
+                <div id="stage3dClapBadge" class="stage-3d-clap-badge hidden">👏 ХЛОПОК В АПЕКСЕ!</div>
+                <div id="stage3dDropBanner" class="stage-3d-drop-banner hidden">🤝 Солидарное падение — спокойно поднимаем!</div>
+              </div>
+              <div class="stage-3d-hud-bottom">
+                <div class="hud3d-phases">
+                  <span id="hud3dPhaseR" class="hud3d-pill phase-rest">П: ОТДЫХ (90°)</span>
+                  <span id="hud3dPhaseL" class="hud3d-pill phase-rest">Л: ОТДЫХ (90°)</span>
+                </div>
+                <span id="hud3dMeta" class="hud3d-meta">L9 (333) • 3 м. • 120 BPM • 1×</span>
+                <button type="button" id="btn3dWheelMode" class="hud3d-btn active" title="Переключение действия колёсика мыши: поворот 360° или зум (зажатое колёсико и ЛКМ всегда вращают; Ctrl+колесо = зум)">🖱 Колесо: Вращать</button>
+              </div>
+            </div>
+            <div id="coachToast" class="coach-toast">
+              <span class="coach-icon">🧠</span>
+              <span id="coachMessage">Смотрите мягко в зону Апекса (верх дуги), не провожайте мяч глазами до руки.</span>
+            </div>
+          </div>
+
+          <div class="stage-controls stage-controls-big">
+            <button id="btnToggleRun" class="btn btn-primary btn-stage-lg">▶ Старт сессии</button>
+            <button id="btnQuickTestStage" type="button" class="btn btn-secondary btn-stage-lg" title="Входной тест 1→2→3 мяча">🎯 Тест</button>
+            <button id="btnMetronome" class="btn btn-secondary btn-sm">🎵 Метроном: ВЫКЛ</button>
+            <button id="btnVisualMetro" class="btn btn-ghost btn-sm" title="Беззвучный визуальный ритм по BPM (адаптация для подкогорты 3б / без резких звуков)">👁 Визуальный ритм: ВЫКЛ</button>
+            <label class="bpm-control">
+              <span id="bpmVal">110</span> BPM
+              <input type="range" id="bpmRange" min="70" max="160" value="110" />
+            </label>
+            <button id="btnSaveSession" class="btn btn-success btn-stage-lg btn-save-right">💾 Сохранить → Тест ПОСЛЕ</button>
+          </div>
+
+          <div class="technique-hints">
+            <div class="hint-chip"><span>👁️</span> <div><strong>Взгляд в Апекс</strong><small>Смотрите в верхнюю точку дуги — включается панорамное зрение</small></div></div>
+            <div class="hint-chip"><span>💪</span> <div><strong>Локти у корпуса</strong><small>Плечи расслаблены, бросок мягкий из предплечья</small></div></div>
+            <div class="hint-chip"><span>🥁</span> <div><strong>Ритм важнее темпа</strong><small>Используйте метроном для ровных интервалов</small></div></div>
+          </div>
+
+          <!-- T-20: сайтсвоп-конструктор с математическим аниматором стикмена -->
+          <div id="siteswapPanel" class="siteswap-panel hidden">
+            <div class="siteswap-head">
+              <strong>Сайтсвоп-аниматор стикмена (как Juggling Lab)</strong>
+              <div class="siteswap-input-wrap">
+                <input type="text" id="siteswapInput" value="333" maxlength="10" placeholder="333, 441, 531…" aria-label="Паттерн сайтсвопа" />
+                <button id="btnApplySiteswap" class="btn btn-primary btn-sm">Показать трюк</button>
+              </div>
+            </div>
+            <div class="siteswap-chips">
+              <button class="ss-chip active" data-ss="333">333 Каскад</button>
+              <button class="ss-chip" data-ss="441">441 Волна</button>
+              <button class="ss-chip" data-ss="531">531 Ступени</button>
+              <button class="ss-chip" data-ss="552">552 Вспышка</button>
+              <button class="ss-chip" data-ss="423">423 W-ритм</button>
+            </div>
+            <div id="siteswapList"></div>
+            <small id="siteswapValidation" class="muted">Математика паттерна 333: валиден • 3 мяча • высота h ∝ (s − d)²</small>
+          </div>
+        </div>
+
+        <!-- Правая колонка: Метрики + Телеметрия ЭЭГ / ESP32 / M5Stack -->
+        <div class="side-stack">
+          <div class="card">
+            <div class="card-head">
+              <h3>Метрики техники (Real-time)</h3>
+              <span id="mTechBadge" class="pill pill-info">Ожидание</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-tile">
+                <span class="label">Броски / Ловли</span>
+                <strong id="mThrowsCatches" class="num">0 / 0</strong>
+              </div>
+              <div class="metric-tile">
+                <span class="label">Падения (дропы)</span>
+                <strong id="mDrops" class="num">0</strong>
+              </div>
+              <div class="metric-tile">
+                <span class="label">Симметрия рук</span>
+                <strong id="mSymmetry" class="num">0%</strong>
+                <div class="mini-bar"><div id="barSymmetry" class="mini-bar-fill fill-teal" style="width:0%"></div></div>
+              </div>
+              <div class="metric-tile">
+                <span class="label">Ритмичность</span>
+                <strong id="mRhythm" class="num">0%</strong>
+                <div class="mini-bar"><div id="barRhythm" class="mini-bar-fill fill-indigo" style="width:0%"></div></div>
+              </div>
+              <div class="metric-tile">
+                <span class="label">Апекс (стабильность)</span>
+                <strong id="mApex" class="num">0.00</strong>
+              </div>
+              <div class="metric-tile accent">
+                <span class="label">Индекс техники <span id="mStars" class="stars-inline">☆☆☆</span></span>
+                <strong id="mTechIndex" class="num">0 / 100</strong>
+                <div class="mini-bar"><div id="barTech" class="mini-bar-fill fill-primary" style="width:0%"></div></div>
+              </div>
+              <div class="metric-tile" title="Биомеханический стандарт методики Нейроку: угол сгибания локтя ≈90° (MediaPipe Pose)">
+                <span class="label">Локти L / R (≈90°)</span>
+                <strong id="mElbows" class="num">—</strong>
+              </div>
+              <div class="metric-tile" title="Безразмерный Normalized Jerk (Савицкого–Голея): чем ниже, тем плавнее движение">
+                <span class="label">Плавность (Norm. Jerk)</span>
+                <strong id="mJerk" class="num">—</strong>
+              </div>
+            </div>
+            <details class="science-note">
+              <summary>Как рассчитывается научный индекс техники?</summary>
+              <p>Композитная 2D-метрика во фронтальной плоскости XY (T-12): ритмичность бросков (30%) + стабильность плоскости (25%) + симметрия высот левой/правой руки (20%) + точность поимок (15%) − штраф за свежие падения (10%). При подключении реальной MoBI ЭЭГ события Апекса синхронизируются с корковой нейродинамикой (10–15 Гц альфа/мю, 70–80 Гц гамма).</p>
+            </details>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Телеметрия (ЭЭГ + ESP32 / M5Stack)</h3>
+              <div class="telemetry-head-right">
+                <button id="btnResearchMode" class="btn btn-ghost btn-sm" title="Научный режим (S5): отключает все симуляторы телеметрии, оставляя только реальные датчики">🧪 Научный: ВЫКЛ</button>
+                <span id="wsSensorBadge" class="pill pill-info">Симуляция</span>
+              </div>
+            </div>
+            <canvas id="telemetryCanvas" width="380" height="140" class="telemetry-canvas"></canvas>
+            <div class="sensor-legend" title="По Kim et al., Proc. R. Soc. B 2026 (DOI: 10.1098/rspb.2025.0823): в Апексе — десинхронизация мю/альфа (10–15 Гц), на броске/ловле — модуляция гамма (70–80 Гц); фронтальный тета (4–8 Гц) — когнитивный контроль.">
+              <span class="leg leg-theta">● Theta (4–8 Гц · когн. контроль)</span>
+              <span class="leg leg-alpha">● Mu / Alpha (10–15 Гц · десинхр. в Апексе)</span>
+              <span class="leg leg-imu">● IMU 0g / Gamma (70–80 Гц)</span>
+            </div>
+            <div class="sensor-footer">
+              <span>Фокус: <strong id="sFocus">—</strong></span>
+              <span>Пульс: <strong id="sHr">—</strong></span>
+              <span>HRV RMSSD: <strong id="sRmssd">—</strong></span>
+              <span>M5 / ESP32: <strong id="sImuState">—</strong></span>
+            </div>
+            <!-- T-60 / T-61: Карточка аппаратных датчиков (BLE HR/HRV + M5StickC/SmartBall + 3-фазный замер) -->
+            <div id="hardwareDevicesBar" class="hw-devices-bar">
+              <div class="hw-row">
+                <span id="hwImuPill" class="pill">⚪ Умный мяч / IMU: ожидание</span>
+                <span id="hwBioPill" class="pill">⚪ BLE / ЭКГ HRV: не подключён</span>
+                <span id="hwLeadsOffWarn" class="pill pill-err hidden">⚠️ Отклеился электрод!</span>
+              </div>
+              <div class="hw-row">
+                <button id="btnConnectBleBio" type="button" class="btn btn-secondary btn-sm" title="Подключить нагрудный BLE-пояс ЧСС/HRV (сервис 0x180D) прямо в браузере">🔗 Подключить BLE HR/HRV</button>
+                <label class="hw-check" title="3-фазный научный протокол (T-61): Покой ДО 60 с → Жонглирование → Восстановление 60 с">
+                  <input type="checkbox" id="chkThreePhase" /> 3-фазный замер (60с + работа + 60с)
+                </label>
+              </div>
+              <div id="threePhaseBar" class="three-phase-bar hidden">
+                <strong id="threePhaseLabel">1. Покой ДО (60 с)</strong>
+                <span id="threePhaseTimer" class="pill pill-info">60 с</span>
+                <button id="btnThreePhaseSkip" type="button" class="btn btn-ghost btn-sm">Пропустить фазу →</button>
+              </div>
+              <div class="hw-row hw-lsl-row">
+                <span id="lslStatusPill" class="pill">LSL: проверка…</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 4: КАБИНЕТ ИССЛЕДОВАТЕЛЯ (ННГУ) ==================== -->
+    <section id="tab-research" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>Кабинет исследователя (кафедра психофизиологии ФСН ННГУ)</h2>
+          <p class="muted">Обезличенный датасет (152-ФЗ), динамика по сессиям и экспорт для научной обработки.</p>
+        </div>
+        <div class="export-actions">
+          <button id="btnExportAllCsv" class="btn btn-primary" title="Скачать всю выборку (или выбранного участника) в tidy CSV для Excel/Python/R/SPSS">📥 Вся выборка CSV (tidy)</button>
+          <button id="btnExportAllJson" class="btn btn-secondary" title="Скачать полный обезличенный JSON-пакет сессий">📦 Вся выборка JSON</button>
+          <button id="btnParticipantReport" class="btn btn-secondary" title="Сформировать клинико-исследовательский протокол по участнику (HTML/PDF)">📄 Протокол участника</button>
+          <button id="btnExportCsv" class="btn btn-ghost" title="Экспорт последней сессии по фильтру (CSV)">⬇ Сессия CSV</button>
+          <button id="btnExportJson" class="btn btn-ghost" title="Экспорт последней сессии по фильтру (JSON)">⬇ Сессия JSON</button>
+          <button id="btnPrintReport" class="btn btn-ghost">🖨 Печать экрана</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <span class="label">Участников в выборке</span>
+          <strong id="kpiParticipants" class="kpi-value">0</strong>
+          <span id="kpiParticipantsSub" class="muted">Обезличенные ID (152-ФЗ)</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="label">Проведено сессий</span>
+          <strong id="kpiSessions" class="kpi-value">0</strong>
+          <span id="kpiSessionsSub" class="muted">Пилотный набор данных</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="label">Среднее ускорение реакции</span>
+          <strong id="kpiAvgDeltaRt" class="kpi-value">—</strong>
+          <span class="muted">Тест ДО → ПОСЛЕ (мс)</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="label">Средний индекс техники</span>
+          <strong id="kpiAvgTech" class="kpi-value">—</strong>
+          <span id="kpiAvgTechSub" class="muted">По выборке (0–100)</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head chart-card-head">
+            <h3 id="chartProgressTitle">Динамика техники и симметрии</h3>
+            <select id="chartProgressMetric" class="filter-select chart-select" aria-label="Метрика графика динамики">
+              <option value="tech_sym" selected>Техника + Симметрия</option>
+              <option value="catch_rate">Перехват (%)</option>
+              <option value="rhythm">Ритм (%)</option>
+              <option value="jerk">Norm. Jerk</option>
+              <option value="elbows">Локти L–R (°)</option>
+            </select>
+          </div>
+          <canvas id="chartProgress" width="520" height="220" class="chart-canvas"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head chart-card-head">
+            <h3 id="chartCognitiveTitle">Когнитивный эффект: Реакция ДО vs ПОСЛЕ</h3>
+            <select id="chartCognitiveType" class="filter-select chart-select" aria-label="Тип когнитивного теста">
+              <option value="reaction" selected>Реакция (мс)</option>
+              <option value="stroop">Струп (%)</option>
+              <option value="gonogo">Go/No-Go (%)</option>
+              <option value="tapping">Теппинг (симм. %)</option>
+              <option value="box_and_block">Box &amp; Block (куб.)</option>
+              <option value="nine_hole_peg">9-Hole Peg (сек)</option>
+            </select>
+          </div>
+          <canvas id="chartCognitive" width="520" height="220" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card" id="neoProgressResearchCard">
+        <div class="card-head">
+          <div>
+            <h3>🕶 4D-биомеханика Нео: Кривая прогресса оси 0 и симметрии (T0 → T1 → T2)</h3>
+            <p class="muted">Продольная динамика 4D-замеров участника (рамка оси 0, симметрия рук и реакция)</p>
+          </div>
+          <div class="research-filters">
+            <a id="btnOpenNeoForSubj" class="btn btn-primary btn-sm" href="neo_matrix.html?subject_id=SUBJ-001">🕶 4D-замер с Нео</a>
+            <button id="btnSeedNeoResearch" class="btn btn-secondary btn-sm" type="button">📈 Демо-серия T0→T2</button>
+          </div>
+        </div>
+        <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0;">
+          <div class="card kpi-card" style="margin-bottom: 0; padding: 10px 12px;">
+            <span class="label">Замеров 4D</span>
+            <strong id="neoKpiCount" class="kpi-value" style="font-size: 1.35rem;">0</strong>
+          </div>
+          <div class="card kpi-card" style="margin-bottom: 0; padding: 10px 12px;">
+            <span class="label">Динамика балла (T0→послед.)</span>
+            <strong id="neoKpiDeltaScore" class="kpi-value" style="font-size: 1.25rem;">—</strong>
+          </div>
+          <div class="card kpi-card" style="margin-bottom: 0; padding: 10px 12px;">
+            <span class="label">В рамке оси 0 (Δ%)</span>
+            <strong id="neoKpiDeltaFrame" class="kpi-value" style="font-size: 1.25rem;">—</strong>
+          </div>
+          <div class="card kpi-card" style="margin-bottom: 0; padding: 10px 12px;">
+            <span class="label">Симметрия рук (Δ%)</span>
+            <strong id="neoKpiDeltaSym" class="kpi-value" style="font-size: 1.25rem;">—</strong>
+          </div>
+          <div class="card kpi-card" style="margin-bottom: 0; padding: 10px 12px;">
+            <span class="label">Вердикт тренда</span>
+            <strong id="neoKpiTrendVerdict" class="kpi-value" style="font-size: 0.98rem; line-height: 1.25;">Нет сохранённых 4D-замеров</strong>
+          </div>
+        </div>
+        <canvas id="chartNeo4dProgress" width="680" height="190" style="width:100%;max-height:210px;display:block;margin:10px 0;"></canvas>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Визит</th>
+                <th>Подход</th>
+                <th>Балл 0..100</th>
+                <th>В рамке 0</th>
+                <th>Симметрия</th>
+                <th>Реакция / Dwell</th>
+                <th>Диагноз тренера</th>
+              </tr>
+            </thead>
+            <tbody id="neoTrialsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="cohortAnalyticsCard" class="card">
+        <div class="card-head">
+          <div>
+            <h3>Сводка канона Q1–Q4: N=180 (3×60) и Active vs Wait-list</h3>
+            <p class="muted" id="cohortCutoffSummary">Срез янв 2028: активные T0+T1+T2 — 0 · wait-list контроль T0+T1 — 0</p>
+          </div>
+          <div class="research-filters">
+            <span class="badge">ROMAN-20261204-001</span>
+            <button id="btnExportCohortAnalytics" class="btn btn-ghost" title="Скачать сводную когортную аналитику Q1–Q4 (N=180, T0..T2_post, срез янв 2028)">📊 Сводка когорт JSON</button>
+          </div>
+        </div>
+        <div id="cohortProgressStrip" class="cohort-progress-strip"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ветка</th>
+                <th>Визит</th>
+                <th>Участн. / Сессий</th>
+                <th>Этал. L2–L3</th>
+                <th>Перехват %</th>
+                <th>Norm. Jerk</th>
+                <th>Симметрия</th>
+                <th>Техника</th>
+                <th>Δ Реакц.</th>
+              </tr>
+            </thead>
+            <tbody id="cohortMatrixBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Журнал обезличенных сессий</h3>
+          <div class="research-filters">
+            <select id="filterSubjectSelect" class="filter-select" aria-label="Фильтр по участнику">
+              <option value="">Все участники</option>
+            </select>
+            <select id="filterCohortSelect" class="filter-select" aria-label="Фильтр по когорте">
+              <option value="">Все когорты</option>
+              <option value="G1_norm">G1 Норма (60)</option>
+              <option value="G2_light">G2 Коорд. дефицит (60)</option>
+              <option value="G3a_kids_ovz">G3a Дети ОВЗ (30)</option>
+              <option value="G3b_adults_svo">G3b Взрослые/СВО (30)</option>
+              <option value="control">Контроль (legacy)</option>
+              <option value="rehab_oda">ОДА (legacy)</option>
+              <option value="svo">СВО (legacy)</option>
+              <option value="adhd">Когнитивный фокус (legacy)</option>
+            </select>
+            <select id="filterArmSelect" class="filter-select" aria-label="Фильтр по ветке исследования">
+              <option value="">Все ветки</option>
+              <option value="active">Active (основная)</option>
+              <option value="waitlist">Wait-list (отлож.)</option>
+            </select>
+            <select id="filterVisitSelect" class="filter-select" aria-label="Фильтр по визиту">
+              <option value="">Все визиты</option>
+              <option value="T0">T0 (вход)</option>
+              <option value="T_mid">T_mid (промеж.)</option>
+              <option value="T1">T1 (после курса)</option>
+              <option value="T2">T2 (сохранность)</option>
+              <option value="T1_post">T1_post (wait-list)</option>
+              <option value="T2_post">T2_post (wait-list)</option>
+              <option value="training">Тренировка</option>
+            </select>
+            <select id="filterProbeSelect" class="filter-select" aria-label="Фильтр по типу пробы">
+              <option value="">Все пробы</option>
+              <option value="baseline_ref">Эталон L2–L3</option>
+              <option value="max_siteswap">Макс. Siteswap</option>
+              <option value="training">Обычная</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Участник</th>
+                <th>Ступень</th>
+                <th>Броски / Ловли</th>
+                <th>Симметрия</th>
+                <th>Техника</th>
+                <th>Локти L/R</th>
+                <th>Norm. Jerk</th>
+                <th>Источник</th>
+                <th>Реакция ДО → ПОСЛЕ</th>
+                <th>Дата</th>
+              </tr>
+            </thead>
+            <tbody id="sessionsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card methodology-card">
+        <h3>Научный протокол и защита данных (152-ФЗ)</h3>
+        <p class="muted">
+          Все данные в кабинете обезличены (используются только коды <code>SUBJ-XXX</code>, без ФИО и без сохранения видеозаписей).
+          Для оценки психофизиологического эффекта сравниваются когнитивные показатели (зрительно-моторная реакция, Go/No-Go и тест Струпа)
+          до и после сессии жонглирования, а также динамика симметрии, ритмичности и стабильности Апекса по итерациям.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 5: ИИ, МАССИВЫ ДАННЫХ И ДИСТИЛЛЯЦИЯ ==================== -->
+    <section id="tab-ml" class="tab-panel">
+      <div class="card" style="margin-bottom:14px;border-color:rgba(243,146,30,0.55);background:rgba(243,146,30,0.10);">
+        <strong>⚠️ ДЕМО-режим (без тяжёлых вычислений):</strong>
+        <span class="muted">обучение моделей (YOLO / PropNet), живой CV-сервер и веб-камера отключены. Используйте готовые видео-пресеты в «Нео-Матрице 3D», 3D-инструктор «Демо без камеры», программу 9 ступеней и когнитивные тесты.</span>
+      </div>
+      <div class="section-header">
+        <div>
+          <h2>Нейросеть, массивы данных и дистилляция (ML-конвейер)</h2>
+          <p class="muted">Как система обучается на реальных видео и датчиках, и как тяжёлая модель дистиллируется в лёгкий 60+ FPS детектор.</p>
+        </div>
+        <div class="export-actions">
+          <span class="btn btn-secondary" style="opacity:0.6;cursor:not-allowed;" title="Отключено в ДЕМО-режиме (требует PyTorch / GPU)">🧠 Разметка и обучение ИИ (в полной версии)</span>
+          <a href="neo_matrix.html" target="_blank" class="btn btn-secondary">🕶 Физическая Матрица с Нео (3D)</a>
+          <button id="btnRefreshMl" class="btn btn-secondary">🔄 Обновить статус сервера</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <span class="label">Вычислительный узел</span>
+          <strong id="mlGpu" class="kpi-value kpi-sm">RTX 3060 12 GB</strong>
+          <span class="muted">CUDA • PyTorch 2.11</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="label">Скорость CV-конвейера</span>
+          <strong id="mlFps" class="kpi-value kpi-sm">79 FPS</strong>
+          <span class="muted">Мячи 60 Гц + Руки 30 Гц</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="label">Событий в массиве SQLite</span>
+          <strong id="mlEventsCount" class="kpi-value">0</strong>
+          <span class="muted">Обезличенный научный лог</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="label">Размеченных видеоклипов</span>
+          <strong id="mlVideosCount" class="kpi-value">0</strong>
+          <span class="muted">Через ingest_video.py (T-24)</span>
+        </div>
+      </div>
+
+      <!-- Визуальная схема дистилляции Teacher -> Student -->
+      <div class="card">
+        <div class="card-head">
+          <h3>Пайплайн обучения и дистилляции знаний (Knowledge Distillation)</h3>
+          <span id="mlDistillStatus" class="pill pill-info">Конвейер готов • T-24</span>
+        </div>
+        <div class="distill-flow">
+          <div class="distill-stage">
+            <span class="distill-step">ЭТАП 1 • 3D-СТЕНД (GROUND TRUTH)</span>
+            <h4>2 камеры 90° + свет + фон + IMU</h4>
+            <ul>
+              <li><strong>Фронт (X,Y) + Профиль (Z,Y):</strong> прямой захват глубины и хаоса новичков на 60 FPS</li>
+              <li><strong>Свет + складной фон:</strong> 0 смаза (motion blur) и чистая разметка</li>
+              <li><strong>ESP32 IMU (100 Гц):</strong> точные метки 0g Апекса, броска и падения</li>
+            </ul>
+          </div>
+          <div class="distill-arrow">→</div>
+          <div class="distill-stage">
+            <span class="distill-step">ЭТАП 2 • TEACHER (СЕРВЕР)</span>
+            <h4>3D-разметка хаоса на RTX 3060</h4>
+            <ul>
+              <li>Сводит 2 камеры + IMU в эталонные 3D-траектории <code>(X, Y, Z, t)</code></li>
+              <li>Формирует «облако хаоса» новичков и эталонный датасет</li>
+              <li>Генерирует мягкие тепловые карты вероятностей (<em>Soft Targets</em>)</li>
+            </ul>
+          </div>
+          <div class="distill-arrow">→</div>
+          <div class="distill-stage highlight">
+            <span class="distill-step">ЭТАП 3 • 3D → 2D ДИСТИЛЛЯЦИЯ</span>
+            <h4>Перенос знаний (T = 4.0)</h4>
+            <ul>
+              <li><code>L = α·L_hard + (1−α)·T²·KL(P_T ‖ P_S)</code></li>
+              <li>На вход Ученику — <strong>только 2D-кадр с 1 фронталки</strong></li>
+              <li>Учим устойчивый 2D-трекинг XY и контроль вылета из плоскости (<code>r_px</code>) при перекрытиях</li>
+            </ul>
+          </div>
+          <div class="distill-arrow">→</div>
+          <div class="distill-stage">
+            <span class="distill-step">ЭТАП 4 • STUDENT (357 KB)</span>
+            <h4>Лёгкая 2D-сеть для фронталки</h4>
+            <ul>
+              <li>Вес модели всего <strong>~357 КБ</strong> (TorchScript / ONNX)</li>
+              <li><strong>166 FPS</strong> на ПК и 30–60 FPS на обычном ноутбуке / телефоне</li>
+              <li>Честная 2D-кинематика XY дома по одной фронтальной камере</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Сравнение моделей: Точность (mAP) vs Скорость (FPS)</h3>
+          <canvas id="chartDistill" width="520" height="230" class="chart-canvas"></canvas>
+        </div>
+        <div class="card">
+          <h3>Активные модели на диске (папка <code>models/</code>)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Файл модели</th>
+                  <th>Размер</th>
+                  <th>Назначение в конвейере</th>
+                </tr>
+              </thead>
+              <tbody id="mlModelsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модальное окно ввода токена доступа (T-50, JAGLI_API_TOKEN) -->
+  <div id="tokenModal" class="token-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
+    <div class="token-modal-card">
+      <h3 id="tokenModalTitle">🔐 Требуется токен доступа API</h3>
+      <p id="tokenModalHint" class="muted">Сервер защищён токеном (<code>JAGLI_API_TOKEN</code>). Введите токен для доступа к API, телеметрии и камере.</p>
+      <form id="tokenForm" class="token-form">
+        <input type="password" id="tokenInput" autocomplete="off" placeholder="Введите токен доступа…" required />
+        <div id="tokenError" class="token-error hidden"></div>
+        <div class="token-form-actions">
+          <button type="submit" class="btn btn-primary">Подключиться</button>
+          <button type="button" id="btnTokenCancel" class="btn btn-ghost">Автономно</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastNotification" class="toast-notification hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="modules/bootstrap.js?v=t83"></script>
+  <script type="module" src="juggler3d_bridge.js?v=t83"></script>
+  <script defer src="event_outbox.js?v=2"></script>
+  <script defer src="app.js?v=t83"></script>
+</body>
+</html>

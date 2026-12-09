@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>НЕЙРОКУ — 3D-напарник (2-й монитор)</title>
+  <link rel="icon" type="image/png" href="logo_oxford.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #070d19; color: #e2e8f0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .p3d-shell {
+      display: flex; flex-direction: column; width: 100vw; height: 100vh;
+    }
+    .p3d-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 6px; padding: 6px 10px;
+      background: rgba(11, 18, 32, 0.96);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      flex-shrink: 0;
+    }
+    .p3d-group {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      padding: 2px; border-radius: 8px;
+      background: rgba(22, 32, 51, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .p3d-brand {
+      font-size: 0.78rem; font-weight: 800; color: #5eead4; letter-spacing: 0.02em;
+      padding: 0 6px; white-space: nowrap;
+    }
+    .p3d-sync-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #10b981; margin-right: 5px; box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+    }
+    .p3d-btn {
+      appearance: none; border: 1px solid transparent; background: transparent;
+      color: #cbd5e1; font-size: 0.74rem; font-weight: 600;
+      padding: 5px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .p3d-btn:hover { background: rgba(56, 189, 248, 0.16); color: #f8fafc; }
+    .p3d-btn.active {
+      background: rgba(20, 184, 166, 0.25);
+      border-color: rgba(45, 212, 191, 0.65); color: #5eead4;
+    }
+    .p3d-btn-warn {
+      color: #fde68a; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.12);
+    }
+    .p3d-btn-full {
+      color: #7dd3fc; border-color: rgba(56, 189, 248, 0.42); background: rgba(14, 165, 233, 0.16);
+    }
+    #p3dPosture { width: 86px; text-align: center; }
+    #p3dPause { width: 92px; text-align: center; }
+    .p3d-stage {
+      position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #0b1220;
+    }
+    .p3d-stage canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+    .p3d-badge {
+      position: absolute; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none;
+      padding: 5px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 800; white-space: nowrap;
+    }
+    .p3d-badge.hidden { display: none !important; }
+    .p3d-clap {
+      bottom: 14px; color: #f5d0fe; background: rgba(126, 34, 206, 0.86);
+      border: 1px solid rgba(232, 121, 249, 0.85);
+    }
+    .p3d-drop {
+      top: 14px; color: #fef3c7; background: rgba(180, 83, 9, 0.90);
+      border: 1px solid rgba(251, 191, 36, 0.85);
+    }
+    .p3d-foot {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 6px; padding: 6px 10px;
+      background: rgba(11, 18, 32, 0.96);
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      flex-shrink: 0;
+    }
+    .p3d-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .hud3d-pill {
+      display: inline-block; width: 172px; min-width: 172px; max-width: 172px;
+      flex: 0 0 172px; text-align: center; white-space: nowrap; overflow: hidden;
+      font-variant-numeric: tabular-nums; font-size: 0.72rem; font-weight: 700;
+      padding: 3px 6px; border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.78); color: #cbd5e1;
+    }
+    .hud3d-pill.phase-catch { color: #34d399; border-color: rgba(52, 211, 153, 0.55); background: rgba(16, 185, 129, 0.15); }
+    .hud3d-pill.phase-dwell { color: #38bdf8; border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.14); }
+    .hud3d-pill.phase-release { color: #fbbf24; border-color: rgba(251, 191, 36, 0.55); background: rgba(245, 158, 11, 0.16); }
+    .hud3d-pill.phase-antic { color: #2dd4bf; border-color: rgba(45, 212, 191, 0.50); background: rgba(20, 184, 166, 0.14); }
+    .hud3d-pill.phase-clap { color: #c084fc; border-color: rgba(192, 132, 252, 0.55); background: rgba(168, 85, 247, 0.16); }
+    .hud3d-pill.phase-rest { color: #94a3b8; }
+    .p3d-meta {
+      font-size: 0.75rem; font-weight: 600; color: #5eead4; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="p3d-shell">
+    <header class="p3d-bar">
+      <div class="p3d-group">
+        <span class="p3d-brand"><span id="p3dSyncDot" class="p3d-sync-dot"></span>НЕЙРОКУ 3D</span>
+        <button type="button" class="p3d-btn active" data-cam-preset="front">Спереди</button>
+        <button type="button" class="p3d-btn" data-cam-preset="threeQuarter">¾</button>
+        <button type="button" class="p3d-btn" data-cam-preset="pov" title="Со спины (корпус полупрозрачный)">👁 Со спины</button>
+        <button type="button" class="p3d-btn" data-cam-preset="hands">Кисти</button>
+      </div>
+      <div class="p3d-group">
+        <button type="button" id="p3dPause" class="p3d-btn">⏸ Пауза</button>
+        <button type="button" id="p3dPosture" class="p3d-btn">🧍 Стоя</button>
+        <button type="button" id="p3dTestDrop" class="p3d-btn p3d-btn-warn">🫣 Падение</button>
+        <button type="button" id="p3dGuides" class="p3d-btn active">📐</button>
+        <button type="button" id="p3dNeoSkin" class="p3d-btn" title="Переключить очки, причёску и плащ Нео">🕶 Нео</button>
+        <a href="neo_matrix.html" class="p3d-btn p3d-btn-full" style="text-decoration:none" title="Открыть Физическую Матрицу с Нео">🟢 Матрица</a>
+        <button type="button" id="p3dFullscreen" class="p3d-btn p3d-btn-full" title="Развернуть во весь второй монитор (F11)">⛶ Весь экран</button>
+      </div>
+    </header>
+    <main id="p3dHost" class="p3d-stage" aria-label="Отдельное окно 3D-напарника">
+      <div id="p3dDropBanner" class="p3d-badge p3d-drop hidden">🤝 Солидарное падение — спокойно поднимаем!</div>
+      <div id="p3dClapBadge" class="p3d-badge p3d-clap hidden">👏 ХЛОПОК В АПЕКСЕ!</div>
+    </main>
+    <footer class="p3d-foot">
+      <div class="p3d-pills">
+        <span id="p3dPhaseR" class="hud3d-pill phase-rest">П: ОТДЫХ (90°)</span>
+        <span id="p3dPhaseL" class="hud3d-pill phase-rest">Л: ОТДЫХ (90°)</span>
+      </div>
+      <span id="p3dMeta" class="p3d-meta">L9 (333) • 3 м. • 110 BPM • 1×</span>
+      <button type="button" id="p3dWheel" class="p3d-btn active">🖱 Колесо: Вращать</button>
+    </footer>
+  </div>
+  <script type="module" src="partner3d.js?v=t77"></script>
+</body>
+</html>

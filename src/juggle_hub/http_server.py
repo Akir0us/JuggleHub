@@ -133,17 +133,29 @@ def make_handler(service: JuggleHubService):
             if not target.is_relative_to(ui_dir.resolve()) or not target.is_file():
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "UI asset not found"})
                 return
-            data = target.read_bytes()
-            if target.suffix.lower() == ".svg":
+            suf = target.suffix.lower()
+            if suf == ".svg":
                 ctype = "image/svg+xml"
-            elif target.suffix.lower() == ".wav":
+            elif suf == ".wav":
                 ctype = "audio/wav"
+            elif suf in (".js", ".mjs"):
+                ctype = "application/javascript"
+            elif suf == ".css":
+                ctype = "text/css"
+            elif suf == ".json":
+                ctype = "application/json"
+            elif suf == ".mp4":
+                ctype = "video/mp4"
             else:
                 ctype, _ = mimetypes.guess_type(target.name)
             if not ctype:
                 ctype = "application/octet-stream"
-            if ctype.startswith("text/") or ctype == "application/javascript":
+            if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
                 ctype = f"{ctype}; charset=utf-8"
+            if suf in (".mp4", ".webm", ".wav") or self.headers.get("Range"):
+                self._send_file(target, ctype)
+                return
+            data = target.read_bytes()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
@@ -264,7 +276,7 @@ def make_handler(service: JuggleHubService):
             if path in STATIC_FILES:
                 self._send_static(STATIC_FILES[path])
                 return
-            for pref in ("/city/", "/vendor/", "/school/", "/hub/city/", "/hub/vendor/", "/hub/school/"):
+            for pref in ("/city/", "/vendor/", "/school/", "/lab/", "/hub/city/", "/hub/vendor/", "/hub/school/", "/hub/lab/"):
                 if path.startswith(pref):
                     sub = path[len("/hub/"):] if path.startswith("/hub/") else path[1:]
                     self._send_static(sub)

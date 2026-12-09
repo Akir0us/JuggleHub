@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>НЕЙРОКУ — Физическая Матрица с Нео (3D)</title>
+  <link rel="icon" type="image/png" href="logo_oxford.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #040b08; color: #e2e8f0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .nm-shell { display: flex; flex-direction: column; width: 100vw; height: 100vh; background: #030906; }
+    .nm-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; background: rgba(5, 14, 10, 0.98);
+      border-bottom: 1px solid rgba(16, 185, 129, 0.28); flex-shrink: 0; flex-wrap: wrap;
+    }
+    .nm-top-left, .nm-pane-toggles, .nm-top-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .nm-pane-toggles {
+      padding: 2px 4px; border-radius: 9px; background: rgba(8, 22, 16, 0.92);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+    .nm-brand { font-size: 0.84rem; font-weight: 800; color: #34d399; letter-spacing: 0.03em; padding-right: 4px; white-space: nowrap; }
+    .nm-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #10b981; margin-right: 6px; box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+    }
+    .nm-btn, .nm-select {
+      appearance: none; border: 1px solid rgba(52, 211, 153, 0.24); background: rgba(13, 33, 24, 0.82);
+      color: #d1fae5; font-size: 0.72rem; font-weight: 600; padding: 4px 8px; border-radius: 6px;
+      cursor: pointer; white-space: nowrap; text-decoration: none;
+      transition: background 0.14s, border-color 0.14s, color 0.14s, transform 0.08s;
+    }
+    .nm-btn:hover, .nm-select:hover { background: rgba(16, 185, 129, 0.25); color: #ffffff; }
+    .nm-btn.active { background: rgba(16, 185, 129, 0.34); border-color: rgba(52, 211, 153, 0.90); color: #6ee7b7; }
+    .nm-btn-primary { background: rgba(16, 185, 129, 0.28); border-color: rgba(52, 211, 153, 0.78); color: #ecfdf5; font-weight: 700; }
+    .nm-btn-danger { color: #fecaca; border-color: rgba(239, 68, 68, 0.45); background: rgba(127, 29, 29, 0.35); }
+    .nm-btn-xs { padding: 2px 7px; font-size: 0.69rem; }
+    .nm-deck {
+      display: grid; grid-template-columns: 1.08fr 1.08fr 1.24fr; gap: 7px; padding: 6px 8px;
+      background: rgba(4, 12, 9, 0.96); border-bottom: 1px solid rgba(16, 185, 129, 0.28); flex-shrink: 0;
+    }
+    .nm-deck.hidden { display: none !important; }
+    .nm-card {
+      display: flex; flex-direction: column; gap: 5px; padding: 6px 8px; border-radius: 9px;
+      background: rgba(9, 24, 17, 0.88); border: 1px solid rgba(16, 185, 129, 0.24); min-width: 0;
+    }
+    .nm-card-title {
+      font-size: 0.74rem; font-weight: 800; color: #6ee7b7; letter-spacing: 0.03em;
+      text-transform: uppercase; display: flex; align-items: center; justify-content: space-between;
+    }
+    .nm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .nm-sublabel { font-size: 0.68rem; font-weight: 700; color: #94a3b8; margin-right: 2px; white-space: nowrap; }
+    .nm-card3-grid { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+    .nm-card3-body { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
+    .nm-big-play {
+      flex: 0 0 auto; min-width: 112px; display: flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 6px 11px; border-radius: 9px; cursor: pointer;
+      border: 1px solid rgba(52, 211, 153, 0.85); color: #ecfdf5;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.85), rgba(5, 150, 105, 0.92));
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.28); transition: transform 0.1s, filter 0.14s;
+    }
+    .nm-big-play:hover { filter: brightness(1.1); }
+    .nm-big-play:active { transform: scale(0.98); }
+    .nm-big-play.playing {
+      border-color: rgba(251, 146, 60, 0.9);
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.86), rgba(180, 83, 9, 0.92));
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.30);
+    }
+    .nm-play-ico { font-size: 1.15rem; line-height: 1; }
+    .nm-play-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.12; }
+    .nm-play-txt b { font-size: 0.84rem; letter-spacing: 0.04em; }
+    .nm-play-txt small { font-size: 0.62rem; font-weight: 600; color: #d1fae5; opacity: 0.92; }
+    .nm-input {
+      width: 78px; border: 1px solid rgba(52, 211, 153, 0.30); background: rgba(6, 20, 14, 0.92);
+      color: #ecfdf5; font-size: 0.72rem; font-weight: 700; padding: 4px 6px; border-radius: 6px;
+      outline: none; font-variant-numeric: tabular-nums;
+    }
+    .nm-input:focus { border-color: rgba(52, 211, 153, 0.85); }
+    .nm-input.invalid { border-color: rgba(251, 113, 133, 0.82); color: #fecdd3; }
+    .nm-ss-badge {
+      font-size: 0.68rem; font-weight: 700; padding: 3px 7px; border-radius: 999px; white-space: nowrap;
+      border: 1px solid rgba(52, 211, 153, 0.30); background: rgba(6, 78, 59, 0.50); color: #a7f3d0;
+    }
+    .nm-ss-badge.err { border-color: rgba(251, 113, 133, 0.60); background: rgba(136, 19, 55, 0.55); color: #fecdd3; }
+    .nm-conf-wrap {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 0.69rem; font-weight: 700;
+      color: #a7f3d0; padding: 2px 6px; border-radius: 6px; background: rgba(15, 35, 25, 0.72);
+      border: 1px solid rgba(52, 211, 153, 0.22); white-space: nowrap;
+    }
+    .nm-conf-wrap input[type="range"] { width: 56px; accent-color: #10b981; cursor: pointer; }
+    .nm-work { display: flex; flex: 1 1 auto; gap: 6px; padding: 6px; min-height: 0; width: 100%; overflow: hidden; background: #020806; }
+    .nm-pane {
+      flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+      border-radius: 10px; border: 1px solid rgba(16, 185, 129, 0.30); overflow: hidden; background: #030a07;
+    }
+    .nm-pane.hidden { display: none !important; }
+    .nm-vp-head, .nm-vp-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px;
+      background: rgba(6, 18, 13, 0.96); border-bottom: 1px solid rgba(16, 185, 129, 0.22); flex-shrink: 0; flex-wrap: wrap;
+    }
+    .nm-vp-controls { border-bottom: none; border-top: 1px solid rgba(16, 185, 129, 0.22); }
+    .nm-vp-title { font-size: 0.74rem; font-weight: 800; color: #6ee7b7; white-space: nowrap; }
+    .nm-vp-stage, .nm-skel-stage {
+      position: relative; flex: 1 1 auto; min-height: 0; width: 100%;
+      display: flex; align-items: center; justify-content: center; background: #020604; overflow: hidden;
+    }
+    .nm-skel-stage {
+      background: radial-gradient(circle at 50% 45%, rgba(6, 78, 59, 0.24), #020a07 75%);
+    }
+    #nmOrigVideo, #nmLiveCamImg { width: 100%; height: 100%; object-fit: contain; display: block; background: #020604; }
+    #nmOrigVideo.hidden, #nmLiveCamImg.hidden, .nm-vp-badge.hidden, .nm-empty-hint.hidden { display: none !important; }
+    #nmCvOverlayCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+    .nm-empty-hint {
+      position: absolute; inset: 16px; display: flex; align-items: center; justify-content: center; text-align: center;
+      color: #6ee7b7; font-size: 0.80rem; font-weight: 600; line-height: 1.5; padding: 14px;
+      border: 1px dashed rgba(52, 211, 153, 0.30); border-radius: 10px; background: rgba(4, 15, 10, 0.55); pointer-events: none;
+    }
+    .nm-vp-badge {
+      position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 4; pointer-events: none;
+      padding: 6px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; color: #ecfdf5;
+      background: rgba(6, 78, 59, 0.92); border: 1px solid rgba(52, 211, 153, 0.85); white-space: nowrap;
+    }
+    #nmVpScrub { flex: 1 1 90px; accent-color: #10b981; cursor: pointer; }
+    .nm-neo-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
+    .nm-stage { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; width: 100%; background: #040b08; }
+    .nm-stage canvas.stage-3d-canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+    #nmAimCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+    .nm-hint {
+      position: absolute; left: 8px; bottom: 8px; z-index: 5; pointer-events: none; max-width: calc(100% - 16px);
+      padding: 4px 9px; border-radius: 8px; font-size: 0.67rem; color: #a7f3d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: rgba(4, 15, 10, 0.76); border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+    .nm-stats-panel {
+      flex: 0 0 242px; width: 242px; display: flex; flex-direction: column; gap: 6px; padding: 7px;
+      background: rgba(4, 13, 9, 0.96); border-left: 1px solid rgba(16, 185, 129, 0.28); overflow-y: auto;
+    }
+    .nm-stats-panel.hidden { display: none !important; }
+    .nm-kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .nm-kpi {
+      padding: 5px 7px; border-radius: 8px; background: rgba(8, 25, 18, 0.92);
+      border: 1px solid rgba(52, 211, 153, 0.30); display: flex; flex-direction: column; gap: 2px;
+    }
+    .nm-kpi.full { grid-column: 1 / -1; }
+    .nm-kpi span { font-size: 0.63rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+    .nm-kpi b { font-size: 0.80rem; color: #6ee7b7; font-weight: 800; line-height: 1.2; word-break: break-word; }
+    .nm-metrics-hud {
+      display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; padding: 6px 8px; border-radius: 8px;
+      font-size: 0.68rem; line-height: 1.3; background: rgba(6, 19, 13, 0.86);
+      border: 1px solid rgba(16, 185, 129, 0.24); color: #cbd5e1; font-variant-numeric: tabular-nums;
+    }
+    .nm-metrics-hud b { color: #6ee7b7; font-weight: 700; text-align: right; }
+    .nm-hud-verdict {
+      grid-column: 1 / -1; margin-top: 2px; padding: 4px 6px; border-radius: 6px; font-size: 0.67rem; font-weight: 700;
+      color: #a7f3d0; background: rgba(6, 78, 59, 0.55); border: 1px solid rgba(52, 211, 153, 0.34); white-space: normal;
+    }
+    .nm-hud-verdict.warn { color: #fecdd3; background: rgba(136, 19, 55, 0.55); border-color: rgba(251, 113, 133, 0.55); }
+    .nm-prog-bar { grid-column: 1 / -1; height: 5px; border-radius: 999px; background: rgba(16, 185, 129, 0.16); overflow: hidden; margin-top: 2px; }
+    .nm-prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #38bdf8); transition: width 0.12s linear; }
+    .nm-progress-card {
+      padding: 6px 8px; border-radius: 8px; background: rgba(6, 19, 13, 0.90);
+      border: 1px solid rgba(16, 185, 129, 0.28); color: #cbd5e1; font-size: 0.67rem; font-variant-numeric: tabular-nums;
+    }
+    .nm-prog-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
+    .nm-prog-title { font-weight: 800; color: #a7f3d0; font-size: 0.69rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nm-prog-delta { font-weight: 800; font-size: 0.64rem; padding: 1px 6px; border-radius: 999px; background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.32); white-space: nowrap; }
+    .nm-prog-delta.pos { color: #6ee7b7; background: rgba(6, 95, 70, 0.72); border-color: rgba(52, 211, 153, 0.75); }
+    .nm-prog-delta.neg { color: #fecdd3; background: rgba(136, 19, 55, 0.65); border-color: rgba(251, 113, 133, 0.60); }
+    #nmProgCanvas { display: block; width: 100%; height: 66px; border-radius: 6px; background: rgba(2, 10, 7, 0.72); border: 1px solid rgba(16, 185, 129, 0.18); }
+    .nm-prog-summary { margin-top: 3px; font-size: 0.65rem; font-weight: 600; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nm-banner {
+      position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 6; pointer-events: none;
+      padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; color: #ecfdf5;
+      background: rgba(6, 95, 70, 0.90); border: 1px solid rgba(52, 211, 153, 0.88);
+    }
+    .nm-banner.hidden { display: none !important; }
+    .nm-foot {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px;
+      background: rgba(5, 14, 10, 0.98); border-top: 1px solid rgba(16, 185, 129, 0.28); flex-shrink: 0;
+    }
+    .nm-pills { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .nm-pill {
+      font-variant-numeric: tabular-nums; font-size: 0.69rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.30); background: rgba(10, 28, 20, 0.85); color: #a7f3d0;
+    }
+    .nm-pill.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.65); background: rgba(120, 53, 15, 0.45); }
+    @media (max-width: 1120px) {
+      .nm-deck { grid-template-columns: 1fr; max-height: 36vh; overflow-y: auto; }
+      .nm-work { flex-direction: column; }
+      .nm-stats-panel { flex: 0 0 210px; width: 210px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="nm-shell">
+    <header class="nm-topbar">
+      <div class="nm-top-left">
+        <span class="nm-brand"><span id="nmWsDot" class="nm-dot"></span>МАТРИЦА НЕО 3D</span>
+        <span class="nm-pill warn" title="Ознакомительный режим: без GPU, YOLO и серверного CV">ДЕМО · БЕЗ ТЯЖЁЛЫХ ВЫЧИСЛЕНИЙ</span>
+        <a href="index.html?demo=1&nosplash=1" class="nm-btn" title="Вернуться в Нейроку Лаб">🧬 Лаборатория (ДЕМО)</a>
+        <a href="partner3d.html" class="nm-btn" title="Открыть 3D-тренера">🧍 3D-тренер</a>
+      </div>
+      <div class="nm-pane-toggles" role="group" aria-label="Переключатели 3 экранов">
+        <button type="button" id="nmTogglePaneVideo" class="nm-btn active" data-pane="video">🎬 1. Видео</button>
+        <button type="button" id="nmTogglePaneSkel" class="nm-btn active" data-pane="skel">🦴 2. Скелет</button>
+        <button type="button" id="nmTogglePaneNeo" class="nm-btn active" data-pane="neo">🕶 3. Нео 3D</button>
+      </div>
+      <div class="nm-top-right">
+        <select id="nmSubjectSelect" class="nm-select" title="Испытуемый (152-ФЗ)"><option value="SUBJ-001">SUBJ-001</option></select>
+        <select id="nmVisitSelect" class="nm-select" title="Этап протокола ННГУ">
+          <option value="T0">T0 • Вход</option><option value="T_mid">T_mid • Срез</option>
+          <option value="T1" selected>T1 • Промеж.</option><option value="T2">T2 • Итог</option>
+          <option value="training">Тренировка</option>
+        </select>
+        <button id="nmSaveTrialBtn" class="nm-btn nm-btn-primary" type="button" title="Записать 4D-оценку Нео в SQLite">💾 Сохранить замер</button>
+        <button id="nmSeedSeriesBtn" class="nm-btn" type="button" title="Демо-серия T0 → T1 → T2">📈 Серия</button>
+        <a id="nmToResearchLink" class="nm-btn" href="index.html#research" title="Кабинет исследователя ННГУ">📊 Кабинет ННГУ</a>
+        <button id="nmToggleControlsBtn" class="nm-btn active" type="button" title="Свернуть/развернуть панель настроек">▲ Панель</button>
+      </div>
+    </header>
+
+    <section id="nmControlDeck" class="nm-deck" aria-label="Панель управления из 3 блоков">
+      <div class="nm-card">
+        <div class="nm-card-title"><span>1 · НЕО (настройки и броски)</span></div>
+        <div class="nm-row">
+          <button type="button" id="nmAppearanceBtn" class="nm-btn active">🕶 Нео</button>
+          <select id="nmSkillSelect" class="nm-select" aria-label="Уровень реакции">
+            <option value="neo" selected>Реакция: 15 мс</option><option value="master">Мастер (110 мс)</option><option value="novice">Новичок (190 мс)</option>
+          </select>
+          <button type="button" class="nm-btn active" data-cam-preset="front">Спереди</button>
+          <button type="button" class="nm-btn" data-cam-preset="threeQuarter">¾</button>
+          <button type="button" class="nm-btn" data-cam-preset="pov">Со спины</button>
+          <button type="button" id="nmPostureBtn" class="nm-btn">🧍 Стоя</button>
+          <button type="button" id="nmBulletBtn" class="nm-btn">⏱ Bullet 0.2×</button>
+          <button type="button" id="nmCloudModeBtn" class="nm-btn active">🔥 4D След</button>
+          <button type="button" id="nmFrameBoxBtn" class="nm-btn active">📐 Рамка 0</button>
+        </div>
+        <div class="nm-row">
+          <span class="nm-sublabel">Проверка реакции (броски в Нео):</span>
+          <button type="button" class="nm-btn" data-preset="single">🎯 Кинуть мяч</button>
+          <button type="button" class="nm-btn" data-preset="burst_4">🔥 Очередь ×4</button>
+          <button type="button" class="nm-btn nm-btn-danger" data-preset="head_shot">💥 В голову (Dodge!)</button>
+          <button type="button" class="nm-btn" data-preset="curve_magnus">🌀 Магнус</button>
+          <button type="button" class="nm-btn" data-preset="novice_wild">🤪 Новичок</button>
+          <button type="button" id="nmPassBackBtn" class="nm-btn">🪃 Пас в экран</button>
+          <button type="button" id="nmResetBtn" class="nm-btn">↺ Сброс</button>
+        </div>
+      </div>
+
+      <div class="nm-card">
+        <div class="nm-card-title"><span>2 · ВИДЕО И СКЕЛЕТ (загрузка 1-в-1)</span></div>
+        <div class="nm-row">
+          <button type="button" id="nmUploadVideoBtn" class="nm-btn nm-btn-primary">📁 Загрузить своё видео</button>
+          <input id="nmVideoFileInput" type="file" accept="video/*,.mp4,.webm,.mov,.avi,.mkv" hidden />
+          <button type="button" id="nmRecordCamBtn" class="nm-btn" title="Записать 7 с ролик с веб-камеры и сразу построить скелет">📷 Отснять ролик</button>
+          <button type="button" id="nmCamWsBtn" class="nm-btn" title="Живой поток с камеры (/ws/telemetry)">📡 Камера Live</button>
+          <select id="nmPresetVideoSelect" class="nm-select" aria-label="Выбор видео / примера"><option value="default_combo">🎞 Эталон: Комбо 1:1</option></select>
+          <button type="button" id="nmLoadClipBtn" class="nm-btn" title="Загрузить JSON-клип">📂 JSON</button>
+          <input id="nmClipFileInput" type="file" accept=".json,application/json" hidden />
+        </div>
+        <div class="nm-row">
+          <button type="button" id="nmVideoTwinBtn" class="nm-btn nm-btn-primary">▶ Видео 1:1</button>
+          <button type="button" id="nmReleasePhysicsBtn" class="nm-btn" title="Передать текущий 1:1 кадр в живую 3D-физику Нео">⚡ Перехват в 3D-физику</button>
+          <label class="nm-conf-wrap" title="Порог уверенности CV">Порог CV <input id="nmConfRange" type="range" min="0.20" max="0.75" step="0.02" value="0.38" /><span id="nmConfVal">0.38</span></label>
+        </div>
+      </div>
+
+      <div class="nm-card">
+        <div class="nm-card-title"><span>3 · ЖОНГЛИРОВАНИЕ И МАТЕМАТИКА</span></div>
+        <div class="nm-card3-grid">
+          <button type="button" id="nmBigPlayBtn" class="nm-big-play" title="Подавать мячи по одному: Нео ловит и жонглирует">
+            <span id="nmBigPlayIco" class="nm-play-ico">▶</span>
+            <span class="nm-play-txt"><b id="nmBigPlayTitle">ПЛЕЙ</b><small id="nmBigPlaySub">подача по 1 мячу</small></span>
+          </button>
+          <div class="nm-card3-body">
+            <div class="nm-row">
+              <button type="button" id="nmCascadeBtn" class="nm-btn">🤹 3 мяча</button>
+              <select id="nmBallCountSelect" class="nm-select" aria-label="Количество шаров (3..1500)">
+                <option value="3" selected>Шаров: 3 (каскад)</option><option value="4">Шаров: 4 (фонтан)</option>
+                <option value="5">Шаров: 5</option><option value="6">Шаров: 6</option><option value="7">Шаров: 7</option>
+                <option value="9">Шаров: 9</option><option value="15">Шаров: 15</option><option value="50">Шаров: 50</option>
+                <option value="150">Шаров: 150</option><option value="1500">Шаров: 1500</option>
+              </select>
+            </div>
+            <div class="nm-row">
+              <span class="nm-sublabel">Математика трюков (Сайтсвоп):</span>
+              <select id="nmTrickPresetSelect" class="nm-select" aria-label="Пресет сайтсвопа">
+                <option value="3" selected>Каскад 3</option><option value="3r">Обратный каскад</option><option value="cols">Колонны</option>
+                <option value="(4,4)">(4,4) Синхр.</option><option value="441">441</option><option value="531">531</option>
+                <option value="423">423</option><option value="51">51 Душ</option><option value="552">552</option>
+                <option value="4">4 Фонтан</option><option value="5">5 Каскад</option><option value="7">7 Каскад</option>
+                <option value="97531">97531</option><option value="1500">1500 Гипер</option>
+              </select>
+              <input id="nmSiteswapInput" class="nm-input" type="text" value="441" maxlength="16" placeholder="441 / 531" aria-label="Ввод сайтсвопа" />
+              <button type="button" id="nmApplySiteswapBtn" class="nm-btn">Применить</button>
+              <span id="nmSiteswapStatus" class="nm-ss-badge">✓ 3 м.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="nm-work">
+      <section id="nmVideoPane" class="nm-pane" aria-label="1. Видео">
+        <div class="nm-vp-head">
+          <span class="nm-vp-title">🎬 1. ВИДЕО</span>
+          <span id="nmVpMeta" class="nm-pill">Нет видео</span>
+          <div class="nm-pills">
+            <button type="button" id="nmCloseVideoPaneBtn" class="nm-btn nm-btn-xs nm-btn-danger" title="Скрыть экран Видео">✕</button>
+          </div>
+        </div>
+        <div id="nmVpStage" class="nm-vp-stage">
+          <video id="nmOrigVideo" playsinline muted preload="metadata"></video>
+          <img id="nmLiveCamImg" class="hidden" alt="Поток камеры CV" />
+          <div id="nmVideoEmptyHint" class="nm-empty-hint">📁 Загрузите своё видео, отснимите с камеры или нажмите «▶ Видео 1:1»</div>
+        </div>
+        <div class="nm-vp-controls">
+          <button type="button" id="nmVpPlayBtn" class="nm-btn">▶ Пуск</button>
+          <input id="nmVpScrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Перемотка видео 1:1" />
+          <span id="nmVpTime" class="nm-pill">0.00 / 0.00 с</span>
+        </div>
+      </section>
+
+      <section id="nmSkeletonPane" class="nm-pane" aria-label="2. Скелет CV">
+        <div class="nm-vp-head">
+          <span class="nm-vp-title">🦴 2. СКЕЛЕТ CV</span>
+          <span id="nmSkelMeta" class="nm-pill">Нео 2D • Ось 0</span>
+          <div class="nm-pills">
+            <button type="button" id="nmVpOverlayBtn" class="nm-btn nm-btn-xs active" title="Показать/скрыть слои скелета и треков">👁 Слои</button>
+            <button type="button" id="nmCloseSkelPaneBtn" class="nm-btn nm-btn-xs nm-btn-danger" title="Скрыть экран Скелета">✕</button>
+          </div>
+        </div>
+        <div id="nmSkelStage" class="nm-skel-stage">
+          <canvas id="nmCvOverlayCanvas"></canvas>
+          <div id="nmVpStatusBadge" class="nm-vp-badge hidden">⏳ Строим цифровой скелет и треки мячей...</div>
+        </div>
+      </section>
+
+      <section id="nmNeoPane" class="nm-pane" aria-label="3. Нео 3D и статистика">
+        <div class="nm-vp-head">
+          <span class="nm-vp-title">🕶 3. НЕО 3D</span>
+          <span id="nmNeoModePill" class="nm-pill">Автономно 3D</span>
+          <div class="nm-pills">
+            <button type="button" id="nmToggleStatsBtn" class="nm-btn nm-btn-xs active" title="Показать/скрыть статистику развития">📊 Статистика</button>
+            <button type="button" id="nmCloseNeoPaneBtn" class="nm-btn nm-btn-xs nm-btn-danger" title="Скрыть экран Нео 3D">✕</button>
+          </div>
+        </div>
+        <div class="nm-neo-body">
+          <main id="nmHost" class="nm-stage" aria-label="Интерактивная 3D-сцена Физической Матрицы Нео">
+            <canvas id="nmAimCanvas"></canvas>
+            <div class="nm-hint">🖱 ЛКМ / свайп — кинуть мяч • ПКМ / колесо — вращать 360°</div>
+            <div id="nmDodgeBanner" class="nm-banner hidden">🕶 MATRIX DODGE — уклонение головой!</div>
+          </main>
+          <aside id="nmStatsPanel" class="nm-stats-panel" aria-label="Статистика развития и Обратная математика">
+            <div class="nm-kpi-row">
+              <div class="nm-kpi full"><span>Распознан трюк</span><b id="nmHudTrick">Ожидание бросков</b></div>
+              <div class="nm-kpi"><span>Сайтсвоп (обратн.)</span><b id="nmHudSiteswap">—</b></div>
+              <div class="nm-kpi"><span>Оценка развития 0–100</span><b id="nmHudScore">100/100</b></div>
+            </div>
+            <div id="nmMetricsHud" class="nm-metrics-hud" aria-live="polite">
+              <span>CV статус:</span><b id="nmHudCv">Автономно • 100%</b>
+              <span>В рамке оси 0:</span><b id="nmHudInFrame">100%</b>
+              <span>Симметрия рук:</span><b id="nmHudSymmetry">100%</b>
+              <span>Мячей / Треков:</span><b id="nmHudBalls">0 / 0</b>
+              <span>Скорость мячей:</span><b id="nmHudBallSpd">0.00 м/с</b>
+              <span>Скорость бросков:</span><b id="nmHudThrowSpd">0.00 м/с (0/мин)</b>
+              <span>Реакция:</span><b id="nmHudReact">15 мс</b>
+              <span>Dwell / Дуга:</span><b id="nmHudDwell">220 мс</b>
+              <span>Апекс / Локти Л·П:</span><b id="nmHudElbows">— • 90°/90°</b>
+              <span>Плавность:</span><b id="nmHudSym">Jerk 0 • 100%</b>
+              <div id="nmHudVerdict" class="nm-hud-verdict">Ожидание бросков на оси 0</div>
+              <div class="nm-prog-bar"><div id="nmHudProgFill" class="nm-prog-fill"></div></div>
+            </div>
+            <div id="nmProgressCard" class="nm-progress-card" aria-label="Прогресс участника T0 → T1 → T2">
+              <div class="nm-prog-head">
+                <span id="nmProgTitle" class="nm-prog-title">📈 SUBJ-001 • 0 замеров</span>
+                <span id="nmProgDelta" class="nm-prog-delta">T0→T2: —</span>
+              </div>
+              <canvas id="nmProgCanvas" width="224" height="66"></canvas>
+              <div id="nmProgSummary" class="nm-prog-summary">Прогресс T0 → T1 → T2 • ожидание замеров</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </div>
+
+    <footer class="nm-foot">
+      <div class="nm-pills">
+        <span id="nmHandR" class="nm-pill">П: ГОТОВ (90°)</span>
+        <span id="nmHandL" class="nm-pill">Л: ГОТОВ (90°)</span>
+        <span id="nmForecastPill" class="nm-pill">Прогноз ETA: — • P(drop): 0%</span>
+      </div>
+      <div class="nm-pills">
+        <span id="nmStatsPill" class="nm-pill">Поймано: 0 • Авто-бросков: 0 • Dodge: 0 • Падений: 0</span>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="neo_matrix.js?v=t85"></script>
+</body>
+</html>
