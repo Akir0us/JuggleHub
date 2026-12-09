@@ -1704,6 +1704,30 @@ window.__neoMatrixApp = {
   seedSeries: seedParticipantDemoSeries,
   loadProgress: loadParticipantProgress,
 };
+(function initNeoSplash() {
+  const sp = document.getElementById("splashScreen");
+  if (!sp) return;
+  let timer = null;
+  const hide = () => {
+    clearTimeout(timer);
+    sp.classList.add("is-hidden");
+    try { sessionStorage.setItem("neuroku_splash_shown", "1"); } catch (_) {}
+  };
+  const show = (ms = 2400) => {
+    const fill = sp.querySelector(".splash-loader-fill");
+    if (fill) { fill.style.animation = "none"; void fill.offsetWidth; fill.style.animation = ""; }
+    sp.classList.remove("is-hidden");
+    clearTimeout(timer);
+    timer = setTimeout(hide, ms);
+  };
+  sp.addEventListener("click", hide);
+  document.getElementById("nmBrandSplash")?.addEventListener("click", () => show(2600));
+  const already = (() => { try { return sessionStorage.getItem("neuroku_splash_shown") === "1"; } catch (_) { return false; } })()
+    || new URLSearchParams(location.search).has("nosplash");
+  if (already) sp.classList.add("is-hidden");
+  else timer = setTimeout(hide, 2400);
+})();
+
 fetchPresets().then(() => {
   if (neoPresets.length > 0) {
     loadPreset(neoPresets[0].id, { autoplay: false }).catch(() => {});

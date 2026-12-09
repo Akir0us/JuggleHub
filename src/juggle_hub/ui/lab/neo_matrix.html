@@ -193,13 +193,63 @@
       .nm-work { flex-direction: column; }
       .nm-stats-panel { flex: 0 0 210px; width: 210px; }
     }
+    .splash-screen {
+      position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: radial-gradient(circle at 50% 35%, #ffffff 0%, #eef4f9 65%, #e2ebf3 100%);
+      cursor: pointer; transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    .splash-screen.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-card {
+      width: 100%; max-width: 740px; background: #ffffff; border: 1px solid #dbe4ee; border-radius: 24px;
+      padding: 36px 40px 28px; box-shadow: 0 24px 64px rgba(15, 23, 42, 0.14); text-align: center;
+    }
+    .splash-fund {
+      display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 14px;
+      background: #f8fafc; border: 1px solid #e2e8f0; text-align: left; margin-bottom: 26px;
+    }
+    .splash-fund-badge {
+      padding: 6px 10px; border-radius: 9px; background: linear-gradient(135deg, #0d9488, #0f766e);
+      color: #ffffff; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; white-space: nowrap;
+    }
+    .splash-fund-text { display: flex; flex-direction: column; line-height: 1.3; }
+    .splash-fund-text strong { font-size: 0.92rem; color: #0f172a; }
+    .splash-fund-text span { font-size: 0.78rem; color: #64748b; }
+    .splash-brand-wrap { padding: 6px 0 24px; }
+    .splash-lockup { display: block; width: 100%; max-width: 610px; height: auto; margin: 0 auto; }
+    .splash-loader { width: 100%; height: 4px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-bottom: 14px; }
+    .splash-loader-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #0d9488, #38bdf8, #4f46e5); animation: splashLoad 2.3s ease forwards;
+    }
+    @keyframes splashLoad { from { width: 0%; } to { width: 100%; } }
+    .splash-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 0.8rem; color: #64748b; }
+    .splash-skip { color: #0d9488; font-weight: 600; }
   </style>
 </head>
 <body>
+  <div id="splashScreen" class="splash-screen" role="dialog" aria-label="Заставка НЕЙРОКУ">
+    <div class="splash-card">
+      <div class="splash-fund">
+        <span class="splash-fund-badge">СПОРТ ДЛЯ ВСЕХ</span>
+        <div class="splash-fund-text">
+          <strong>Благотворительный фонд Владимира Потанина</strong>
+          <span>Грантовая программа «Спорт для всех» • 2026–2027</span>
+        </div>
+      </div>
+      <div class="splash-brand-wrap">
+        <img src="neuroku_lockup.png" alt="НЕЙРОКУ — Кафедра психофизиологии ФСН ННГУ им. Н. И. Лобачевского" class="splash-lockup" />
+      </div>
+      <div class="splash-loader" aria-hidden="true"><div class="splash-loader-fill"></div></div>
+      <div class="splash-footer">
+        <span>Совместно с кафедрой психофизиологии ФСН ННГУ им. Н. И. Лобачевского</span>
+        <span class="splash-skip">Нажмите, чтобы продолжить →</span>
+      </div>
+    </div>
+  </div>
   <div class="nm-shell">
     <header class="nm-topbar">
       <div class="nm-top-left">
-        <span class="nm-brand"><span id="nmWsDot" class="nm-dot"></span>МАТРИЦА НЕО 3D</span>
+        <span class="nm-brand" id="nmBrandSplash" style="cursor:pointer" title="Показать заставку НЕЙРОКУ"><span id="nmWsDot" class="nm-dot"></span>МАТРИЦА НЕО 3D</span>
         <span class="nm-pill warn" title="Ознакомительный режим: без GPU, YOLO и серверного CV">ДЕМО · БЕЗ ТЯЖЁЛЫХ ВЫЧИСЛЕНИЙ</span>
         <a href="index.html?demo=1&nosplash=1" class="nm-btn" title="Вернуться в Нейроку Лаб">🧬 Лаборатория (ДЕМО)</a>
         <a href="partner3d.html" class="nm-btn" title="Открыть 3D-тренера">🧍 3D-тренер</a>
