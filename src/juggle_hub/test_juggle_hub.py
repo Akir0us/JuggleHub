@@ -1231,6 +1231,25 @@ class TestJuggleHub(unittest.TestCase):
         sentinel._check_installed_disk_version()
         self.assertEqual(triggered, ["9.9.9"])
 
+    def test_school_finger_fitness_asset_and_traversal_guard(self) -> None:
+        svc = JuggleHubService(self.cfg, auto_start_sentinel=False)
+        srv, base = create_http_server(svc)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urlopen(base + "school/finger_fitness.html", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("text/html", (resp.headers.get("Content-Type") or "").lower())
+                body = resp.read().decode("utf-8")
+                self.assertIn("Фингер-Фитнес", body)
+            with self.assertRaises(HTTPError) as ctx:
+                urlopen(base + "school/../http_server.py", timeout=5)
+            self.assertEqual(ctx.exception.code, 404)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            svc.stop()
+
 
 if __name__ == "__main__":
     unittest.main()

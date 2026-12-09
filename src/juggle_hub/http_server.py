@@ -264,7 +264,7 @@ def make_handler(service: JuggleHubService):
             if path in STATIC_FILES:
                 self._send_static(STATIC_FILES[path])
                 return
-            for pref in ("/city/", "/vendor/", "/hub/city/", "/hub/vendor/"):
+            for pref in ("/city/", "/vendor/", "/school/", "/hub/city/", "/hub/vendor/", "/hub/school/"):
                 if path.startswith(pref):
                     sub = path[len("/hub/"):] if path.startswith("/hub/") else path[1:]
                     self._send_static(sub)

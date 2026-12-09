@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 
 APP_NAME = "JUGGLINK"
-APP_VERSION = "2.4.3"
+APP_VERSION = "2.4.4"
 DEFAULT_GITHUB_REPO = "Akir0us/JuggleHub"
 
 

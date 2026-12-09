@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1b">
+<meta name="description" content="Интерактивный онлайн-тренажёр пальчиковой гимнастики (Фингер-Фитнес) Школы жонглирования «Джагл» — 11 разделов Грега Ирвина, 60 FPS визуализатор кистей и метроном.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JUGGLINK · Школа «Джагл»">
+<meta property="og:title" content="Фингер-Фитнес · Интерактивный тренажёр Школы «Джагл»">
+<meta property="og:description" content="Прокачай независимость пальцев за 5 минут в день: 60 FPS биомеханика кистей, метроном и 11 упражнений Грега Ирвина.">
+<meta property="og:url" content="https://jugglink.ru/finger-fitness/">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%235b189a'/%3E%3Cstop offset='52%25' stop-color='%23d95b26'/%3E%3Cstop offset='100%25' stop-color='%23f3921e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%230b0d1b'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='6.5' fill='%232dd4a0'/%3E%3C/svg%3E">
+<title>Фингер-Фитнес · JUGGLINK · Школа «Джагл»</title>
+<style>
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0d1b;
+    --header-bg: rgba(19, 21, 42, 0.90);
+    --surface: #191c36;
+    --surface-2: #222647;
+    --hover: #292d54;
+    --border: #333564;
+    --text: #f2f4ff;
+    --muted: #9ea7cc;
+    --brand-purple: #470b7c;
+    --brand-crimson: #eb412b;
+    --accent: #f3921e;
+    --accent-hover: #ffaa3b;
+    --accent-soft: rgba(243, 146, 30, 0.17);
+    --accent-ink: #111320;
+    --accent-2: #2dd4a0;
+    --accent-2-soft: rgba(45, 212, 160, 0.16);
+    --cyan: #38bdf8;
+    --danger: #ff6b6b;
+    --danger-soft: rgba(235, 65, 43, 0.18);
+    --canvas-bg: radial-gradient(ellipse at 50% 38%, rgba(71, 11, 124, 0.22) 0%, #111428 52%, #090b17 100%);
+    --scroll-thumb: rgba(158, 167, 204, 0.28);
+    --scroll-thumb-hover: rgba(243, 146, 30, 0.58);
+    --radius: 18px;
+    --radius-sm: 12px;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  :root[data-theme="black"] {
+    color-scheme: dark;
+    --bg: #0b0c0f;
+    --header-bg: rgba(16, 18, 22, 0.92);
+    --surface: #15181e;
+    --surface-2: #1b1f27;
+    --hover: #222731;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #eceff4;
+    --muted: #8c95a6;
+    --brand-purple: #470b7c;
+    --brand-crimson: #eb412b;
+    --accent: #f3921e;
+    --accent-hover: #ffaa3b;
+    --accent-soft: rgba(243, 146, 30, 0.17);
+    --accent-ink: #111216;
+    --accent-2: #2dd4a0;
+    --accent-2-soft: rgba(45, 212, 160, 0.16);
+    --cyan: #38bdf8;
+    --danger: #ff6b6b;
+    --danger-soft: rgba(235, 65, 43, 0.18);
+    --canvas-bg: radial-gradient(ellipse at 50% 40%, #141720 0%, #07080b 100%);
+    --scroll-thumb: rgba(255, 255, 255, 0.16);
+    --scroll-thumb-hover: rgba(243, 146, 30, 0.56);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #e7edf5;
+    --header-bg: rgba(255, 255, 255, 0.90);
+    --surface: #ffffff;
+    --surface-2: #f2f5fa;
+    --hover: #edf2fa;
+    --border: #d8e0ec;
+    --text: #172031;
+    --muted: #5a677d;
+    --brand-purple: #5b189a;
+    --brand-crimson: #d95b26;
+    --accent: #d9730d;
+    --accent-hover: #bf6308;
+    --accent-soft: rgba(217, 115, 13, 0.14);
+    --accent-ink: #ffffff;
+    --accent-2: #117a57;
+    --accent-2-soft: rgba(17, 122, 87, 0.13);
+    --cyan: #0284c7;
+    --danger: #b8252a;
+    --danger-soft: #fdeced;
+    --canvas-bg: radial-gradient(ellipse at 50% 38%, #ffffff 0%, #eef3fa 100%);
+    --scroll-thumb: rgba(90, 103, 125, 0.30);
+    --scroll-thumb-hover: rgba(217, 115, 13, 0.56);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--font);
+    line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column;
+  }
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--header-bg); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); padding: 9px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  html[data-embedded="true"] header {
+    padding: 7px 14px;
+  }
+  html[data-embedded="true"] .brand { display: none; }
+  html[data-embedded="true"] header { justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-emblem {
+    width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: radial-gradient(circle, rgba(91, 24, 154, 0.24), rgba(243, 146, 30, 0.12));
+    border: 1px solid var(--border);
+  }
+  .brand h1 { font-size: 0.98rem; font-weight: 700; letter-spacing: -0.01em; }
+  .badge {
+    font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+    background: var(--accent-soft); border: 1px solid var(--border); color: var(--accent); white-space: nowrap;
+  }
+  .week-bar { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); flex-wrap: wrap; }
+  .day-btn {
+    min-width: 32px; min-height: 32px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 0.73rem;
+    transition: transform 0.15s ease-out, background 0.15s ease-out, border-color 0.15s;
+  }
+  .day-btn.done { background: var(--accent-2-soft); border-color: var(--accent-2); color: var(--accent-2); font-weight: 700; }
+  .day-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .theme-chip {
+    min-height: 32px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 0.75rem; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: border-color 0.15s, background 0.15s;
+  }
+  .theme-chip:hover { border-color: var(--accent); background: var(--hover); }
+  nav.tabs {
+    max-width: 1180px; width: 100%; margin: 12px auto 0; padding: 0 14px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .tab-btn {
+    min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 0.85rem;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
+    flex: 1 1 auto; text-align: center;
+  }
+  .tab-btn:hover { background: var(--hover); color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(243, 146, 30, 0.12);
+  }
+  .tab-btn:active { transform: scale(0.98); }
+  main { max-width: 1180px; width: 100%; margin: 12px auto; padding: 0 14px 26px; flex: 1; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .trainer-grid {
+    display: grid; grid-template-columns: 348px 1fr; gap: 14px; align-items: start;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .card h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .btn {
+    min-height: 42px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 0.86rem;
+    cursor: pointer; transition: transform 0.14s ease-out, background 0.15s, border-color 0.15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:hover { background: var(--hover); border-color: var(--accent); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
+  }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-green {
+    background: var(--accent-2-soft); border-color: var(--accent-2); color: var(--accent-2); font-weight: 700;
+  }
+  .btn-green:hover { background: var(--accent-2); color: #09130f; }
+  .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 0.79rem; border-radius: 999px; }
+  .seg-group {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px;
+    background: var(--bg); padding: 4px; border-radius: 14px; border: 1px solid var(--border);
+  }
+  .seg-btn {
+    min-height: 36px; padding: 6px 8px; border: none; border-radius: 10px;
+    background: transparent; color: var(--muted); font-size: 0.77rem; font-weight: 600; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg-btn.active { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px rgba(243, 146, 30, 0.28); }
+  select, input[type="range"] { width: 100%; accent-color: var(--accent); }
+  select {
+    min-height: 42px; padding: 8px 12px; border-radius: 14px;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); font-size: 0.86rem; outline: none;
+  }
+  select:focus { border-color: var(--accent); }
+  .bpm-readout { font-family: var(--mono); font-size: 1.85rem; font-weight: 800; color: var(--accent); line-height: 1; }
+  .timer-readout { font-family: var(--mono); font-size: 1.6rem; font-weight: 700; color: var(--accent-2); line-height: 1; }
+  .canvas-box {
+    background: var(--canvas-bg);
+    border: 1px solid var(--border); border-radius: 16px; position: relative;
+    overflow: hidden; min-height: 360px;
+  }
+  canvas { width: 100%; height: 360px; display: block; touch-action: manipulation; }
+  .countdown-overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(9, 11, 23, 0.74); backdrop-filter: blur(5px);
+    font-family: var(--mono); font-size: 5rem; font-weight: 900; color: var(--accent);
+    text-shadow: 0 0 32px rgba(243, 146, 30, 0.55); pointer-events: none; z-index: 5;
+  }
+  .countdown-overlay.show { display: flex; }
+  .phase-track {
+    height: 5px; width: 100%; background: var(--surface-2); border-radius: 99px; overflow: hidden;
+  }
+  .phase-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    border-radius: 99px; will-change: width;
+  }
+  .beat-dots { display: flex; gap: 7px; }
+  .beat-dot { width: 13px; height: 13px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); transition: transform 0.1s; }
+  .beat-dot.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); transform: scale(1.15); }
+  .beat-dot.accent { background: var(--accent-2); box-shadow: 0 0 12px var(--accent-2); transform: scale(1.22); }
+  .stage-banner {
+    padding: 12px 14px; border-radius: 12px; background: var(--surface-2);
+    border-left: 4px solid var(--accent-2); font-size: 0.9rem;
+  }
+  .legend-pills { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.76rem; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .ex-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ex-card.locked { opacity: 0.62; }
+  .ex-card.passed { border-color: var(--accent-2); }
+  .tag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--accent); }
+  .check-item { display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; cursor: pointer; min-height: 28px; }
+  .check-item input { margin-top: 3px; width: 20px; height: 20px; accent-color: var(--accent-2); cursor: pointer; flex-shrink: 0; }
+  .alert-box {
+    border: 1px solid var(--danger); background: var(--danger-soft);
+    border-radius: 14px; padding: 14px; font-size: 0.88rem;
+  }
+  .tb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .tb-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px; font-size: 0.82rem; }
+  .tb-box strong { display: block; margin-bottom: 4px; color: var(--accent); font-size: 0.83rem; }
+  .dof-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+  .dof-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 560px; }
+  .dof-table th, .dof-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .dof-table th { color: var(--muted); font-weight: 700; background: var(--surface-2); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .dof-table tr:last-child td { border-bottom: none; }
+  .jugglink-cta {
+    margin-top: 16px; padding: 14px 16px; border-radius: 18px;
+    background: linear-gradient(135deg, rgba(71, 11, 124, 0.22), rgba(243, 146, 30, 0.14));
+    border: 1px solid rgba(243, 146, 30, 0.36);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .jugglink-cta a { text-decoration: none; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--surface); color: var(--text); border: 1px solid var(--accent-2);
+    padding: 10px 18px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); z-index: 90; opacity: 0;
+    transition: transform 0.22s ease-out, opacity 0.22s ease-out; pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  footer {
+    border-top: 1px solid var(--border); padding: 12px 16px; font-size: 0.78rem; color: var(--muted);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  @media (max-width: 880px) {
+    .trainer-grid { grid-template-columns: 1fr; }
+    .stage-card { order: -1; }
+    .canvas-box { min-height: 290px; }
+    canvas { height: 290px; }
+    header { padding: 8px 12px; }
+    .brand h1 { font-size: 0.94rem; }
+    nav.tabs { gap: 6px; padding: 0 10px; }
+    .tab-btn { font-size: 0.8rem; padding: 8px 10px; }
+    main { padding: 0 10px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-emblem" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 40 40" fill="none">
+        <defs>
+          <linearGradient id="ffBrandGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5b189a"/>
+            <stop offset="52%" stop-color="#d95b26"/>
+            <stop offset="100%" stop-color="#f3921e"/>
+          </linearGradient>
+        </defs>
+        <circle cx="20" cy="20" r="16" stroke="url(#ffBrandGrad)" stroke-width="3"/>
+        <path d="M12 20c0-3.2 2.4-5.2 4.8-5.2 3.2 0 4.6 10.4 7.8 10.4 2.4 0 4.4-2 4.4-5.2 0-3.2-2-5.2-4.4-5.2-3.2 0-4.6 10.4-7.8 10.4-2.4 0-4.8-2-4.8-5.2Z" stroke="url(#ffBrandGrad)" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Фингер-Фитнес · Школа «Джагл»</h1>
+    </div>
+    <span class="badge">JUGGLINK · 60 FPS</span>
+  </div>
+  <div class="header-right">
+    <div class="week-bar" title="Мягкий ритм: 4–5 дней из 7 (без токсичных стриков)">
+      <span>Ритм (<strong id="weekCount">0</strong>/7):</span>
+      <div id="weekDays" class="row" style="gap:5px;"></div>
+    </div>
+    <button class="theme-chip" id="btnSchoolTheme" type="button" title="Сменить скин оформления">🎨 Скин</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" data-tab="trainer">🎯 Тренажёр</button>
+  <button class="tab-btn" data-tab="matrix">📋 11 разделов Ирвина</button>
+  <button class="tab-btn" data-tab="tree">🌳 Дерево навыков</button>
+  <button class="tab-btn" data-tab="juggle">🤹 Реквизит & ТБ</button>
+</nav>
+
+<main>
+  <!-- TAB 1: TRAINER -->
+  <section id="tab-trainer" class="panel active">
+    <div class="trainer-grid">
+      <aside class="card">
+        <h2>Пульт тренировки</h2>
+        <div>
+          <label for="protocolSelect" style="font-size:0.78rem;color:var(--muted);">Режим / Протокол</label>
+          <select id="protocolSelect">
+            <option value="free">Свободная отработка (11 механик)</option>
+            <option value="warmup5">Протокол А: 5 мин «До реквизита»</option>
+            <option value="home15">Протокол Б: 15 мин «Домашняя база»</option>
+            <option value="routine4">Цикл Routine of Four (Bend→Fold→Tap→Push)</option>
+            <option value="routine7">Марафон Routine of Seven (7 категорий)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="patternSelect" style="font-size:0.78rem;color:var(--muted);">Упражнение (методика и ладонь)</label>
+          <select id="patternSelect">
+            <option value="palm_cup">0. Свод ладони · Лодочка (без пальцев) + T ⇄ 4</option>
+            <option value="warmups">1. Warm-Ups · Разминка и веер (L1)</option>
+            <option value="folds">2. Folds · Сгибания к ладони 1+2 / 3+4 (L1–L4)</option>
+            <option value="taps">3. Taps · Удары MCP + Большой T (L1–L5)</option>
+            <option value="bends">4. Bends · Крючок PIP+DIP (1 DoF) / изоляция DIP (L1–L4)</option>
+            <option value="push_spins">5. Push / Spins · Конус MCP (2 DoF) + CMC T / Push (L2–L4)</option>
+            <option value="splits">6. Splits · Разведения «Вулкан» 2D (L2–L4)</option>
+            <option value="combinations">7. Combinations · Bend + Split вместе (L3–L5)</option>
+            <option value="opposites">8. Opposites · Противофаза Л ⇄ П (L4–L5)</option>
+            <option value="crossthrus">9. Cross-Thrus · Перехлёсты пальцев (L3–L5)</option>
+            <option value="shuffling">10. Shuffling · Каскадная волна (L4–L5)</option>
+            <option value="routine4_ex">11. Routine of 4 · Автосмена 4 атомов (L2–L5)</option>
+          </select>
+        </div>
+
+        <div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Вид кистей на экране</div>
+          <div class="seg-group" id="viewModeGroup">
+            <button class="seg-btn active" data-view="first" type="button">👁 От 1-го лица</button>
+            <button class="seg-btn" data-view="mirror" type="button">🪞 Зеркало тренера</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Акцент на слабую руку (темп по ней)</div>
+          <div class="seg-group" id="weakHandGroup">
+            <button class="seg-btn active" data-weak="both" type="button">Обе равно</button>
+            <button class="seg-btn" data-weak="left" type="button">Левая</button>
+            <button class="seg-btn" data-weak="right" type="button">Правая</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="row between">
+            <span style="font-size:0.78rem;color:var(--muted);">Сгиб ладони (лодочка, без пальцев)</span>
+            <span style="font-family:var(--mono);font-size:0.84rem;font-weight:700;color:var(--accent-2);" id="palmCupDisplay">0%</span>
+          </div>
+          <input id="palmCupSlider" type="range" min="0" max="100" value="0" step="1">
+          <div class="row between" style="margin-top:5px;gap:6px;">
+            <button class="btn btn-sm" id="btnCupReset" type="button" style="flex:1;">Плоская (0%)</button>
+            <button class="btn btn-sm btn-green" id="btnPinchT4" type="button" style="flex:1.3;">🤝 Свести T ⇄ 4</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="row between">
+            <span style="font-size:0.78rem;color:var(--muted);">Темп (BPM)</span>
+            <span class="bpm-readout" id="bpmDisplay">64</span>
+          </div>
+          <input id="bpmSlider" type="range" min="40" max="130" value="64" step="1">
+          <div class="row between" style="margin-top:6px;flex-wrap:nowrap;gap:6px;">
+            <button class="btn btn-sm" id="bpmDown" type="button" style="white-space:nowrap;">−5 BPM</button>
+            <span style="font-size:0.71rem;color:var(--muted);text-align:center;line-height:1.2;">Чистота → Ритм → Скорость</span>
+            <button class="btn btn-sm" id="bpmUp" type="button" style="white-space:nowrap;">+5 BPM</button>
+          </div>
+        </div>
+
+        <div class="row between">
+          <label class="check-item" style="font-size:0.82rem;">
+            <input type="checkbox" id="soundToggle" checked> <span>Звук метронома</span>
+          </label>
+          <label class="check-item" style="font-size:0.82rem;">
+            <input type="checkbox" id="countdownToggle" checked> <span>Отсчёт 3-2-1</span>
+          </label>
+        </div>
+
+        <button class="btn btn-sm" id="btnShare" type="button" style="width:100%;">🔗 Скопировать ссылку на это упражнение</button>
+      </aside>
+
+      <section class="card stage-card">
+        <div class="row between">
+          <div>
+            <h2>Биомеханика кистей · 60 FPS</h2>
+            <div id="viewHint" style="font-size:0.78rem;color:var(--muted);">Вид от 1-го лица: держи руки перед собой так же, как на экране</div>
+          </div>
+          <div class="row" style="gap:10px;">
+            <div class="beat-dots" id="beatDots">
+              <div class="beat-dot"></div><div class="beat-dot"></div>
+              <div class="beat-dot"></div><div class="beat-dot"></div>
+            </div>
+            <div class="timer-readout" id="timerDisplay">00:00</div>
+          </div>
+        </div>
+
+        <div class="canvas-box">
+          <div class="countdown-overlay" id="countdownOverlay">3</div>
+          <canvas id="handCanvas"></canvas>
+        </div>
+
+        <div class="phase-track"><div class="phase-fill" id="phaseFill"></div></div>
+
+        <div class="row">
+          <button class="btn btn-primary" id="btnStart" type="button" style="flex:2;">▶ Старт (Пробел)</button>
+          <button class="btn" id="btnReset" type="button" style="flex:1;">↺ Сброс</button>
+        </div>
+
+        <div class="stage-banner" id="stageBanner">
+          Выбери упражнение или протокол и нажми <strong>Старт</strong>. Дыши ровно, плечи и челюсть расслаблены.
+        </div>
+
+        <div class="legend-pills">
+          <span class="pill"><i style="background:var(--accent);"></i>Активный палец / сустав</span>
+          <span class="pill"><i style="background:var(--accent-2);"></i>«Тихий сосед» / 2D-щель</span>
+          <span class="pill"><i style="background:var(--cyan);"></i>Конус Spins (MCP/CMC 2 DoF) / импульс Tap</span>
+          <span class="pill"><strong>1</strong> Указ · <strong>2</strong> Сред · <strong>3</strong> Безым · <strong>4</strong> Мизин · <strong>T</strong> Больш</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="jugglink-cta">
+      <div>
+        <strong style="font-size:0.92rem;">Разогрел пальцы? Перенеси контроль на реальный реквизит</strong>
+        <div style="font-size:0.8rem;color:var(--muted);">Школа жонглирования «Джагл» и профессиональные мячи / бугенги LimG</div>
+      </div>
+      <a class="btn btn-green btn-sm" href="https://jugglink.ru/?utm_source=finger_fitness&utm_medium=webapp" target="_blank" rel="noopener">Перейти на jugglink.ru →</a>
+    </div>
+  </section>
+
+  <!-- TAB 2: MATRIX -->
+  <section id="tab-matrix" class="panel">
+    <div class="card">
+      <div class="row between">
+        <h2>Матрица 11 разделов Грега Ирвина (Уровни L1–L5)</h2>
+        <div class="row" id="levelFilters">
+          <button class="btn btn-sm btn-primary" data-lvl="ALL" type="button">Все</button>
+          <button class="btn btn-sm" data-lvl="1" type="button">L1</button>
+          <button class="btn btn-sm" data-lvl="2" type="button">L2</button>
+          <button class="btn btn-sm" data-lvl="3" type="button">L3</button>
+          <button class="btn btn-sm" data-lvl="4" type="button">L4</button>
+          <button class="btn btn-sm" data-lvl="5" type="button">L5</button>
+        </div>
+      </div>
+      <div id="matrixGrid" class="cards-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SKILL TREE -->
+  <section id="tab-tree" class="panel">
+    <div class="card">
+      <div class="row between">
+        <h2>Дерево навыков и Ворота качества (Quality Gates)</h2>
+        <span class="badge" id="gateProgress">Открыто: L1 / 5</span>
+      </div>
+      <p style="font-size:0.88rem;color:var(--muted);">
+        Переход на следующий уровень открывается после выполнения всех 3 критериев чистоты текущего узла. Без спешки и синкинезий.
+      </p>
+      <div id="treeGrid" class="cards-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: JUGGLE TRANSFER & SAFETY -->
+  <section id="tab-juggle" class="panel">
+    <div class="card">
+      <h2>Техника безопасности (Профилактика RSI)</h2>
+      <div class="alert-box">
+        <strong>Жёсткие стоп-сигналы (немедленно остановить занятие):</strong>
+        острая или жгучая боль в суставе/ладони/предплечье; онемение или «мурашки» в пальцах; болезненный щелчок с заклиниванием.
+        Сухожилия восстанавливаются медленнее мышц — цель: <strong>нейроконтроль без боли в активном AROM</strong>.
+      </div>
+      <div class="tb-grid">
+        <div class="tb-box">
+          <strong>1. Коридор травмы (PROM − AROM)</strong>
+          Работай строго в пределах активного контроля (AROM). Запрещено форсированно выламывать или дотягивать пальцы второй рукой, столом или весом тела.
+        </div>
+        <div class="tb-box">
+          <strong>2. Запрет кручения 1-DoF шарниров</strong>
+          PIP и DIP — строго одноосные шарниры (только сгибание/разгибание). Конусные Spins идут только от MCP (2 DoF) и CMC T (2 DoF). Изоляция DIP — лишь при мягкой фиксации средней фаланги (сцепка FDP и связка Ландсмера).
+        </div>
+        <div class="tb-box">
+          <strong>3. Нейтральное запястье и замки</strong>
+          Держи запястье в лёгком разгибании 10–20° (Loose-Packed), иначе возникает активная недостаточность сгибателей. В Push не проваливайся в гиперэкстензию (Close-Packed), а в Splits держи MCP разогнутым (cam-эффект).
+        </div>
+      </div>
+      <h2 style="margin-top:4px;">Справка: Карта степеней свободы (DoF) кисти и нормы AAOS</h2>
+      <div class="dof-wrap">
+        <table class="dof-table">
+          <thead>
+            <tr><th>Сустав</th><th>Тип</th><th>DoF</th><th>Норма AAOS</th><th>Правило в тренажёре</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Лучезапястный</strong> (Wrist)</td><td>Эллипсовидный</td><td><strong>2</strong></td><td>Сгиб 80° / Разг 70°; дев. 20°/30°</td><td>База 10–20° разгибания (Loose-Packed); активные CARs</td></tr>
+            <tr><td><strong>Большой палец</strong> (CMC T)</td><td>Седловидный</td><td><strong>2</strong></td><td>Сгиб 15° / Разг 20°; отв. 70°</td><td>Генератор конуса Spins для T и оппозиции в Taps</td></tr>
+            <tr><td><strong>Основание 2–5</strong> (MCP)</td><td>Мыщелковый</td><td><strong>2</strong></td><td>Сгиб 90° / Разг 45°; отведение</td><td>Ось Taps, Folds и Spins; Splits только при разогнутом MCP (cam-эффект)</td></tr>
+            <tr><td><strong>Средний сустав</strong> (PIP)</td><td>Шарнирный</td><td><strong>1</strong></td><td>Сгиб ~100° / Разг 0°</td><td>Строго 1-DoF сгиб (Bends/Folds); запрет ротации и бокового сдвига</td></tr>
+            <tr><td><strong>Ногтевой сустав</strong> (DIP)</td><td>Шарнирный</td><td><strong>1</strong></td><td>Сгиб ~90° / Разг 0°</td><td>Сцеплен с PIP (FDP/связка Ландсмера); изоляция — мягкой фиксацией средней фаланги</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 style="margin-top:6px;">Мост переноса: Фингер-Фитнес → Реквизит Школы «Джагл»</h2>
+      <div id="transferGrid" class="cards-grid"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Школа «Джагл» · Предмет 01 (Greg Irwin · Уровни Н.А. Бернштейна A–D) · <a href="https://jugglink.ru" target="_blank" rel="noopener" style="color:var(--accent-2);">jugglink.ru</a></span>
+  <div class="row">
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
+    <button class="btn btn-sm" id="btnImport" type="button">⬆ Импорт JSON</button>
+    <button class="btn btn-sm" id="btnExport" type="button">⬇ Экспорт JSON</button>
+    <button class="btn btn-sm" id="btnClear" type="button">Сброс</button>
+  </div>
+</footer>
+<div class="toast" id="toast">Ссылка скопирована</div>
+<script>
+const STORAGE_KEY = 'jggl_finger_fitness_v1';
+
+const GATES = [
+  { id: 'L1', title: 'Уровень 1 · Валовая база', test: 'CARs & tendon glides + Routine of Four (L1): 2 круга при 60 BPM',
+    checks: ['Плавные переходы без пауз; в Push нет провала в гиперэкстензию (Close-Packed)', 'Нейтральное запястье 10–20°, плечи расслаблены, дыхание ровное', 'Обе руки движутся синхронно строго в активном AROM'] },
+  { id: 'L2', title: 'Уровень 2 · Смежные пары (1+2 / 3+4)', test: 'По 8 повторов Folds/Taps/Splits (разогнутый MCP) + Spins от MCP/CMC (60–70 BPM)',
+    checks: ['Пара 3+4 работает так же чисто, как 1+2', 'В Spins конус прямого пальца от MCP (2 DoF)/CMC T без кручения в 1-DoF PIP/DIP', 'Слабая рука не отстаёт от сильной более чем на полдоли'] },
+  { id: 'L3', title: 'Уровень 3 · Перекрёстные пары (1+4 / 2+3)', test: '8 смен 1+4 ⇄ 2+3 + Folded Extenders + Split + изоляция DIP с фиксацией (65–75 BPM)',
+    checks: ['Splits в 2D-плоскости при разогнутом MCP (cam-эффект) без дожима PROM−AROM', 'В Bends/Folded Extenders нет бокового сдвига в 1-DoF шарнирах PIP/DIP', 'Нет судороги в основании большого пальца и завала запястья'] },
+  { id: 'L4', title: 'Уровень 4 · Комбинации и Оппозиции', test: '16 тактов Opposites (противофаза Л/П) + Pre-Shuffling (70–85 BPM)',
+    checks: ['Левая и правая руки не «схлопываются» в синхрон', 'Combinations держат разогнутый MCP на Split-паре и 1-DoF крючок на Bend-паре', 'Волна Pre-Shuffling ровная на 3-м (безымянном) пальце без срыва запястья'] },
+  { id: 'L5', title: 'Уровень 5 · Мастерство (Routine of 7)', test: 'Routine of Seven + Double Shuffling вперёд/назад (85–100+ BPM)',
+    checks: ['Визуальная лёгкость (синергии V_UCM ≫ V_ORT: «пальцы живут отдельно»)', 'Чистая музыкальная фразировка без потери активной амплитуды AROM', 'Подтверждённый перенос контроля на реквизит'] }
+];
+
+const MATRIX = [
+  { n: 1, id: 'warmups', en: 'Warm-Ups (CARs & Tendon Glides)', ru: 'Разминка и смазка суставов', lvls: [1], bpm: 60,
+    desc: 'Активные круги CARs (запястье 2 DoF, CMC T, MCP), мягкий веер и скольжение сухожилий (tendon glides) при нейтральном запястье (10–20°).',
+    trap: 'Резкие махи с хрустом, поднятые плечи, свал запястья вниз.', pass: 'Тёплые ладони, спокойное дыхание, мягкие суставы.' },
+  { n: 2, id: 'folds', en: 'Folds & Folded Extenders', ru: 'Сгибания к ладони', lvls: [1,2,3,4], bpm: 62,
+    desc: 'Складывание пары пальцев (1+2 ⇄ 3+4) через MCP+PIP+DIP к центру ладони при прямых неподвижных соседях и нейтральном запястье.',
+    trap: 'Нерабочие пальцы «клюют» вслед за сгибаемым, завал кисти.', pass: 'Опорные пальцы прямые и тихие.' },
+  { n: 3, id: 'taps', en: 'Taps', ru: 'Изолированные удары', lvls: [1,2,3,4,5], bpm: 72,
+    desc: 'Ритмичные касания 1–2–3–4–3–2 из сустава MCP (2 DoF) по подушечке T или стола при нейтральном запястье (10–20° Loose-Packed).',
+    trap: 'Прыгает запястье, кисть валится вниз (активная недостаточность).', pass: 'Стабильный свод кисти, чёткий ритм из MCP.' },
+  { n: 4, id: 'bends', en: 'Bends', ru: 'Суставные сгибания (1 DoF)', lvls: [1,2,3,4], bpm: 60,
+    desc: 'Два формата: 1) шарнирный крючок PIP+DIP при прямом MCP + tendon glides; 2) изолированный DIP — только при мягкой фиксации средней фаланги (сцепка FDP и связка Ландсмера).',
+    trap: 'Сжимается весь кулак, боковое шатание в 1-DoF PIP/DIP или силовой вылом DIP без фиксации.', pass: 'Чёткая 1-DoF ступенька строго в сагиттальной плоскости без дрожи.' },
+  { n: 5, id: 'push_spins', en: 'Push / Spins', ru: 'Конусы MCP/CMC и Push', lvls: [2,3,4], bpm: 64,
+    desc: 'Spins: конусные круги прямого пальца строго от MCP (2 DoF) и CMC T (2 DoF) с запретом кручения PIP/DIP. Push: мягкая изометрия подушечками без провала в гиперэкстензию (Close-Packed).',
+    trap: 'Попытка крутить кончик в 1-DoF PIP/DIP; переразгибание суставов или побеление ногтей в Push.', pass: 'Ровный конус от основания MCP/CMC; упругий полусогнутый тонус в Push.' },
+  { n: 6, id: 'splits', en: 'Splits', ru: 'Разведения (Шпагаты)', lvls: [2,3,4], bpm: 66,
+    desc: 'Разделение 1+2|3+4 («вулкан») ⇄ 1|2+3|4 в 2D-плоскости строго при разогнутом MCP (cam-эффект: сгибание MCP блокирует отведение) в зоне AROM.',
+    trap: 'Сгибание MCP, уход из плоскости, пассивный дожим в коридоре PROM−AROM.', pass: 'Разогнутый MCP, 2D-плоскость, чёткая активная V-щель.' },
+  { n: 7, id: 'combinations', en: 'Combinations', ru: 'Комбинации Bend+Split', lvls: [3,4,5], bpm: 68,
+    desc: 'Одновременный 1-DoF крючок PIP+DIP одной пары с Split-разведением свободных пальцев (удерживая разогнутый MCP на разводимой паре).',
+    trap: 'При сгибе «разваливается» разведение или сгибается MCP.', pass: 'Оба элемента сохраняют чистую геометрию и DoF.' },
+  { n: 8, id: 'opposites', en: 'Opposites', ru: 'Оппозиции (Противофаза)', lvls: [4,5], bpm: 70,
+    desc: 'Зеркальная противофаза левой и правой рук: пока Л сгибает 1+2, П сгибает 3+4 при стабильном нейтральном запястье.',
+    trap: 'Через 4 такта руки схлопываются в синхрон.', pass: '16 чистых тактов противофазы без зажима.' },
+  { n: 9, id: 'crossthrus', en: 'Cross-Thrus / Cross Overs', ru: 'Продевания и перехлёсты', lvls: [3,4,5], bpm: 62,
+    desc: 'Плавный проход и перешагивание пальцев поверх соседних строго за счёт собственного активного AROM мышц кисти.',
+    trap: 'Подталкивание столом/второй рукой (выход в PROM−AROM) или рывок.', pass: 'Плавный управляемый перехлёст мышцами кисти.' },
+  { n: 10, id: 'shuffling', en: 'Shuffling', ru: 'Тасование (Шаффлинг)', lvls: [4,5], bpm: 80,
+    desc: 'Каскадная волна перехлёста пальцев туда и обратно с фазовым сдвигом между руками при спокойном своде кисти.',
+    trap: 'Спотыкание волны на безымянном пальце (3), свал запястья.', pass: 'Непрерывный ровный каскад в обе стороны.' },
+  { n: 11, id: 'routine4_ex', en: 'Routines (4 & 7) / Digital Dances', ru: 'Комплексные рутины', lvls: [2,3,4,5], bpm: 72,
+    desc: 'Routine of Four (Bend→Fold→Tap→Push/Spins) и Routine of Seven — бесшовный поток под один BPM с соблюдением границ DoF.',
+    trap: 'Спешка на смене блока, задержка дыхания, гиперэкстензия в Push.', pass: 'Единый ритм и визуальная лёгкость.' }
+];
+
+const TRANSFERS = [
+  { title: '⚾ Мячи (3–5+ и мультиплексы)', blocks: 'Taps + Folds',
+    text: 'Мягкая амортизирующая ловля кончиками без хлопка в ладонь + раздельный чистый выпуск мультиплекса [33] и пинчей.' },
+  { title: '🌙 Бугенги (2D-плоскость и изоляции)', blocks: 'Splits + Cross-Thrus',
+    text: 'Перекат рукояти между 1–2 → 2–3 → 3–4 с удержанием неподвижного центра вращения в строгой фронтальной плоскости.' },
+  { title: '🎳 Булавы (Спины и хвост рукояти)', blocks: 'Bends + Push',
+    text: 'Независимая работа безымянного и мизинца на торце рукояти стабилизирует одинарный и двойной спин без зажима кисти.' },
+  { title: '🔮 Контакт & Нейрожонглирование', blocks: 'Opposites + Shuffling',
+    text: 'Плавная «волна по пальцам» (butterfly/enigma) и асимметричные паттерны (423, 531) с разделением задач левой и правой рук.' },
+  { title: '🧪 Тест 1: Сцепка безымянного (Ур. B)', blocks: 'Диагностика перед стартом',
+    text: 'Ладонь на столе, средний палец (2) подогнут средней фалангой к столу. Плавно приподними безымянный (3) без боли — оцени природную связку.' },
+  { title: '🧪 Тест 2: Дыхание и плечи (Ур. A)', blocks: 'Контроль Потока',
+    text: '10 быстрых Taps парой 3+4 слабой рукой. Задержал дыхание или сжал челюсть? Снизь BPM на 20% — вернись в канал Потока.' }
+];
+
+const PROTOCOLS = {
+  warmup5: [
+    { dur: 60, name: '1/6 · Warm-Ups: CARs & Tendon Glides (L1)', pat: 'warmups', bpm: 60, cue: 'Активные круги CARs (запястье 2 DoF, CMC T, MCP) и tendon glides при нейтральном запястье (10–20°).' },
+    { dur: 60, name: '2/6 · Routine of Four (L1)', pat: 'routine4_ex', bpm: 64, cue: 'По 4 счёта: Bend (PIP+DIP крючок) → Fold → Tap (из MCP) → Push (без гиперэкстензии).' },
+    { dur: 40, name: '3/6 · Splits (L2 — cam-эффект MCP)', pat: 'splits', bpm: 66, cue: 'Разведение 1+2|3+4 ⇄ 1|2+3|4 строго в 2D-плоскости при разогнутом MCP в активном AROM.' },
+    { dur: 35, name: '4/6 · Spins (L2 — конус MCP 2 DoF)', pat: 'push_spins', bpm: 64, cue: 'Конусные круги прямого пальца строго от MCP (2 DoF) + CMC T; без кручения в 1-DoF PIP/DIP!' },
+    { dur: 60, name: '5/6 · Taps (L2–L3)', pat: 'taps', bpm: 78, cue: 'Лёгкие касания 1–2–3–4–3–2 из MCP при спокойном нейтральном запястье.' },
+    { dur: 45, name: '6/6 · Сброс тонуса', pat: 'warmups', bpm: 56, cue: 'Мягкие tendon glides, стрях «капли с пальцев», 3 глубоких выдоха.' }
+  ],
+  routine4: [
+    { dur: 16, name: 'Routine of 4 · 1/4 BEND', pat: 'bends', bpm: 64, cue: '1-DoF крючок PIP+DIP при прямом MCP (для изоляции DIP — мягко фиксируй среднюю фалангу).' },
+    { dur: 16, name: 'Routine of 4 · 2/4 FOLD', pat: 'folds', bpm: 64, cue: 'Сгибания к ладони — опорные пальцы («тихие соседи») неподвижны.' },
+    { dur: 16, name: 'Routine of 4 · 3/4 TAP', pat: 'taps', bpm: 64, cue: 'Лёгкие удары из сустава MCP (2 DoF), запястье 10–20° спокойно.' },
+    { dur: 16, name: 'Routine of 4 · 4/4 PUSH/SPINS', pat: 'push_spins', bpm: 64, cue: 'Конус прямого пальца от MCP (2 DoF)/CMC T и упругий Push без провала в гиперэкстензию.' }
+  ],
+  routine7: [
+    { dur: 20, name: 'Routine of 7 · 1/7 Warm-Ups', pat: 'warmups', bpm: 66, cue: 'CARs, tendon glides, раскрытие веера.' },
+    { dur: 24, name: 'Routine of 7 · 2/7 Bends', pat: 'bends', bpm: 68, cue: 'Чёткий 1-DoF крючок PIP+DIP без бокового сдвига.' },
+    { dur: 24, name: 'Routine of 7 · 3/7 Folds', pat: 'folds', bpm: 68, cue: 'Глубокие складывания 1+2 ⇄ 3+4 к ладони.' },
+    { dur: 24, name: 'Routine of 7 · 4/7 Taps', pat: 'taps', bpm: 76, cue: 'Быстрые точные касания 1–2–3–4–3–2 из MCP.' },
+    { dur: 24, name: 'Routine of 7 · 5/7 Splits', pat: 'splits', bpm: 70, cue: 'Чистая 2D-плоскость при разогнутом MCP: Вулкан ⇄ 1|2+3|4.' },
+    { dur: 24, name: 'Routine of 7 · 6/7 Combinations', pat: 'combinations', bpm: 72, cue: '1-DoF Bend одной пары + Split (разогнутый MCP) свободных.' },
+    { dur: 28, name: 'Routine of 7 · 7/7 Shuffling', pat: 'shuffling', bpm: 80, cue: 'Ровная каскадная волна — финал марафона!' }
+  ]
+};
+let state = { week: [0,0,0,0,0,0,0], checks: {}, view: 'first', weakHand: 'both', palmCup: 0, pinchT4: false };
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  if (Array.isArray(saved.week) && saved.week.length === 7) state.week = saved.week;
+  if (saved.checks && typeof saved.checks === 'object') state.checks = saved.checks;
+  if (saved.view === 'first' || saved.view === 'mirror') state.view = saved.view;
+  if (['both','left','right'].includes(saved.weakHand)) state.weakHand = saved.weakHand;
+  if (typeof saved.palmCup === 'number') state.palmCup = Math.max(0, Math.min(1, saved.palmCup));
+} catch (_) {}
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} }
+
+const $ = (id) => document.getElementById(id);
+const DAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function renderWeek() {
+  const box = $('weekDays'); box.innerHTML = ''; let cnt = 0;
+  DAYS.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'day-btn' + (state.week[i] ? ' done' : '');
+    b.textContent = d; if (state.week[i]) cnt++;
+    b.onclick = () => { state.week[i] = state.week[i] ? 0 : 1; saveState(); renderWeek(); };
+    box.appendChild(b);
+  });
+  $('weekCount').textContent = cnt;
+}
+
+function renderTree() {
+  const grid = $('treeGrid'); grid.innerHTML = ''; let unlocked = 1;
+  GATES.forEach((g, idx) => {
+    const passed = g.checks.every((_, ci) => state.checks[`${g.id}_${ci}`]);
+    if (idx === unlocked - 1 && passed) unlocked = Math.min(5, unlocked + 1);
+    const isLocked = idx + 1 > unlocked;
+    const card = document.createElement('div');
+    card.className = 'ex-card' + (passed ? ' passed' : '') + (isLocked ? ' locked' : '');
+    card.innerHTML = `
+      <div class="row between">
+        <strong>${g.title}</strong>
+        <span class="tag">${passed ? '✓ ПРОЙДЕН' : (isLocked ? '🔒 ЗАКРЫТ' : '⚡ В РАБОТЕ')}</span>
+      </div>
+      <div style="font-size:0.82rem;color:var(--muted);">Зачёт: ${g.test}</div>`;
+    g.checks.forEach((txt, ci) => {
+      const k = `${g.id}_${ci}`, lbl = document.createElement('label');
+      lbl.className = 'check-item';
+      lbl.innerHTML = `<input type="checkbox" ${state.checks[k] ? 'checked' : ''}><span>${txt}</span>`;
+      lbl.querySelector('input').onchange = (e) => { state.checks[k] = e.target.checked; saveState(); renderTree(); };
+      card.appendChild(lbl);
+    });
+    grid.appendChild(card);
+  });
+  $('gateProgress').textContent = `Открыто: L${unlocked} / 5`;
+}
+
+function selectExercise(exId, bpmVal, bannerHtml) {
+  $('protocolSelect').value = 'free';
+  if ($('patternSelect').querySelector(`option[value="${exId}"]`)) $('patternSelect').value = exId;
+  if (bpmVal) setBpm(bpmVal);
+  const m = MATRIX.find(x => x.id === exId);
+  const extraBanner = exId === 'palm_cup'
+    ? '<strong>0. Свод ладони (лодочка без пальцев + оппозиция T ⇄ 4):</strong> Сложение тенара и гипотенара навстречу друг другу при прямых пальцах, затем реальное смыкание большого пальца с мизинцем и безымянным.'
+    : '';
+  $('stageBanner').innerHTML = bannerHtml || (m
+    ? `<strong>${m.n}. ${m.en} (${m.ru}):</strong> ${m.desc}<br><span style="color:var(--muted)">✓ Чистота: ${m.pass}</span>`
+    : (extraBanner || 'Свободный режим. Держи ровное дыхание.'));
+  step = 0; beat = 0; lastBeatTime = performance.now();
+}
+
+function renderMatrix(filter = 'ALL') {
+  const grid = $('matrixGrid'); grid.innerHTML = '';
+  MATRIX.filter(m => filter === 'ALL' || m.lvls.includes(Number(filter))).forEach(m => {
+    const card = document.createElement('div'); card.className = 'ex-card';
+    card.innerHTML = `
+      <div class="row between">
+        <strong>${m.n}. ${m.en}</strong>
+        <span class="tag">${m.lvls.map(l => 'L' + l).join(' ')}</span>
+      </div>
+      <div style="font-size:0.84rem;color:var(--accent-2);">${m.ru}</div>
+      <div style="font-size:0.83rem;">${m.desc}</div>
+      <div style="font-size:0.79rem;color:var(--muted);">⚠ Ловушка: ${m.trap}</div>
+      <div style="font-size:0.79rem;color:var(--muted);">✓ Чистота: ${m.pass}</div>
+      <button class="btn btn-sm btn-green" type="button" style="margin-top:auto;">⚡ В тренажёр (${m.bpm} BPM)</button>`;
+    card.querySelector('button').onclick = () => {
+      selectExercise(m.id, m.bpm);
+      switchTab('trainer');
+    };
+    grid.appendChild(card);
+  });
+}
+
+function renderTransfers() {
+  const grid = $('transferGrid'); grid.innerHTML = '';
+  TRANSFERS.forEach(t => {
+    const card = document.createElement('div'); card.className = 'ex-card';
+    card.innerHTML = `<strong>${t.title}</strong><span class="tag" style="align-self:flex-start;">${t.blocks}</span><p style="font-size:0.85rem;color:var(--muted);">${t.text}</p>`;
+    grid.appendChild(card);
+  });
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (name === 'trainer') setTimeout(resizeCanvas, 30);
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+document.querySelectorAll('#levelFilters button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#levelFilters button').forEach(x => x.classList.remove('btn-primary'));
+  b.classList.add('btn-primary'); renderMatrix(b.dataset.lvl);
+});
+
+let audioCtx = null;
+function playTone(freq, dur, vol, type = 'sine', delay = 0) {
+  if (!$('soundToggle').checked) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur + 0.01);
+  } catch (_) {}
+}
+function beep(accent) { playTone(accent ? 880 : 540, 0.065, accent ? 0.16 : 0.095, accent ? 'triangle' : 'sine'); }
+function chimeStage() { playTone(523.25, 0.16, 0.12, 'triangle', 0); playTone(783.99, 0.22, 0.13, 'triangle', 0.09); }
+function makeFinger() {
+  return { active: false, quiet: false, fold: 0, bend: 0, tap: 0, spread: 0, spin: 0, spinActive: false, cross: 0, z: 0, push: 0 };
+}
+
+function resolvePattern(pat, s) {
+  if (pat === 'routine4_ex') {
+    const seq = ['bends', 'folds', 'taps', 'push_spins'];
+    return seq[Math.floor(s / 4) % 4];
+  }
+  return pat;
+}
+
+function computeHandPose(rawPat, s, ph, isLeft, onlySpins = false) {
+  const pat = resolvePattern(rawPat, s);
+  const f = [null, makeFinger(), makeFinger(), makeFinger(), makeFinger()];
+  const pose = {
+    f, wristTilt: 0, palmCup: state.palmCup || 0,
+    thumbOppose: 0, tapTarget: 0, pinchAmt: 0,
+    thumbSpinActive: false, thumbSpin: 0, splitArcs: [], cue: '', oppBadge: false, isPush: false
+  };
+  const pulse = Math.sin(ph * Math.PI);
+  const hold = Math.sin(Math.min(1, ph * 1.28) * Math.PI);
+  const p2 = s % 2, m4 = s % 4;
+
+  if (pat === 'palm_cup') {
+    const phaseIdx = s % 3;
+    if (phaseIdx === 0) {
+      pose.cue = 'СВОД ЛАДОНИ · ЛОДОЧКА (ПАЛЬЦЫ ПРЯМЫЕ)';
+      pose.palmCup = Math.max(pose.palmCup, 0.92 * hold);
+      for (let i = 1; i <= 4; i++) f[i].quiet = true;
+    } else if (phaseIdx === 1) {
+      pose.cue = 'ОППОЗИЦИЯ · СМЫКАНИЕ T ⇄ 4 (МИЗИНЕЦ)';
+      pose.palmCup = Math.max(pose.palmCup, 0.95 * hold);
+      pose.tapTarget = 4; pose.pinchAmt = hold; pose.thumbOppose = hold;
+      f[4].active = true; f[4].tap = hold;
+      for (let i = 1; i <= 3; i++) f[i].quiet = true;
+    } else {
+      pose.cue = 'ОППОЗИЦИЯ · СМЫКАНИЕ T ⇄ 3 (БЕЗЫМЯННЫЙ)';
+      pose.palmCup = Math.max(pose.palmCup, 0.78 * hold);
+      pose.tapTarget = 3; pose.pinchAmt = hold; pose.thumbOppose = hold;
+      f[3].active = true; f[3].tap = hold;
+      [1, 2, 4].forEach(i => { f[i].quiet = true; });
+    }
+  } else if (pat === 'warmups') {
+    pose.cue = p2 === 0 ? 'WARM-UP · ВЕЕР РАСКРЫТИЕ' : 'WARM-UP · МЯГКИЙ СГИБ';
+    pose.wristTilt = Math.sin((s + ph) * Math.PI) * 0.08;
+    const fan = p2 === 0 ? hold : 0;
+    const curl = p2 === 1 ? hold * 0.62 : 0;
+    const sp = [-0.85, -0.28, 0.28, 0.85];
+    for (let i = 1; i <= 4; i++) {
+      f[i].active = true;
+      f[i].spread = sp[i - 1] * fan;
+      f[i].fold = curl;
+    }
+    pose.thumbOppose = curl * 0.45;
+  } else if (pat === 'folds') {
+    const grp = p2 === 0 ? [1, 2] : [3, 4];
+    pose.cue = p2 === 0 ? 'FOLD · СКЛАДЫВАНИЕ 1+2' : 'FOLD · СКЛАДЫВАНИЕ 3+4';
+    for (let i = 1; i <= 4; i++) {
+      if (grp.includes(i)) { f[i].active = true; f[i].fold = 0.92 * hold; }
+      else { f[i].quiet = true; }
+    }
+  } else if (pat === 'taps') {
+    const seq = [1, 2, 3, 4, 3, 2];
+    const target = seq[s % seq.length];
+    const hit = Math.pow(Math.sin(ph * Math.PI), 0.72);
+    pose.cue = `TAP · ПАЛЕЦ ${target} ⇄ T`;
+    pose.tapTarget = target;
+    pose.pinchAmt = hit;
+    pose.palmCup = Math.max(pose.palmCup, (target >= 3 ? (target === 4 ? 0.88 : 0.62) : 0.28) * hit);
+    for (let i = 1; i <= 4; i++) {
+      if (i === target) { f[i].active = true; f[i].tap = hit; }
+      else { f[i].quiet = true; }
+    }
+    pose.thumbOppose = hit;
+  } else if (pat === 'bends') {
+    const grp = p2 === 0 ? [1, 4] : [2, 3];
+    pose.cue = p2 === 0 ? 'BEND 1-DoF (PIP+DIP) · 1+4' : 'BEND 1-DoF (PIP+DIP) · 2+3';
+    for (let i = 1; i <= 4; i++) {
+      if (grp.includes(i)) { f[i].active = true; f[i].bend = 0.95 * hold; }
+      else { f[i].quiet = true; }
+    }
+  } else if (pat === 'push_spins') {
+    const isPush = !onlySpins && (Math.floor(s / 4) % 2 === 1);
+    pose.isPush = isPush;
+    const grp = (s % 4 < 2) ? [1, 2] : [3, 4];
+    if (!isPush) {
+      pose.cue = `SPINS (MCP 2 DoF) · ${grp.join('+')} + CMC T`;
+      const ang = ((s % 2) + ph) * Math.PI * 2;
+      for (let i = 1; i <= 4; i++) {
+        if (grp.includes(i)) { f[i].active = true; f[i].spinActive = true; f[i].spin = ang; }
+        else { f[i].quiet = true; }
+      }
+      pose.thumbSpinActive = true;
+      pose.thumbSpin = ang;
+    } else {
+      pose.cue = `PUSH (LOOSE-PACKED) · ${grp.join('+')}`;
+      for (let i = 1; i <= 4; i++) {
+        if (grp.includes(i)) { f[i].active = true; f[i].push = 0.85 * pulse; }
+        else { f[i].quiet = true; }
+      }
+      pose.thumbOppose = 0.65 * pulse;
+    }
+  } else if (pat === 'splits') {
+    const w = hold;
+    if (p2 === 0) {
+      pose.cue = 'SPLIT · ВУЛКАН 1+2 | 3+4';
+      f[1].spread = -0.55 * w; f[2].spread = -0.55 * w;
+      f[3].spread = 0.55 * w; f[4].spread = 0.55 * w;
+      f[1].active = f[2].active = f[3].active = f[4].active = true;
+      if (w > 0.25) pose.splitArcs.push([2, 3, w]);
+    } else {
+      pose.cue = 'SPLIT · 1 | 2+3 | 4';
+      f[1].spread = -0.95 * w; f[2].spread = 0.14 * w;
+      f[3].spread = -0.14 * w; f[4].spread = 0.95 * w;
+      f[1].active = f[4].active = true; f[2].quiet = f[3].quiet = true;
+      if (w > 0.25) { pose.splitArcs.push([1, 2, w]); pose.splitArcs.push([3, 4, w]); }
+    }
+  } else if (pat === 'combinations') {
+    const w = hold;
+    if (p2 === 0) {
+      pose.cue = 'COMBO · BEND 1+2 + SPLIT 3|4';
+      f[1].active = f[2].active = true; f[1].bend = 0.92 * w; f[2].bend = 0.92 * w;
+      f[3].quiet = f[4].quiet = true; f[3].spread = -0.25 * w; f[4].spread = 0.85 * w;
+      if (w > 0.25) pose.splitArcs.push([3, 4, w]);
+    } else {
+      pose.cue = 'COMBO · SPLIT 1|2 + BEND 3+4';
+      f[3].active = f[4].active = true; f[3].bend = 0.92 * w; f[4].bend = 0.92 * w;
+      f[1].quiet = f[2].quiet = true; f[1].spread = -0.85 * w; f[2].spread = 0.25 * w;
+      if (w > 0.25) pose.splitArcs.push([1, 2, w]);
+    }
+  } else if (pat === 'opposites') {
+    pose.oppBadge = true;
+    const phaseA = isLeft ? (p2 === 0) : (p2 === 1);
+    const grp = phaseA ? [1, 2] : [3, 4];
+    pose.cue = phaseA ? 'OPP · 1+2 FOLD' : 'OPP · 3+4 FOLD';
+    for (let i = 1; i <= 4; i++) {
+      if (grp.includes(i)) { f[i].active = true; f[i].fold = 0.92 * hold; }
+      else { f[i].quiet = true; }
+    }
+  } else if (pat === 'crossthrus') {
+    const moves = [
+      { idx: 1, dir: 1, lbl: 'CROSS-OVER · 1 → НАД 2' },
+      { idx: 2, dir: 1, lbl: 'CROSS-OVER · 2 → НАД 3' },
+      { idx: 3, dir: 1, lbl: 'CROSS-OVER · 3 → НАД 4' },
+      { idx: 3, dir: -1, lbl: 'CROSS-OVER · 3 → НАД 2' }
+    ];
+    const mv = moves[m4];
+    pose.cue = mv.lbl;
+    for (let i = 1; i <= 4; i++) {
+      if (i === mv.idx) { f[i].active = true; f[i].cross = mv.dir * 1.05 * hold; f[i].z = 2; }
+      else { f[i].quiet = true; f[i].z = 0; }
+    }
+  } else if (pat === 'shuffling') {
+    pose.cue = 'SHUFFLING · КАСКАДНАЯ ВОЛНА';
+    const t = (s + ph + (isLeft ? 0 : 0.5));
+    for (let i = 1; i <= 4; i++) {
+      const wave = Math.sin((t * 1.15 - i * 0.65) * Math.PI);
+      const up = Math.max(0, wave);
+      f[i].active = up > 0.35;
+      f[i].quiet = !f[i].active;
+      f[i].fold = Math.max(0, -wave) * 0.45;
+      f[i].cross = Math.sin((t * 0.85 - i * 0.8) * Math.PI) * 0.48;
+      f[i].z = up > 0.35 ? 2 : 0;
+    }
+  }
+  if (state.pinchT4 && pose.tapTarget === 0 && !pose.thumbSpinActive) {
+    pose.palmCup = Math.max(pose.palmCup, 0.92);
+    pose.tapTarget = 4;
+    pose.pinchAmt = 1;
+    pose.thumbOppose = 1;
+    f[4].active = true; f[4].tap = 1;
+    for (let i = 1; i <= 3; i++) f[i].quiet = true;
+    pose.cue = 'СВОД ЛАДОНИ + СМЫКАНИЕ T ⇄ 4';
+  }
+  return pose;
+}
+function drawCapsule(x1, y1, x2, y2, r1, r2, fill, stroke, lw = 1.6) {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 0.001;
+  const ang = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.translate(x1, y1); ctx.rotate(ang);
+  ctx.beginPath();
+  ctx.arc(0, 0, r1, Math.PI * 0.5, Math.PI * 1.5);
+  ctx.lineTo(len, -r2);
+  ctx.arc(len, 0, r2, -Math.PI * 0.5, Math.PI * 0.5);
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke();
+  ctx.restore();
+}
+
+const SCHOOL_THEMES = ['dark', 'black', 'light'];
+const SCHOOL_THEME_LABELS = { dark: 'Тёмный', black: 'Чёрный', light: 'Светлый' };
+
+function getActiveTheme() {
+  return document.documentElement.getAttribute('data-theme') || 'dark';
+}
+
+function getCanvasPalette() {
+  const t = getActiveTheme();
+  if (t === 'light') {
+    return {
+      weakStroke: 'rgba(17, 122, 87, 0.62)', weakText: '#117a57',
+      activeFill: '#d9730d', activeStroke: '#92400e', activeText: '#ffffff',
+      quietFill: '#dff3ec', quietStroke: '#117a57',
+      idleFill: '#dde5f1', idleStroke: '#64748b', proxBendFill: '#cbd5e1',
+      idleText: '#172031',
+      palmTop: '#e2e8f4', palmTopBack: '#d8e1f0', palmBot: '#c6d2e6', palmStroke: '#64748b',
+      crease: 'rgba(71, 85, 105, 0.28)',
+      jointActive: '#f59e0b', jointIdle: 'rgba(71, 85, 105, 0.34)',
+      splitRgb: '17, 122, 87', splitText: '#117a57',
+      cyan: '#0284c7', cyanSoft: 'rgba(2, 132, 199, 0.30)', cyanMid: 'rgba(2, 132, 199, 0.80)',
+      pushRgb: '217, 115, 13', badgeBg: 'rgba(217, 115, 13, 0.14)', badgeStroke: 'rgba(217, 115, 13, 0.55)', badgeText: '#92400e',
+      label: '#172031', cue: '#5a677d', shadow: 'rgba(15, 23, 42, 0.22)'
+    };
+  }
+  const isBlack = t === 'black';
+  return {
+    weakStroke: 'rgba(45, 212, 160, 0.58)', weakText: '#2dd4a0',
+    activeFill: '#f3921e', activeStroke: '#ffd494', activeText: '#111320',
+    quietFill: isBlack ? '#192b28' : '#1b3536', quietStroke: '#2dd4a0',
+    idleFill: isBlack ? '#252a34' : '#2b3158', idleStroke: isBlack ? '#5d677a' : '#6873a8',
+    proxBendFill: isBlack ? '#323846' : '#363d6b',
+    idleText: '#e6ebf4',
+    palmTop: isBlack ? '#242934' : '#292f56', palmTopBack: isBlack ? '#1d222b' : '#222749',
+    palmBot: isBlack ? '#14171e' : '#161932', palmStroke: isBlack ? '#495264' : '#535c91',
+    crease: 'rgba(158, 167, 204, 0.22)',
+    jointActive: '#ffd494', jointIdle: 'rgba(226, 232, 240, 0.28)',
+    splitRgb: '45, 212, 160', splitText: '#2dd4a0',
+    cyan: '#38bdf8', cyanSoft: 'rgba(56, 189, 248, 0.28)', cyanMid: 'rgba(56, 189, 248, 0.80)',
+    pushRgb: '243, 146, 30', badgeBg: 'rgba(243, 146, 30, 0.17)', badgeStroke: 'rgba(243, 146, 30, 0.65)', badgeText: '#ffd494',
+    label: '#e2e8f0', cue: '#9ea7cc', shadow: 'rgba(0, 0, 0, 0.62)'
+  };
+}
+
+function drawBioHand(cx, cy, scale, isLeft, pose, viewMode, isWeakFocus) {
+  const pal = getCanvasPalette();
+  const isPalm = viewMode === 'mirror';
+  // dir = direction from Index(1) -> Pinky(4):
+  // First-person (back of hand): Left goes right->left (-1), Right goes left->right (+1)
+  // Mirror (palms facing you): Left goes left->right (+1), Right goes right->left (-1)
+  const dir = isPalm ? (isLeft ? 1 : -1) : (isLeft ? -1 : 1);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.rotate(pose.wristTilt * (isLeft ? 1 : -1));
+
+  // Weak-hand focus halo
+  if (isWeakFocus) {
+    ctx.save();
+    ctx.strokeStyle = pal.weakStroke;
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.roundRect(-94, -142, 188, 286, 26); ctx.stroke();
+    ctx.fillStyle = pal.weakText; ctx.font = '700 10px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('🎯 ТЕМП ПО ЭТОЙ РУКЕ', 0, -148);
+    ctx.restore();
+  }
+
+  // Palm transverse arch ("cupping" / лодочка без сгибания пальцев)
+  const cup = Math.max(0, Math.min(1, pose.palmCup || 0));
+  const tapTarget = pose.tapTarget || 0;
+  const pinch = pose.pinchAmt || 0;
+  const meetXs = { 1: -20, 2: -8, 3: 3, 4: 9 };
+  const meetYs = { 1: -12, 2: -14, 3: -4, 4: 10 };
+  const meetX = tapTarget ? dir * meetXs[tapTarget] : 0;
+  const meetY = tapTarget ? meetYs[tapTarget] : 0;
+
+  // Thumb (T) geometry: saddle CMC opposition + palm cupping + real tip contact
+  const opp = pose.thumbOppose || 0;
+  const tBaseX = dir * (-54 + 17 * cup), tBaseY = 66 - 9 * cup;
+  const tAng = dir * (-0.76 + opp * 0.72 + cup * 0.16);
+  const tL1 = 33, tL2 = 27, tTotal = tL1 + tL2;
+  const tConeR = 10.5;
+  let tMidX, tMidY, tTipX, tTipY, tOrbX = 0, tOrbY = 0;
+  if (pose.thumbSpinActive) {
+    const ux = Math.sin(tAng), uy = -Math.cos(tAng);
+    tOrbX = tBaseX + ux * tTotal * 0.95;
+    tOrbY = tBaseY + uy * tTotal * 0.95;
+    tTipX = tOrbX + dir * Math.cos(pose.thumbSpin) * tConeR;
+    tTipY = tOrbY + Math.sin(pose.thumbSpin) * (tConeR * 0.48);
+    tMidX = tBaseX + (tTipX - tBaseX) * (tL1 / tTotal);
+    tMidY = tBaseY + (tTipY - tBaseY) * (tL1 / tTotal);
+  } else {
+    const baseMidX = tBaseX + Math.sin(tAng) * tL1;
+    const baseMidY = tBaseY - Math.cos(tAng) * tL1;
+    const baseTipX = baseMidX + Math.sin(tAng + dir * opp * 0.34) * tL2;
+    const baseTipY = baseMidY - Math.cos(tAng + dir * opp * 0.34) * tL2;
+    if (tapTarget && pinch > 0.01) {
+      const tx = meetX - dir * 3.5, ty = meetY;
+      const archX = (tBaseX + tx) * 0.5 - dir * (10 - 3 * cup);
+      const archY = (tBaseY + ty) * 0.5 + 4;
+      tMidX = baseMidX + (archX - baseMidX) * pinch;
+      tMidY = baseMidY + (archY - baseMidY) * pinch;
+      tTipX = baseTipX + (tx - baseTipX) * pinch;
+      tTipY = baseTipY + (ty - baseTipY) * pinch;
+    } else {
+      tMidX = baseMidX; tMidY = baseMidY;
+      tTipX = baseTipX; tTipY = baseTipY;
+    }
+  }
+  const tActive = opp > 0.15 || pose.thumbSpinActive || (cup > 0.25 && tapTarget > 0);
+  const tFill = tActive ? pal.activeFill : pal.idleFill;
+  const tStroke = tActive ? pal.activeStroke : pal.idleStroke;
+
+  function drawThumbBody() {
+    drawCapsule(tBaseX, tBaseY, tMidX, tMidY, 11.5, 9.8, tFill, tStroke);
+    drawCapsule(tMidX, tMidY, tTipX, tTipY, 9.8, 8.2, tFill, tStroke);
+    if (!isPalm && !(tapTarget && pinch > 0.55)) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.20)';
+      ctx.beginPath(); ctx.ellipse(tTipX, tTipY - 1, 4.2, 5.2, tAng * 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = tActive ? pal.activeText : pal.idleText;
+    ctx.font = '700 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('T', tTipX, tTipY + 4);
+  }
+
+  function drawThumbSpinGuides() {
+    if (!pose.thumbSpinActive) return;
+    ctx.save();
+    ctx.strokeStyle = pal.cyanSoft; ctx.lineWidth = 1.1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(tBaseX, tBaseY); ctx.lineTo(tOrbX - tConeR, tOrbY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tBaseX, tBaseY); ctx.lineTo(tOrbX + tConeR, tOrbY); ctx.stroke();
+    ctx.strokeStyle = pal.cyanMid; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(tOrbX, tOrbY, tConeR, tConeR * 0.48, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = pal.cyan;
+    ctx.beginPath(); ctx.arc(tBaseX, tBaseY, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '700 8.5px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('CMC 2 DoF', tBaseX + dir * -10, tBaseY + 18);
+    ctx.restore();
+  }
+
+  // Base MCP positions for fingers 1..4 (dynamic transverse palm arch!)
+  const baseXs = [-38 + 7 * cup, -13 + 2 * cup, 13 - 5 * cup, 38 - 14 * cup];
+  const baseYs = [12 + 3 * cup, 5, 8 + 2 * cup, 17 + 7 * cup];
+  const cupAngles = [0.09, 0.02, -0.09, -0.22];
+  const segLens = [
+    [34, 24, 18], // 1 Index
+    [38, 27, 20], // 2 Middle
+    [35, 25, 19], // 3 Ring
+    [27, 19, 15]  // 4 Pinky
+  ];
+  const tips = {};
+
+  // Compute kinematic joints for fingers 1..4
+  const items = [1, 2, 3, 4].map((num, i) => {
+    const st = pose.f[num];
+    const bx = dir * baseXs[i], by = baseYs[i];
+    const [L1, L2, L3] = segLens[i];
+    const totalL = L1 + L2 + L3;
+    const spreadAng = dir * (st.spread * 0.28 + st.cross * 0.24 + cupAngles[i] * cup);
+    const fold = st.fold, bend = st.bend, tap = st.tap, push = st.push;
+    let x1, y1, x2, y2, x3, y3, orbX = 0, orbY = 0, coneR = 0;
+
+    if (st.spinActive) {
+      coneR = totalL * 0.165;
+      orbX = bx + Math.sin(spreadAng) * totalL * 0.95;
+      orbY = by - Math.cos(spreadAng) * totalL * 0.95;
+      x3 = orbX + dir * Math.cos(st.spin) * coneR;
+      y3 = orbY + Math.sin(st.spin) * (coneR * 0.45);
+      const k1 = L1 / totalL, k2 = (L1 + L2) / totalL;
+      x1 = bx + (x3 - bx) * k1;
+      y1 = by + (y3 - by) * k1;
+      x2 = bx + (x3 - bx) * k2;
+      y2 = by + (y3 - by) * k2;
+    } else if (tapTarget === num && pinch > 0.01) {
+      // Real opposition meet-point kinematics: finger arcs smoothly to meet Thumb T pad-to-pad
+      const rx1 = bx + Math.sin(spreadAng) * L1;
+      const ry1 = by - Math.cos(spreadAng) * L1;
+      const rx2 = rx1 + Math.sin(spreadAng) * L2;
+      const ry2 = ry1 - Math.cos(spreadAng) * L2;
+      const rx3 = rx2 + Math.sin(spreadAng) * L3;
+      const ry3 = ry2 - Math.cos(spreadAng) * L3;
+      const fx = meetX + dir * 3.5, fy = meetY;
+      const ax1 = bx + (fx - bx) * 0.46 + dir * (num >= 3 ? 6 : -3);
+      const ay1 = by - L1 * (0.58 - 0.14 * cup);
+      const ax2 = (ax1 + fx) * 0.5 + dir * (num >= 3 ? 3 : -2);
+      const ay2 = Math.min(ay1, fy) - 10;
+      x1 = rx1 + (ax1 - rx1) * pinch; y1 = ry1 + (ay1 - ry1) * pinch;
+      x2 = rx2 + (ax2 - rx2) * pinch; y2 = ry2 + (ay2 - ry2) * pinch;
+      x3 = rx3 + (fx - rx3) * pinch;   y3 = ry3 + (fy - ry3) * pinch;
+    } else {
+      const s1Scale = 1 - fold * 0.72 - tap * 0.32 - push * 0.18;
+      x1 = bx + Math.sin(spreadAng) * L1 * s1Scale + dir * st.cross * 10;
+      y1 = by - Math.cos(spreadAng) * L1 * s1Scale + fold * 26 + tap * 14 + push * 6;
+
+      const s2Scale = 1 - fold * 0.85 - bend * 0.56 - tap * 0.25 - push * 0.16;
+      x2 = x1 + Math.sin(spreadAng * 1.15) * L2 * s2Scale + dir * st.cross * 14;
+      y2 = y1 - Math.cos(spreadAng * 1.15) * L2 * s2Scale + fold * 28 + bend * 22 + tap * 10;
+
+      const s3Scale = 1 - fold * 0.9 - bend * 0.72 - tap * 0.2;
+      x3 = x2 + Math.sin(spreadAng * 1.2) * L3 * s3Scale + dir * st.cross * 8;
+      y3 = y2 - Math.cos(spreadAng * 1.2) * L3 * s3Scale + fold * 18 + bend * 20 + tap * 8;
+    }
+
+    const isMeetThumb = tapTarget === num && pinch > 0.25;
+    const hiddenBehind = !isPalm && (isMeetThumb || fold > 0.16 || tap > 0.25 || push > 0.25 || (bend > 0.2 && y3 > by - 4));
+    tips[num] = { bx, by, x1, y1, x2, y2, x3, y3, st, orbX, orbY, coneR };
+    return { num, i, bx, by, x1, y1, x2, y2, x3, y3, st, z: (isPalm && isMeetThumb) ? 3 : (st.z || 0), orbX, orbY, coneR, hiddenBehind };
+  });
+
+  function drawFingerSeg(it, segIdx, withDepthShadow) {
+    const { bx, by, x1, y1, x2, y2, x3, y3, st } = it;
+    const fillBase = st.active ? pal.activeFill : (st.quiet ? pal.quietFill : pal.idleFill);
+    const strokeBase = st.active ? pal.activeStroke : (st.quiet ? pal.quietStroke : pal.idleStroke);
+    const lw = st.active ? 2.1 : 1.5;
+    const proxFill = (st.bend > 0.25 && st.fold < 0.1) ? pal.proxBendFill : fillBase;
+    ctx.save();
+    if (withDepthShadow) { ctx.shadowColor = pal.shadow; ctx.shadowBlur = 9; ctx.shadowOffsetY = 3; }
+    if (segIdx === 0) drawCapsule(bx, by, x1, y1, 9.2, 8.2, proxFill, strokeBase, lw);
+    else if (segIdx === 1) drawCapsule(x1, y1, x2, y2, 8.2, 7.2, fillBase, strokeBase, lw);
+    else drawCapsule(x2, y2, x3, y3, 7.2, 6.2, fillBase, strokeBase, lw);
+    ctx.restore();
+  }
+
+  function drawPalmBlock() {
+    ctx.save();
+    if (!isPalm) ctx.globalAlpha = (tapTarget > 0 && pinch > 0.32) ? 0.56 : 0.89;
+    // Wrist cuff / forearm anchor so hand orientation reads instantly
+    const wristGrad = ctx.createLinearGradient(0, 96, 0, 128);
+    wristGrad.addColorStop(0, pal.palmBot);
+    wristGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = wristGrad;
+    ctx.beginPath();
+    ctx.moveTo(dir * (-36 + 5 * cup), 96);
+    ctx.lineTo(dir * (-32 + 4 * cup), 124);
+    ctx.lineTo(dir * (30 - 4 * cup), 124);
+    ctx.lineTo(dir * (34 - 6 * cup), 96);
+    ctx.closePath();
+    ctx.fill();
+
+    const pTopL = -54 + 12 * cup, pTopR = 52 - 16 * cup;
+    const pMidL = -62 + 13 * cup, pMidR = 60 - 17 * cup;
+    const pBotL = -40 + 6 * cup,  pBotR = 38 - 8 * cup;
+    const palmGrad = ctx.createLinearGradient(0, -10, 0, 108);
+    palmGrad.addColorStop(0, isPalm ? pal.palmTop : pal.palmTopBack);
+    palmGrad.addColorStop(1, pal.palmBot);
+    ctx.fillStyle = palmGrad; ctx.strokeStyle = pal.palmStroke; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(dir * pTopL, 14 + 3 * cup);
+    ctx.quadraticCurveTo(dir * pMidL, 62, dir * pBotL, 102);
+    ctx.lineTo(dir * pBotR, 102);
+    ctx.quadraticCurveTo(dir * pMidR, 62, dir * pTopR, 14 + 6 * cup);
+    ctx.quadraticCurveTo(0, -2 + 7 * cup, dir * pTopL, 14 + 3 * cup);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Transverse palm cupping ("лодочка") trough shadow + side pads
+    if (cup > 0.04) {
+      const trough = ctx.createLinearGradient(dir * pMidL, 48, dir * pMidR, 48);
+      trough.addColorStop(0, `rgba(255,255,255,${0.05 * cup})`);
+      trough.addColorStop(0.5, `rgba(0,0,0,${(isPalm ? 0.34 : 0.24) * cup})`);
+      trough.addColorStop(1, `rgba(255,255,255,${0.05 * cup})`);
+      ctx.fillStyle = trough;
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = pal.crease; ctx.lineWidth = 1.4;
+    if (isPalm) {
+      // Thenar & hypothenar muscle pads (move inward with palmCup)
+      ctx.save();
+      ctx.fillStyle = `rgba(255,255,255,${0.04 + 0.05 * cup})`;
+      ctx.beginPath(); ctx.ellipse(dir * (-28 + 11 * cup), 70 - 5 * cup, 17, 25, dir * (-0.32 + 0.25 * cup), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(dir * (30 - 11 * cup), 60, 12, 27, dir * (0.14 - 0.16 * cup), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(dir * (-38 + 8 * cup), 36); ctx.quadraticCurveTo(0, 46 + 8 * cup, dir * (40 - 12 * cup), 32); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(dir * (-42 + 10 * cup), 62); ctx.quadraticCurveTo(dir * (-12 + 4 * cup), 56 + 6 * cup, dir * (32 - 10 * cup), 68); ctx.stroke();
+    } else {
+      // Dorsal tendons + MCP knuckles
+      [-34 + 6 * cup, -11 + 1 * cup, 11 - 4 * cup, 34 - 12 * cup].forEach((bx, idx) => {
+        ctx.beginPath(); ctx.moveTo(dir * bx, 18); ctx.lineTo(dir * bx * 0.55, 84); ctx.stroke();
+        ctx.beginPath(); ctx.arc(dir * baseXs[idx], baseYs[idx] + 2, 5.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      });
+    }
+    ctx.restore();
+  }
+
+  const sortedItems = items.slice().sort((a, b) => a.z - b.z);
+
+  // Z-LAYER 1 (First-person back-of-hand): T and curled-behind phalanges drawn BEHIND palm
+  if (!isPalm) {
+    drawThumbBody();
+    sortedItems.forEach(it => {
+      if (it.hiddenBehind || (tapTarget === it.num && pinch > 0.32)) {
+        drawFingerSeg(it, 2, false);
+        drawFingerSeg(it, 1, false);
+      }
+    });
+  }
+
+  // Z-LAYER 2: Anatomical Palm / Dorsum (slightly translucent in 1st-person during T-pinch so contact reads under palm)
+  drawPalmBlock();
+
+  // Z-LAYER 3: Palm-facing T (mirror) + V-Split arcs
+  if (isPalm) drawThumbBody();
+  drawThumbSpinGuides();
+
+  pose.splitArcs.forEach(([a, b, w]) => {
+    const fa = tips[a], fb = tips[b];
+    if (!fa || !fb) return;
+    const mx = (fa.bx + fb.bx) * 0.5, my = (fa.by + fb.by) * 0.5 - 8;
+    ctx.save();
+    ctx.strokeStyle = `rgba(${pal.splitRgb}, ${0.35 + w * 0.55})`;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(fa.x2, fa.y2); ctx.quadraticCurveTo(mx, my - 10, fb.x2, fb.y2);
+    ctx.stroke();
+    ctx.fillStyle = pal.splitText; ctx.font = '700 10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('V', (fa.x2 + fb.x2) * 0.5, (fa.y2 + fb.y2) * 0.5 - 6);
+    ctx.restore();
+  });
+
+  // Z-LAYER 4: Fingers sorted by Z; phalanx Z-order switches between First-Person vs Mirror (Protocol 67)
+  const spinMcpAnchors = [];
+  sortedItems.forEach(it => {
+    const { num, bx, by, x1, y1, x2, y2, x3, y3, st, orbX, orbY, coneR, hiddenBehind } = it;
+    const isCurled = st.fold > 0.08 || st.bend > 0.08 || st.tap > 0.08 || st.push > 0.08;
+    const crossShadow = it.z > 0;
+
+    if (hiddenBehind) {
+      // Only MCP -> PIP rests on dorsal knuckles; DIP/PIP already behind palm
+      drawFingerSeg(it, 0, crossShadow);
+    } else if (!isPalm && isCurled) {
+      // First-person (back of hand): distal phalanges curl AWAY into depth behind proximal (2 -> 1 -> 0)
+      drawFingerSeg(it, 2, crossShadow);
+      drawFingerSeg(it, 1, crossShadow);
+      drawFingerSeg(it, 0, crossShadow);
+    } else if (isPalm && isCurled) {
+      // Mirror (palm toward viewer): curled phalanges come TOWARD viewer OVER proximal & palm (0 -> 1 -> 2)
+      drawFingerSeg(it, 0, crossShadow);
+      drawFingerSeg(it, 1, crossShadow || st.bend > 0.25 || st.fold > 0.25);
+      drawFingerSeg(it, 2, crossShadow || st.bend > 0.25 || st.fold > 0.25);
+    } else {
+      // Straight / extended fingers (Splits, Spins, Cross-Thrus, Warm-Up fan)
+      drawFingerSeg(it, 0, crossShadow);
+      drawFingerSeg(it, 1, crossShadow);
+      drawFingerSeg(it, 2, crossShadow);
+    }
+
+    // Joint markers (MCP / PIP / DIP)
+    ctx.fillStyle = st.bend > 0.25 ? pal.jointActive : pal.jointIdle;
+    ctx.beginPath(); ctx.arc(x1, y1, st.bend > 0.25 ? 4.2 : 2.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x2, y2, st.bend > 0.25 ? 3.8 : 2.0, 0, Math.PI * 2); ctx.fill();
+
+    // Conical Spins from MCP (2 DoF): dashed cone rays + tip orbit + MCP joint ring
+    if (st.spinActive) {
+      spinMcpAnchors.push({ bx, by });
+      ctx.save();
+      ctx.strokeStyle = pal.cyanSoft; ctx.lineWidth = 1.1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(orbX - coneR, orbY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(orbX + coneR, orbY); ctx.stroke();
+      ctx.strokeStyle = pal.cyanMid; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(orbX, orbY, coneR, coneR * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = pal.cyan;
+      ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    // Tap / Pinch contact ring right at the pad-to-pad meeting point
+    if (st.tap > 0.55) {
+      const r = 8 + (st.tap - 0.55) * 28;
+      const cxHit = (tapTarget === num && pinch > 0.35) ? meetX : x3;
+      const cyHit = (tapTarget === num && pinch > 0.35) ? meetY : y3;
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${Math.max(0.25, 1 - (st.tap - 0.55) * 1.6)})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(cxHit, cyHit, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    // Push isometric glow
+    if (st.push > 0.25) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(${pal.pushRgb}, ${st.push * 0.75})`; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x3, y3, 9 + st.push * 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    // Fingernail on dorsal view (1st-person) for instant hand-side clarity
+    if (!isPalm && !hiddenBehind && st.fold < 0.25 && !(tapTarget === num && pinch > 0.45)) {
+      const na = Math.atan2(y3 - y2, x3 - x2) + Math.PI * 0.5;
+      ctx.save();
+      ctx.translate(x3, y3); ctx.rotate(na);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath(); ctx.ellipse(0, -1, 3.6, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    // Finger number label
+    ctx.save();
+    if (hiddenBehind) ctx.globalAlpha = 0.65;
+    ctx.fillStyle = st.active ? pal.activeText : pal.idleText;
+    ctx.font = '700 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(String(num), x3, y3 + 4);
+    ctx.restore();
+  });
+
+  if (spinMcpAnchors.length > 0) {
+    const mx = spinMcpAnchors.reduce((a, b) => a + b.bx, 0) / spinMcpAnchors.length;
+    const my = spinMcpAnchors.reduce((a, b) => a + b.by, 0) / spinMcpAnchors.length;
+    ctx.save();
+    ctx.fillStyle = pal.cyan; ctx.font = '700 9px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('MCP (2 DoF)', mx, my + 16);
+    ctx.restore();
+  }
+
+  // Hand label + cue below wrist
+  ctx.fillStyle = pal.label; ctx.font = '700 12px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText(isLeft ? 'ЛЕВАЯ' : 'ПРАВАЯ', 0, 122);
+  ctx.fillStyle = pal.cue; ctx.font = '600 10px monospace';
+  ctx.fillText(pose.cue, 0, 138);
+  ctx.restore();
+}
+const canvas = $('handCanvas'), ctx = canvas.getContext('2d');
+let isRunning = false, isCounting = false, beat = 0, step = 0, elapsed = 0;
+let bpm = 64, lastBeatTime = performance.now(), secTimer = null, rafId = null, countTimer = null;
+let lastProtoStageKey = '';
+
+function setBpm(v) {
+  bpm = Math.max(40, Math.min(130, Number(v) || 64));
+  $('bpmSlider').value = bpm;
+  $('bpmDisplay').textContent = bpm;
+}
+
+function renderScene(ph) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = canvas.clientWidth || 640, cssH = canvas.clientHeight || 360;
+  if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  }
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  const pat = $('patternSelect').value;
+  const onlySpins = $('protocolSelect').value === 'warmup5' && lastProtoStageKey.startsWith('4/6');
+  const poseL = computeHandPose(pat, step, ph, true, onlySpins);
+  const poseR = computeHandPose(pat, step, ph, false, onlySpins);
+  const scale = Math.min(cssW / 440, cssH / 320, 1.18);
+  const handOffset = Math.min(cssW * 0.245, 175 * scale);
+  const cy = cssH * 0.56;
+
+  drawBioHand(cssW * 0.5 - handOffset, cy, scale, true, poseL, state.view, state.weakHand === 'left');
+  drawBioHand(cssW * 0.5 + handOffset, cy, scale, false, poseR, state.view, state.weakHand === 'right');
+
+  // Center indicator for Opposites / Push / View mode
+  const pal = getCanvasPalette();
+  if (poseL.oppBadge) {
+    ctx.fillStyle = pal.badgeBg;
+    ctx.strokeStyle = pal.badgeStroke;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(cssW * 0.5 - 52, 12, 104, 24, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = pal.badgeText; ctx.font = '700 10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('⇄ ПРОТИВОФАЗА', cssW * 0.5, 28);
+  } else if (poseL.isPush) {
+    ctx.fillStyle = pal.badgeText; ctx.font = '700 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('→  PUSH  ←', cssW * 0.5, cy);
+  }
+  ctx.restore();
+}
+
+function triggerBeatVisual() {
+  const dots = $('beatDots').children;
+  for (let i = 0; i < 4; i++) {
+    dots[i].className = 'beat-dot' + (i === beat ? (beat === 0 ? ' accent' : ' on') : '');
+  }
+  beep(beat === 0);
+  beat = (beat + 1) % 4;
+}
+
+function frameLoop(now) {
+  if (!isRunning) { renderScene(0.5); return; }
+  const periodMs = 60000 / bpm;
+  let delta = now - lastBeatTime;
+  if (delta >= periodMs) {
+    const jumps = Math.floor(delta / periodMs);
+    lastBeatTime += jumps * periodMs;
+    step += jumps;
+    triggerBeatVisual();
+    delta = now - lastBeatTime;
+  }
+  const ph = Math.max(0, Math.min(0.999, delta / periodMs));
+  $('phaseFill').style.width = `${(ph * 100).toFixed(1)}%`;
+  renderScene(ph);
+  rafId = requestAnimationFrame(frameLoop);
+}
+
+function updateProtocolStage() {
+  const mode = $('protocolSelect').value;
+  if (mode === 'home15') {
+    const cycle = elapsed % 60, isRest = cycle >= 45, blk = Math.floor(elapsed / 60) + 1;
+    if (elapsed >= 900) {
+      stopTrainer(); chimeStage();
+      $('stageBanner').innerHTML = '<strong>✓ Протокол Б (15 мин) завершён!</strong> Отличная системная работа.';
+      return;
+    }
+    $('stageBanner').innerHTML = isRest
+      ? `<strong>Блок ${blk}/15 · ОТДЫХ (${60 - cycle}с):</strong> мягко стряхни кисти, глубокий выдох.`
+      : `<strong>Блок ${blk}/15 · РАБОТА (${45 - cycle}с):</strong> держи чистую геометрию по слабой руке.`;
+    if (cycle === 45 || cycle === 0) chimeStage();
+    return;
+  }
+  const list = PROTOCOLS[mode];
+  if (!list) return;
+  const total = list.reduce((a, b) => a + b.dur, 0);
+  const t = mode === 'routine4' ? (elapsed % total) : elapsed;
+  if ((mode === 'warmup5' || mode === 'routine7') && elapsed >= total) {
+    stopTrainer(); chimeStage();
+    $('stageBanner').innerHTML = `<strong>✓ ${mode === 'warmup5' ? 'Протокол А (5 мин)' : 'Марафон Routine of Seven'} завершён!</strong> Кисти тёплые и готовые к реквизиту.`;
+    return;
+  }
+  let acc = 0;
+  for (const st of list) {
+    if (t < acc + st.dur) {
+      if (lastProtoStageKey !== st.name) {
+        lastProtoStageKey = st.name;
+        if ($('patternSelect').value !== st.pat) { $('patternSelect').value = st.pat; step = 0; }
+        setBpm(st.bpm);
+        if (elapsed > 0) chimeStage();
+      }
+      $('stageBanner').innerHTML = `<strong>${st.name} (осталось ${acc + st.dur - t}с):</strong> ${st.cue}`;
+      return;
+    }
+    acc += st.dur;
+  }
+}
+
+function fmtTime(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
+
+function beginRunning() {
+  isCounting = false; isRunning = true;
+  $('countdownOverlay').classList.remove('show');
+  $('btnStart').textContent = '⏸ Пауза (Пробел)';
+  lastBeatTime = performance.now();
+  triggerBeatVisual();
+  updateProtocolStage();
+  secTimer = setInterval(() => {
+    elapsed++; $('timerDisplay').textContent = fmtTime(elapsed); updateProtocolStage();
+  }, 1000);
+  rafId = requestAnimationFrame(frameLoop);
+}
+
+function startTrainer() {
+  if (isRunning || isCounting) return;
+  if ($('countdownToggle').checked && elapsed === 0) {
+    isCounting = true;
+    $('btnStart').textContent = '⏸ Отмена (Пробел)';
+    let c = 3;
+    const ov = $('countdownOverlay'); ov.textContent = String(c); ov.classList.add('show');
+    playTone(660, 0.08, 0.12, 'triangle');
+    countTimer = setInterval(() => {
+      c--;
+      if (c <= 0) { clearInterval(countTimer); beginRunning(); }
+      else { ov.textContent = String(c); playTone(660, 0.08, 0.12, 'triangle'); }
+    }, 650);
+  } else {
+    beginRunning();
+  }
+}
+
+function stopTrainer() {
+  isRunning = false; isCounting = false;
+  clearInterval(countTimer); clearInterval(secTimer); cancelAnimationFrame(rafId);
+  $('countdownOverlay').classList.remove('show');
+  $('btnStart').textContent = '▶ Старт (Пробел)';
+}
+
+function resetTrainer() {
+  stopTrainer(); beat = 0; step = 0; elapsed = 0; lastProtoStageKey = '';
+  $('timerDisplay').textContent = '00:00';
+  $('phaseFill').style.width = '0%';
+  for (const d of $('beatDots').children) d.className = 'beat-dot';
+  renderScene(0.5);
+}
+
+function resizeCanvas() { renderScene(isRunning ? ((performance.now() - lastBeatTime) / (60000 / bpm)) % 1 : 0.5); }
+
+function applyViewUI() {
+  document.querySelectorAll('#viewModeGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
+  $('viewHint').textContent = state.view === 'first'
+    ? 'Вид от 1-го лица (тыл кисти): держи руки перед собой, большие пальцы T внутри'
+    : 'Зеркало тренера (ладони к тебе): повторяй зеркально, большие пальцы T снаружи';
+  document.querySelectorAll('#weakHandGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.weak === state.weakHand));
+  resizeCanvas();
+}
+
+document.querySelectorAll('#viewModeGroup .seg-btn').forEach(b => b.onclick = () => {
+  state.view = b.dataset.view; saveState(); applyViewUI();
+});
+document.querySelectorAll('#weakHandGroup .seg-btn').forEach(b => b.onclick = () => {
+  state.weakHand = b.dataset.weak; saveState(); applyViewUI();
+});
+
+function applyCupUI() {
+  const pct = Math.round((state.palmCup || 0) * 100);
+  if ($('palmCupSlider')) $('palmCupSlider').value = pct;
+  if ($('palmCupDisplay')) $('palmCupDisplay').textContent = `${pct}%`;
+  if ($('btnPinchT4')) {
+    $('btnPinchT4').classList.toggle('btn-primary', Boolean(state.pinchT4));
+    $('btnPinchT4').classList.toggle('btn-green', !state.pinchT4);
+    $('btnPinchT4').textContent = state.pinchT4 ? '✓ T ⇄ 4 сомкнуты' : '🤝 Свести T ⇄ 4';
+  }
+}
+
+$('palmCupSlider')?.addEventListener('input', (e) => {
+  state.palmCup = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+  saveState(); applyCupUI(); resizeCanvas();
+});
+$('btnCupReset')?.addEventListener('click', () => {
+  state.palmCup = 0; state.pinchT4 = false;
+  saveState(); applyCupUI(); resizeCanvas();
+});
+$('btnPinchT4')?.addEventListener('click', () => {
+  state.pinchT4 = !state.pinchT4;
+  if (state.pinchT4 && state.palmCup < 0.85) state.palmCup = 0.92;
+  saveState(); applyCupUI(); resizeCanvas();
+});
+
+$('btnStart').onclick = () => (isRunning || isCounting) ? stopTrainer() : startTrainer();
+$('btnReset').onclick = resetTrainer;
+$('bpmSlider').oninput = (e) => setBpm(e.target.value);
+$('bpmDown').onclick = () => setBpm(bpm - 5);
+$('bpmUp').onclick = () => setBpm(bpm + 5);
+$('patternSelect').onchange = () => { selectExercise($('patternSelect').value, null); resizeCanvas(); };
+$('protocolSelect').onchange = () => { resetTrainer(); updateProtocolStage(); };
+
+$('btnShare').onclick = async () => {
+  const base = location.protocol.startsWith('http') ? `${location.origin}${location.pathname}` : 'https://jugglink.ru/finger-fitness/';
+  const params = new URLSearchParams({
+    ex: $('patternSelect').value,
+    bpm: String(bpm),
+    view: state.view,
+    proto: $('protocolSelect').value,
+    weak: state.weakHand
+  });
+  const url = `${base}?${params.toString()}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('Ссылка на упражнение скопирована!');
+  } catch (_) {
+    prompt('Скопируй ссылку на упражнение:', url);
+  }
+};
+
+$('btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'finger_fitness_progress.json'; a.click();
+  showToast('Прогресс сохранён в JSON');
+};
+
+$('btnImport').onclick = () => $('importFile').click();
+$('importFile').onchange = (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imp = JSON.parse(String(reader.result || '{}'));
+      if (Array.isArray(imp.week) && imp.week.length === 7) state.week = imp.week;
+      if (imp.checks && typeof imp.checks === 'object') state.checks = imp.checks;
+      if (imp.view === 'first' || imp.view === 'mirror') state.view = imp.view;
+      if (['both','left','right'].includes(imp.weakHand)) state.weakHand = imp.weakHand;
+      saveState(); renderWeek(); renderTree(); applyViewUI();
+      showToast('Прогресс загружен!');
+    } catch (_) { showToast('Ошибка: некорректный JSON'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+};
+
+$('btnClear').onclick = () => {
+  if (!confirm('Сбросить отметки недели и Дерево навыков?')) return;
+  state = { week: [0,0,0,0,0,0,0], checks: {}, view: state.view, weakHand: state.weakHand };
+  saveState(); renderWeek(); renderTree(); showToast('Прогресс сброшен');
+};
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName)) {
+    e.preventDefault(); (isRunning || isCounting) ? stopTrainer() : startTrainer();
+  }
+});
+window.addEventListener('resize', resizeCanvas);
+
+// Deep-Links parser (?ex=splits&bpm=66&view=mirror&proto=warmup5&weak=left)
+(function initFromUrl() {
+  const q = new URLSearchParams(location.search);
+  const v = q.get('view'); if (v === 'first' || v === 'mirror') state.view = v;
+  const wk = q.get('weak'); if (['both','left','right'].includes(wk)) state.weakHand = wk;
+  const cp = q.get('cup'); if (cp !== null && !Number.isNaN(Number(cp))) state.palmCup = Math.max(0, Math.min(1, Number(cp) / 100));
+  if (q.get('pinch') === '1') { state.pinchT4 = true; state.palmCup = Math.max(state.palmCup, 0.92); }
+  const ex = q.get('ex');
+  const pr = q.get('proto');
+  const b = q.get('bpm');
+  if (ex) selectExercise(ex, b ? Number(b) : null);
+  else if (b) setBpm(Number(b));
+  if (pr && $('protocolSelect').querySelector(`option[value="${pr}"]`)) {
+    $('protocolSelect').value = pr; updateProtocolStage();
+  }
+})();
+
+function applySchoolTheme(rawTheme) {
+  const t = SCHOOL_THEMES.includes(rawTheme) ? rawTheme : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  const btn = $('btnSchoolTheme');
+  if (btn) btn.textContent = `🎨 ${SCHOOL_THEME_LABELS[t] || 'Скин'}`;
+  if (typeof renderScene === 'function') renderScene(0);
+}
+
+(function initThemeSync() {
+  if (window.self !== window.top) document.documentElement.setAttribute('data-embedded', 'true');
+  let initial = 'dark';
+  try {
+    const pTheme = window.parent?.document?.documentElement?.getAttribute('data-theme');
+    if (SCHOOL_THEMES.includes(pTheme)) initial = pTheme;
+    else if (SCHOOL_THEMES.includes(localStorage.getItem('juggle_theme'))) initial = localStorage.getItem('juggle_theme');
+  } catch (_) {}
+  applySchoolTheme(initial);
+
+  $('btnSchoolTheme')?.addEventListener('click', () => {
+    const next = SCHOOL_THEMES[(SCHOOL_THEMES.indexOf(getActiveTheme()) + 1) % SCHOOL_THEMES.length];
+    try { localStorage.setItem('juggle_theme', next); } catch (_) {}
+    applySchoolTheme(next);
+  });
+
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'juggle_theme' && SCHOOL_THEMES.includes(ev.newValue)) applySchoolTheme(ev.newValue);
+  });
+
+  try {
+    const pRoot = window.parent?.document?.documentElement;
+    if (pRoot && window.parent !== window) {
+      new MutationObserver(() => {
+        const pt = pRoot.getAttribute('data-theme');
+        if (SCHOOL_THEMES.includes(pt) && pt !== getActiveTheme()) applySchoolTheme(pt);
+      }).observe(pRoot, { attributes: true, attributeFilter: ['data-theme'] });
+    }
+  } catch (_) {}
+})();
+
+applyCupUI(); renderWeek(); renderTree(); renderMatrix(); renderTransfers(); applyViewUI();
+setTimeout(resizeCanvas, 50);
+</script>
+</body>
+</html>

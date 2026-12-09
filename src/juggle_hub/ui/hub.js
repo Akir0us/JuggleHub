@@ -62,8 +62,37 @@ function iconSvg(name, size = 15) {
   return `<svg class="ui-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
+const SCHOOL_MODULES = [
+  {
+    id: "finger_fitness",
+    title: "Фингер-Фитнес",
+    sub: "Грег Ирвин · 11 разделов · 60 FPS",
+    headerTitle: "Школа «Джагл» · Фингер-Фитнес",
+    headerSub: "Предмет 01 · 11 разделов Грега Ирвина · 60 FPS и метроном",
+    badge: "Активен",
+    url: "./school/finger_fitness.html?v=267",
+    ready: true,
+  },
+  {
+    id: "base_3balls",
+    title: "База: 3 мяча",
+    sub: "Каскад, ритм и траектории",
+    badge: "Скоро",
+    ready: false,
+  },
+  {
+    id: "siteswap_lab",
+    title: "Сайсвопы и ритм",
+    sub: "Нотация и связки жонглирования",
+    badge: "Скоро",
+    ready: false,
+  },
+];
+
 const state = {
   tab: "chat",
+  activeSchoolModule: "finger_fitness",
+  schoolExpanded: false,
   role: "",
   authKey: "",
   authenticated: false,
@@ -667,6 +696,18 @@ function renderSidebar() {
       || `<div class="empty">Документы не найдены</div>`;
     return;
   }
+  if (state.tab === "school") {
+    const mods = SCHOOL_MODULES.filter((m) => !q || m.title.toLowerCase().includes(q) || m.sub.toLowerCase().includes(q));
+    list.innerHTML = `<div class="sb-group">Школа · Тренажёры и курсы</div>` + (mods.length ? mods.map((m) => `
+      <div class="chat-row ${state.activeSchoolModule === m.id ? "active" : ""}" data-school-mod="${esc(m.id)}">
+        <span class="avatar av-sm">${iconSvg("school", 15)}</span>
+        <div class="chat-row-body">
+          <div class="chat-row-top"><span>${esc(m.title)}</span><span class="badge ${m.ready ? "" : "badge-muted"}">${esc(m.badge)}</span></div>
+          <div class="chat-row-sub">${esc(m.sub)}</div>
+        </div>
+      </div>`).join("") : `<div class="empty">Модули не найдены</div>`);
+    return;
+  }
   list.innerHTML = `<div class="sb-group">Контроль моста</div>
     <div class="chat-row active"><span class="avatar av-sm">${iconSvg("radar", 15)}</span><div class="chat-row-body">
       <div class="chat-row-top"><span>Сторож и Дайджест ИИ</span></div>
@@ -1176,6 +1217,32 @@ async function sendPayload(bodyText, attachments = [], subjectText = "") {
   }
 }
 
+function loadSchoolModule(modId, forceReload = false) {
+  const mod = SCHOOL_MODULES.find((m) => m.id === modId && m.ready) || SCHOOL_MODULES.find((m) => m.ready);
+  if (!mod) return;
+  state.activeSchoolModule = mod.id;
+  if ($("schoolHeaderTitle")) $("schoolHeaderTitle").textContent = mod.headerTitle || mod.title;
+  if ($("schoolHeaderSub")) $("schoolHeaderSub").textContent = mod.headerSub || mod.sub;
+  if ($("btnSchoolNewTab")) $("btnSchoolNewTab").href = mod.url;
+  const frame = $("schoolTrainerFrame");
+  if (!frame) return;
+  if (forceReload || frame.dataset.loadedMod !== mod.id) {
+    frame.src = forceReload ? `${mod.url}${mod.url.includes("?") ? "&" : "?"}t=${Date.now()}` : mod.url;
+    frame.dataset.loadedMod = mod.id;
+  }
+}
+
+function setSchoolExpanded(flag) {
+  state.schoolExpanded = Boolean(flag);
+  document.querySelector(".app-shell")?.classList.toggle("school-expanded", state.schoolExpanded);
+  const btn = $("btnSchoolExpand");
+  if (btn) {
+    const sp = btn.querySelector("span");
+    if (sp) sp.textContent = state.schoolExpanded ? "Показать меню" : "Во весь экран";
+    else btn.textContent = state.schoolExpanded ? "Показать меню" : "Во весь экран";
+  }
+}
+
 function switchTab(tab) {
   state.tab = tab;
   document.querySelectorAll(".sb-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
@@ -1184,9 +1251,11 @@ function switchTab(tab) {
     state.unreadDocsCount = 0;
     updateDocsUnreadBadge();
   }
+  if (tab !== "school" && state.schoolExpanded) setSchoolExpanded(false);
   renderSidebar();
   updateComposerUnreadFab();
   if (tab === "docs" && !state.activeDoc && state.docs.length) openDoc(state.docs[0].rel_path);
+  if (tab === "school") loadSchoolModule(state.activeSchoolModule, false);
   if (tab === "sentinel") loadSentinelView();
 }
 
@@ -1361,7 +1430,19 @@ function bindUiEvents() {
     if (!row) return;
     if (row.dataset.room) { state.activeRoom = row.dataset.room; renderSidebar(); renderMessages(true); }
     else if (row.dataset.doc) { openDoc(row.dataset.doc); }
-  });
+    else if (row.dataset.schoolMod) {
+      const mod = SCHOOL_MODULES.find((m) => m.id === row.dataset.schoolMod);
+      if (mod?.ready) {
+        state.activeSchoolModule = mod.id;
+        loadSchoolModule(mod.id, false);
+        renderSidebar();
+      } else {
+        toast("Этот модуль Школы в разработке — скоро откроем!");
+      }
+    }
+  });
+  $("btnSchoolReload")?.addEventListener("click", () => loadSchoolModule(state.activeSchoolModule, true));
+  $("btnSchoolExpand")?.addEventListener("click", () => setSchoolExpanded(!state.schoolExpanded));
   async function openBridgeFileInWindows(relPath) {
     if (!relPath) return;
     try {
@@ -2230,9 +2311,12 @@ function initCityScreen() {
   const CITY_ICONS = {
     club_tower: "city",
     dna_lab: "dna",
+    school_tower: "school",
     academy: "school",
     news_tower: "tv",
+    store_tower: "bag",
     shop: "bag",
+    baron_monument: "crown",
     baron: "crown",
   };
   const defaultHud = {
@@ -2255,6 +2339,7 @@ function initCityScreen() {
       if (b.id === "baron_monument") return;
       if (b.id === "club_tower") { switchTab("chat"); openCityScreen(false); }
       else if (b.id === "news_tower") { switchTab("docs"); openCityScreen(false); }
+      else if (b.id === "school_tower") { switchTab("school"); openCityScreen(false); }
       else {
         currentWipBuilding = b;
         $("wipTitle").innerHTML = `${iconSvg(CITY_ICONS[b.id] || "city", 16)}<span>${esc(b.name)}</span>`;
