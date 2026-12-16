@@ -28,7 +28,22 @@ def sha256_of(path: Path) -> str:
     return h.hexdigest().lower()
 
 
+def _verify_version_sync() -> str:
+    manifest_ver = str(json.loads((ROOT / "VERSION.json").read_text(encoding="utf-8")).get("version") or "").strip()
+    ver_py_txt = (ROOT / "src" / "juggle_hub" / "version.py").read_text(encoding="utf-8")
+    import re
+    m = re.search(r'APP_VERSION\s*=\s*["\']([^"\']+)["\']', ver_py_txt)
+    code_ver = m.group(1).strip() if m else ""
+    if not manifest_ver or manifest_ver != code_ver:
+        raise RuntimeError(
+            f"Рассинхрон версий! VERSION.json='{manifest_ver}', src/juggle_hub/version.py APP_VERSION='{code_ver}'. "
+            "Сборка остановлена для защиты от бесконечного цикла авто-перезапуска FolderSentinel."
+        )
+    return manifest_ver
+
+
 def build_src_zip() -> Path:
+    _verify_version_sync()
     RELEASE_DIR.mkdir(parents=True, exist_ok=True)
     out = RELEASE_DIR / "juggle_hub_src.zip"
     pkg = ROOT / "src" / "juggle_hub"

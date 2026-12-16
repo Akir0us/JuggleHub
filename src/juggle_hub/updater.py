@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 
 from .version import APP_VERSION, get_github_repo
 
-MAX_RELEASE_ZIP_BYTES = 20 * 1024 * 1024  # 20 МБ
+MAX_RELEASE_ZIP_BYTES = 96 * 1024 * 1024  # 96 МБ
 DEFAULT_LOCAL_ZIP_NAME = "juggle_hub_src.zip"
 
 
@@ -163,7 +163,7 @@ def _http_get(url: str, timeout: float = 5.0, max_bytes: int = MAX_RELEASE_ZIP_B
     with urlopen(req, timeout=timeout) as resp:
         data = resp.read(max_bytes + 1)
         if len(data) > max_bytes:
-            raise ValueError("Файл релиза превышает допустимый лимит 20 МБ.")
+            raise ValueError("Файл релиза превышает допустимый лимит 64 МБ.")
         return data
 
 
@@ -248,7 +248,7 @@ def _install_zip_bytes(
     source: str,
 ) -> Dict[str, Any]:
     if not data or len(data) > MAX_RELEASE_ZIP_BYTES:
-        raise ValueError("Размер архива обновления вне допустимых пределов (до 20 МБ).")
+        raise ValueError("Размер архива обновления вне допустимых пределов (до 96 МБ).")
     actual_sha = hashlib.sha256(data).hexdigest().lower()
     if expected_sha and actual_sha != expected_sha.lower():
         raise ValueError("Контрольная сумма SHA-256 архива не совпала — обновление отменено!")

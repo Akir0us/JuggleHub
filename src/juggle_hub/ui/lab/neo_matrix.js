@@ -4,6 +4,11 @@
 // со скином Нео (очки + причёска + статичный чёрный плащ) и физическое ядро NeoMatrixWorld.
 import { Juggler3DScene } from "./juggler3d.js?v=t85";
 import { NeoMatrixWorld, parseSiteswap } from "./neo_matrix_engine.js?v=t85";
+import {
+  LiteBrowserCvController,
+  analyzeVideoBlobInBrowser,
+  computeClipTrickAndSpeedSummary,
+} from "./lite_browser_cv.js?v=t87";
 
 const hostEl = document.getElementById("nmHost");
 const aimCanvas = document.getElementById("nmAimCanvas");
@@ -25,8 +30,10 @@ const elSiteswapInput = document.getElementById("nmSiteswapInput");
 const elApplySiteswapBtn = document.getElementById("nmApplySiteswapBtn");
 const elSiteswapStatus = document.getElementById("nmSiteswapStatus");
 const elUploadVideoBtn = document.getElementById("nmUploadVideoBtn");
+const elTopUploadBtn = document.getElementById("nmTopUploadBtn");
 const elVideoFileInput = document.getElementById("nmVideoFileInput");
 const elRecordCamBtn = document.getElementById("nmRecordCamBtn");
+const elTopRecordBtn = document.getElementById("nmTopRecordBtn");
 const elVideoTwinBtn = document.getElementById("nmVideoTwinBtn");
 const elPresetVideoSelect = document.getElementById("nmPresetVideoSelect");
 const elCloudModeBtn = document.getElementById("nmCloudModeBtn");
@@ -36,6 +43,8 @@ const elClipFileInput = document.getElementById("nmClipFileInput");
 const elBulletBtn = document.getElementById("nmBulletBtn");
 const elPassBackBtn = document.getElementById("nmPassBackBtn");
 const elCamWsBtn = document.getElementById("nmCamWsBtn");
+const elLiteCamBtn = document.getElementById("nmLiteCamBtn");
+const elModeLevelPill = document.getElementById("nmModeLevelPill");
 const elPostureBtn = document.getElementById("nmPostureBtn");
 const elResetBtn = document.getElementById("nmResetBtn");
 const elDodgeBanner = document.getElementById("nmDodgeBanner");
@@ -64,6 +73,7 @@ const elSkelMeta = document.getElementById("nmSkelMeta");
 const elVideoEmptyHint = document.getElementById("nmVideoEmptyHint");
 const elOrigVideo = document.getElementById("nmOrigVideo");
 const elLiveCamImg = document.getElementById("nmLiveCamImg");
+const elRecBadge = document.getElementById("nmRecBadge");
 const elVpStatusBadge = document.getElementById("nmVpStatusBadge");
 const cvOverlayCanvas = document.getElementById("nmCvOverlayCanvas");
 const cvOverlayCtx = cvOverlayCanvas ? cvOverlayCanvas.getContext("2d") : null;
@@ -709,67 +719,132 @@ if (elLoadClipBtn && elClipFileInput) {
 function clampFps(v) { return Math.min(120, Math.max(10, v)); }
 
 let wsCam = null;
+let liteStarting = false;
+let liteStartGen = 0;
 function setVpBadge(msg) {
   if (!elVpStatusBadge) return;
   elVpStatusBadge.textContent = msg || "";
   elVpStatusBadge.classList.toggle("hidden", !msg);
 }
-if (elCamWsBtn) {
-  elCamWsBtn.addEventListener("click", async () => {
-    if (new URLSearchParams(location.search).has("demo")) {
-      showStatusNotice("ДЕМО-режим: живая камера CV отключена — используйте готовые видео-пресеты и 3D-физику.", 4200);
-      return;
-    }
-    if (wsCam) { wsCam.close(); wsCam = null; setVpBadge(""); syncSplitUi(); return; }
-    let tok = "";
-    try { tok = sessionStorage.getItem("jagli_api_token") || localStorage.getItem("jagli_api_token") || ""; } catch (_) {}
-    stopVideoTwin();
-    detachSplitTwinLock();
-    world.resetCameraTracker();
-    splitTwinState.active = true;
-    splitTwinState.isLiveCam = true;
-    splitTwinState.isDemo = false;
-    splitTwinState.trailMap.clear();
-    setPaneVisible("video", true);
-    setPaneVisible("skel", true);
-    if (elVideoEmptyHint) elVideoEmptyHint.classList.add("hidden");
-    if (elOrigVideo) { elOrigVideo.pause(); elOrigVideo.classList.add("hidden"); }
-    if (elLiveCamImg) {
-      elLiveCamImg.classList.remove("hidden");
-      const feedQs = tok ? `?token=${encodeURIComponent(tok)}&t=${Date.now()}` : `?t=${Date.now()}`;
-      elLiveCamImg.src = `/api/cv/video_feed${feedQs}`;
-    }
-    if (elVpMeta) elVpMeta.textContent = "Камера Live CV (/ws/telemetry)";
-    if (elSkelMeta) elSkelMeta.textContent = "Live CV 1:1";
-    setVpBadge("📷 Запуск живого CV-потока...");
-    syncSplitUi();
-    fetch("/api/cv/start", { method: "POST", headers: tok ? { "X-API-Token": tok } : {} }).catch(() => {});
-    const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const qs = new URLSearchParams({ role: "viewer" });
-    if (tok) qs.set("token", tok);
-    wsCam = new WebSocket(`${proto}//${location.host}/ws/telemetry?${qs.toString()}`);
-    elCamWsBtn.classList.add("active");
-    wsCam.onmessage = (ev) => {
-      try {
-        const pkt = JSON.parse(ev.data);
-        splitTwinState.lastPacket = pkt;
-        setVpBadge("");
-        drawCvVideoOverlay(pkt);
-        const hasBalls = Array.isArray(pkt.balls) && pkt.balls.length > 0;
-        if (hasBalls) world.ingestVideoTrackFrame(pkt);
-        else world.ingestLiveCameraTelemetry(pkt);
-        if (elWsDot) elWsDot.style.background = "#22d3ee";
-      } catch (_) {}
-    };
-    const resetWs = () => {
-      wsCam = null;
-      elCamWsBtn.classList.remove("active");
-      if (elWsDot) elWsDot.style.background = "#10b981";
-    };
-    wsCam.onerror = resetWs;
-    wsCam.onclose = resetWs;
-  });
+function setRecBadge(msg, isRec = false) {
+  if (!elRecBadge) return;
+  elRecBadge.textContent = msg || "";
+  elRecBadge.classList.toggle("hidden", !msg);
+  elRecBadge.classList.toggle("rec", Boolean(isRec));
 }
+function setModeLevelPill(isLite, stats = null) {
+  if (elModeLevelPill) {
+    elModeLevelPill.classList.toggle("warn", !isLite);
+    elModeLevelPill.classList.toggle("lite-live", Boolean(isLite));
+    if (isLite) {
+      elModeLevelPill.textContent = stats
+        ? `LITE · ${stats.delegate} · ${stats.fps} FPS`
+        : "LITE · ЗАПУСК...";
+    } else {
+      elModeLevelPill.textContent = "ДЕМО · ГОТОВЫЕ ВИДЕО";
+    }
+  }
+  if (elLiteCamBtn) elLiteCamBtn.classList.toggle("active", Boolean(isLite));
+  if (elCamWsBtn) elCamWsBtn.classList.toggle("active", Boolean(isLite));
+}
+const liteCv = new LiteBrowserCvController({
+  onStatus: (msg) => {
+    setVpBadge(msg);
+    if (msg && elVpMeta) elVpMeta.textContent = msg;
+  },
+  onPacket: (pkt) => {
+    splitTwinState.lastPacket = pkt;
+    setVpBadge("");
+    drawCvVideoOverlay(pkt);
+    world.ingestLiveCameraTelemetry(pkt);
+    if (elWsDot) elWsDot.style.background = "#22d3ee";
+  },
+  onStats: (st) => {
+    setModeLevelPill(true, st);
+    if (elSkelMeta) elSkelMeta.textContent = `LITE CV (${st.delegate}) • ${st.fps} FPS`;
+    if (elVpMeta) elVpMeta.textContent = `Веб-камера LITE (${st.delegate}) • ${st.fps} FPS`;
+  },
+});
+function stopLiteCamera({ restoreDefault = false } = {}) {
+  liteStartGen += 1;
+  liteStarting = false;
+  liteCv.stop();
+  if (elOrigVideo) elOrigVideo.classList.remove("nm-mirror");
+  if (splitTwinState.isLiveCam) {
+    splitTwinState.isLiveCam = false;
+    splitTwinState.lastPacket = null;
+  }
+  if (elWsDot) elWsDot.style.background = "#10b981";
+  setVpBadge("");
+  setModeLevelPill(false);
+  if (restoreDefault) {
+    if (neoPresets.length > 0) {
+      loadPreset(neoPresets[0].id, { autoplay: true }).catch(() => {});
+    } else {
+      closeVideoSplitPane();
+    }
+  }
+}
+async function startLiteCamera() {
+  if (liteStarting) return false;
+  if (liteCv.running) return true;
+  const gen = ++liteStartGen;
+  liteStarting = true;
+  stopVideoTwin();
+  detachSplitTwinLock();
+  if (wsCam) { wsCam.close(); wsCam = null; }
+  stopCameraRecording();
+  world.resetCameraTracker();
+  world.clearCloud4D();
+  splitTwinState.clip = null;
+  splitTwinState.clipSummary = null;
+  splitTwinState.lastPacket = null;
+  splitTwinState.active = true;
+  splitTwinState.locked1to1 = false;
+  splitTwinState.isLiveCam = true;
+  splitTwinState.isDemo = false;
+  splitTwinState.clipEnded = false;
+  splitTwinState.endedImprintActive = false;
+  splitTwinState.trailMap.clear();
+  setPaneVisible("video", true);
+  setPaneVisible("skel", true);
+  if (elVideoEmptyHint) elVideoEmptyHint.classList.add("hidden");
+  if (elLiveCamImg) { elLiveCamImg.classList.add("hidden"); elLiveCamImg.removeAttribute("src"); }
+  if (elOrigVideo) elOrigVideo.classList.remove("hidden");
+  if (elVpMeta) elVpMeta.textContent = "Камера LITE (браузер)";
+  if (elSkelMeta) elSkelMeta.textContent = "LITE CV 1:1";
+  if (elVpTime) elVpTime.textContent = "LIVE";
+  setModeLevelPill(true);
+  syncSplitUi();
+  try {
+    const started = await liteCv.start(elOrigVideo);
+    if (gen !== liteStartGen || !started) {
+      if (gen === liteStartGen) stopLiteCamera();
+      return false;
+    }
+    return true;
+  } catch (err) {
+    if (gen === liteStartGen) {
+      const msg = (err && err.message) ? err.message : "Не удалось запустить веб-камеру LITE.";
+      stopLiteCamera();
+      showStatusNotice(`⚠ ${msg}`, 5500);
+    }
+    return false;
+  } finally {
+    if (gen === liteStartGen) liteStarting = false;
+  }
+}
+function toggleLiteCamera() {
+  if (liteCv.running || liteStarting) {
+    stopLiteCamera({ restoreDefault: true });
+    return;
+  }
+  startLiteCamera();
+}
+if (elCamWsBtn) elCamWsBtn.addEventListener("click", toggleLiteCamera);
+if (elLiteCamBtn) elLiteCamBtn.addEventListener("click", toggleLiteCamera);
+if (elModeLevelPill) elModeLevelPill.addEventListener("click", toggleLiteCamera);
+window.addEventListener("pagehide", () => stopLiteCamera());
 
 // ==================== Сплит-плеер Оригинал Видео + Скелет 2D + Нео 3D ====================
 const splitTwinState = {
@@ -784,6 +859,7 @@ const splitTwinState = {
   endedImprintActive: false,
   presetId: "default_combo",
   clip: null,
+  clipSummary: null,
   lastPacket: null,
   objUrl: null,
   uploadedVideoUrl: null,
@@ -815,8 +891,10 @@ function setShowControlFrame(show) {
 
 async function openSplitDemoVideoWithClip(clip, opts = {}) {
   stopVideoTwin();
+  stopLiteCamera();
   if (wsCam) { wsCam.close(); wsCam = null; }
   splitTwinState.clip = clip;
+  splitTwinState.clipSummary = opts.summary || (clip && clip.browserSummary) || computeClipTrickAndSpeedSummary(clip);
   splitTwinState.active = true;
   splitTwinState.locked1to1 = true;
   splitTwinState.isDemo = opts.isDemo !== false;
@@ -830,6 +908,9 @@ async function openSplitDemoVideoWithClip(clip, opts = {}) {
   world.setCloudMode(userCloudPreference === "off" ? "off" : "cooling");
   setPaneVisible("video", true);
   setPaneVisible("skel", true);
+  if (!splitTwinState.isDemo) {
+    paneState.stats = true;
+  }
   if (elVideoEmptyHint) elVideoEmptyHint.classList.add("hidden");
   if (elLiveCamImg) { elLiveCamImg.classList.add("hidden"); elLiveCamImg.removeAttribute("src"); }
   if (elVpMeta) elVpMeta.textContent = `${opts.title || "Эталон CV"} • ${clip.frames.length} кадр. • ${clip.fps || 30} FPS`;
@@ -864,6 +945,7 @@ async function activateUploadedClip(opts = {}) {
     title: `📁 ${splitTwinState.uploadedFileName || "Загружено"}`,
     presetId: UPLOADED_PRESET_ID,
     isDemo: false,
+    summary: splitTwinState.uploadedClip.browserSummary || null,
     autoplay: opts.autoplay !== false,
   });
   return true;
@@ -899,11 +981,13 @@ function syncSplitUi() {
     elVpPlayBtn.textContent = isEnded ? "↻ Повтор" : (elOrigVideo.paused ? "▶ Пуск" : "⏸ Пауза");
   }
   if (elUploadVideoBtn) elUploadVideoBtn.classList.toggle("active", splitTwinState.active && splitTwinState.locked1to1 && !splitTwinState.isDemo);
+  if (elTopUploadBtn) elTopUploadBtn.classList.toggle("active", splitTwinState.active && splitTwinState.locked1to1 && !splitTwinState.isDemo);
 }
 
 function detachSplitTwinLock() {
   if (splitTwinState.locked1to1) {
     splitTwinState.locked1to1 = false;
+    splitTwinState.clipSummary = null;
     world.twinMode = false;
     if (elOrigVideo && !elOrigVideo.paused) elOrigVideo.pause();
     syncSplitUi();
@@ -911,16 +995,19 @@ function detachSplitTwinLock() {
 }
 
 function closeVideoSplitPane() {
+  stopLiteCamera();
   if (splitTwinState.locked1to1) world.reset({ cascadeBalls: 0 });
   splitTwinState.active = false;
   splitTwinState.locked1to1 = false;
   splitTwinState.isDemo = false;
   splitTwinState.isLiveCam = false;
   splitTwinState.clip = null;
+  splitTwinState.clipSummary = null;
   splitTwinState.lastPacket = null;
   splitTwinState.trailMap.clear();
   world.twinMode = false;
   setVpBadge("");
+  setRecBadge("");
   if (elLiveCamImg) { elLiveCamImg.classList.add("hidden"); elLiveCamImg.removeAttribute("src"); }
   if (elOrigVideo) elOrigVideo.pause();
   setPaneVisible("video", false);
@@ -1141,14 +1228,16 @@ function drawNeoSkeleton2D(frame) {
   }
   cvOverlayCtx.restore();
 }
-async function processVideoFile(file) {
+async function processVideoFile(file, opts = {}) {
   if (!file || splitTwinState.busyUploading) return;
   splitTwinState.busyUploading = true;
   stopVideoTwin();
+  stopLiteCamera();
   if (wsCam) { wsCam.close(); wsCam = null; }
   if (elOrigVideo) {
     elOrigVideo.pause();
     elOrigVideo.srcObject = null;
+    elOrigVideo.classList.remove("nm-mirror");
   }
   splitTwinState.clipEnded = false;
   splitTwinState.endedImprintActive = false;
@@ -1157,6 +1246,7 @@ async function processVideoFile(file) {
   splitTwinState.uploadedVideoUrl = URL.createObjectURL(file);
   splitTwinState.uploadedFileName = file.name || "upload.mp4";
   splitTwinState.uploadedClip = null;
+  splitTwinState.clipSummary = null;
   upsertUploadedOption(splitTwinState.uploadedFileName);
 
   splitTwinState.active = true;
@@ -1176,51 +1266,78 @@ async function processVideoFile(file) {
     elOrigVideo.currentTime = 0;
     elOrigVideo.pause();
   }
-  if (elVpMeta) elVpMeta.textContent = `${splitTwinState.uploadedFileName} • идёт CV...`;
-  if (elSkelMeta) elSkelMeta.textContent = "⏳ Строим скелет...";
-  setVpBadge("⏳ Строим цифровой скелет и треки мячей...");
+  if (elVpMeta) elVpMeta.textContent = `${splitTwinState.uploadedFileName} • разбор LITE CV...`;
+  if (elSkelMeta) elSkelMeta.textContent = "⏳ LITE CV: 0%";
+  setRecBadge("");
+  setVpBadge("⏳ Загружаем модели LITE CV (MediaPipe + YOLO)...");
+  if (elModeLevelPill) {
+    elModeLevelPill.classList.remove("warn");
+    elModeLevelPill.classList.add("lite-live");
+    elModeLevelPill.textContent = "LITE · РАЗБОР ВИДЕО 0%";
+  }
   syncPaneLayout();
   syncSplitUi();
-  if (elUploadVideoBtn) elUploadVideoBtn.textContent = "⏳ Строим CV...";
-  showStatusNotice("⏳ Строим цифровой скелет и треки мячей 1:1...", 60000);
+  if (elUploadVideoBtn) elUploadVideoBtn.textContent = "⏳ Разбор CV...";
+  if (elTopUploadBtn) elTopUploadBtn.textContent = "⏳ Разбор CV...";
+  showStatusNotice("⏳ Строим скелет, треки мячей и скорость в браузере LITE CV...", 60000);
   try {
-    const tok = getAuthHeaders()["X-API-Token"] || "";
-    const qs = new URLSearchParams({
-      tracker_mode: "ai",
-      target_balls: String(Math.min(9, Math.max(1, selectedBallCount()))),
-      filename: splitTwinState.uploadedFileName,
+    const res = await analyzeVideoBlobInBrowser(file, {
+      durationHintSec: opts.durationHintSec,
+      onStatus: (msg) => {
+        if (!msg) return;
+        setVpBadge(msg);
+        if (elSkelMeta) elSkelMeta.textContent = msg;
+      },
+      onProgress: ({ pct, ballsFound }) => {
+        const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+        const nB = Math.max(0, Math.round(ballsFound || 0));
+        setVpBadge(`⏳ LITE CV: разбор видео ${p}% • мячей: ${nB}`);
+        if (elSkelMeta) elSkelMeta.textContent = `⏳ Разбор ${p}% • ${nB} м.`;
+        if (elModeLevelPill) elModeLevelPill.textContent = `LITE · РАЗБОР ВИДЕО ${p}%`;
+      },
     });
-    const headers = {
-      "Content-Type": file.type || "application/octet-stream",
-      "X-Video-Filename": encodeURIComponent(splitTwinState.uploadedFileName),
-    };
-    if (tok) headers["X-API-Token"] = tok;
-    const resp = await fetch(`/api/neo_matrix/recognize_video?${qs.toString()}`, {
-      method: "POST",
-      headers,
-      body: file,
-    });
-    const clip = await resp.json().catch(() => null);
-    if (!resp.ok || !clip || !Array.isArray(clip.frames) || clip.frames.length === 0) {
-      const msg = (clip && clip.detail) ? String(clip.detail) : `Ошибка CV (${resp.status})`;
+    const clip = res && res.clip;
+    if (!res || !res.ok || !clip || !Array.isArray(clip.frames) || clip.frames.length === 0) {
+      const msg = "Не удалось извлечь кадры из видео";
       setVpBadge(`⚠ ${msg}`);
-      showStatusNotice(`Видео 1:1: ${msg}`, 6000);
+      showStatusNotice(`⚠ Видео 1:1: ${msg}`, 6000);
+      setModeLevelPill(false);
       return;
     }
+    const s = res.summary || computeClipTrickAndSpeedSummary(clip);
     splitTwinState.uploadedClip = clip;
-    await activateUploadedClip({ autoplay: true });
+    await openSplitDemoVideoWithClip(clip, {
+      videoUrl: splitTwinState.uploadedVideoUrl,
+      title: file.name || "Видео LITE",
+      presetId: UPLOADED_PRESET_ID,
+      isDemo: false,
+      summary: s,
+      autoplay: true,
+    });
+    paneState.stats = true;
+    syncPaneLayout();
     if (elVpMeta) {
-      const modeBadge = clip.tracker_mode_effective === "color"
-        ? "HSV (CPU)"
-        : (clip.tracker_mode_effective === "ai_cpu" ? "AI+Pose (CPU)" : "AI+Pose");
+      const modeBadge = clip.tracker_mode_effective === "lite_yolo_onnx" ? "YOLO+Pose (LITE)" : "Pose+Motion (LITE)";
       elVpMeta.textContent = `📁 ${splitTwinState.uploadedFileName} • ${clip.frames.length} к. • ${modeBadge}`;
     }
-    statusNoticeUntil = 0;
-  } catch (_) {
-    showStatusNotice("Видео 1:1: ошибка отправки на сервер CV", 5000);
+    if (elModeLevelPill) {
+      elModeLevelPill.classList.remove("warn");
+      elModeLevelPill.classList.add("lite-live");
+      elModeLevelPill.textContent = `LITE · ${s.trickLabel}`;
+    }
+    showStatusNotice(
+      `✅ Трюк: ${s.trickLabel} (${s.siteswap}) • Скорость: ${s.avgBallSpeedMps} м/с (${s.throwsPerMin} бр/мин) • Балл: ${s.score}/100`,
+      9000,
+    );
+  } catch (err) {
+    const errMsg = (err && err.message) ? String(err.message) : "ошибка разбора видео в браузере";
+    setVpBadge(`⚠ ${errMsg}`);
+    setModeLevelPill(false);
+    showStatusNotice(`⚠ Видео 1:1: ${errMsg}`, 6000);
   } finally {
     splitTwinState.busyUploading = false;
     if (elUploadVideoBtn) elUploadVideoBtn.textContent = "📁 Загрузить своё видео";
+    if (elTopUploadBtn) elTopUploadBtn.textContent = "📁 Закинуть видео";
     syncSplitUi();
   }
 }
@@ -1235,62 +1352,161 @@ if (elUploadVideoBtn && elVideoFileInput) {
     if (file) processVideoFile(file);
   });
 }
+if (elTopUploadBtn && elVideoFileInput) {
+  elTopUploadBtn.addEventListener("click", () => {
+    if (!splitTwinState.busyUploading) elVideoFileInput.click();
+  });
+}
+if (elTopRecordBtn && elRecordCamBtn) {
+  elTopRecordBtn.addEventListener("click", () => {
+    elRecordCamBtn.click();
+  });
+}
 
-let camRecState = { recorder: null, stream: null, timer: null, chunks: [], leftSec: 0 };
-function stopCameraRecording() {
-  if (camRecState.timer) { clearInterval(camRecState.timer); camRecState.timer = null; }
-  if (camRecState.recorder && camRecState.recorder.state !== "inactive") {
-    try { camRecState.recorder.stop(); } catch (_) {}
-  }
+let camRecState = {
+  active: false,
+  canceled: false,
+  recorder: null,
+  stream: null,
+  countdownTimer: null,
+  timer: null,
+  chunks: [],
+  leftSec: 0,
+  countdownSec: 0,
+};
+function resetCameraRecordButtons() {
   if (elRecordCamBtn) {
     elRecordCamBtn.classList.remove("active");
     elRecordCamBtn.textContent = "📷 Отснять ролик";
   }
+  if (elTopRecordBtn) {
+    elTopRecordBtn.classList.remove("active");
+    elTopRecordBtn.textContent = "🎬 Снять тест (7 с)";
+  }
+}
+function stopCameraRecording({ cancel = false } = {}) {
+  if (cancel) camRecState.canceled = true;
+  if (camRecState.countdownTimer) { clearInterval(camRecState.countdownTimer); camRecState.countdownTimer = null; }
+  if (camRecState.timer) { clearInterval(camRecState.timer); camRecState.timer = null; }
+  const rec = camRecState.recorder;
+  if (rec && rec.state !== "inactive") {
+    try { rec.stop(); } catch (_) {}
+  } else if (camRecState.stream) {
+    camRecState.stream.getTracks().forEach((t) => t.stop());
+    camRecState.stream = null;
+    if (elOrigVideo) {
+      elOrigVideo.srcObject = null;
+      elOrigVideo.classList.remove("nm-mirror");
+    }
+  }
+  camRecState.active = false;
+  setRecBadge("");
+  resetCameraRecordButtons();
 }
 if (elRecordCamBtn) {
   elRecordCamBtn.addEventListener("click", async () => {
-    if (camRecState.recorder && camRecState.recorder.state === "recording") {
-      stopCameraRecording();
+    stopLiteCamera();
+    if (splitTwinState.busyUploading) return;
+    if (camRecState.active || (camRecState.recorder && camRecState.recorder.state === "recording")) {
+      stopCameraRecording({ cancel: camRecState.countdownSec > 0 });
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
-      showStatusNotice("⚠ Браузер не поддерживает запись с веб-камеры (используйте Загрузить видео)", 4000);
+      showStatusNotice("⚠ Браузер не поддерживает запись с веб-камеры (используйте Закинуть видео)", 4000);
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-      camRecState = { recorder: null, stream, timer: null, chunks: [], leftSec: 7 };
+      camRecState = {
+        active: true,
+        canceled: false,
+        recorder: null,
+        stream,
+        countdownTimer: null,
+        timer: null,
+        chunks: [],
+        leftSec: 7,
+        countdownSec: 3,
+      };
       setPaneVisible("video", true);
       if (elVideoEmptyHint) elVideoEmptyHint.classList.add("hidden");
       if (elLiveCamImg) elLiveCamImg.classList.add("hidden");
       if (elOrigVideo) {
         elOrigVideo.classList.remove("hidden");
+        elOrigVideo.classList.add("nm-mirror");
         elOrigVideo.srcObject = stream;
         elOrigVideo.play().catch(() => {});
       }
-      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm";
-      const rec = new MediaRecorder(stream, { mimeType: mime });
-      camRecState.recorder = rec;
-      rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) camRecState.chunks.push(ev.data); };
-      rec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        if (elOrigVideo) elOrigVideo.srcObject = null;
-        const blob = new Blob(camRecState.chunks, { type: rec.mimeType || "video/webm" });
-        if (blob.size > 0) {
-          const f = new File([blob], `camera_${Date.now()}.webm`, { type: blob.type || "video/webm" });
-          processVideoFile(f);
+      const updateCountdownUi = () => {
+        const c = camRecState.countdownSec;
+        setRecBadge(`⏳ Приготовьтесь: ${c}..`, false);
+        if (elVpMeta) elVpMeta.textContent = `📷 Старт через ${c} с...`;
+        if (elRecordCamBtn) {
+          elRecordCamBtn.classList.add("active");
+          elRecordCamBtn.textContent = `⏹ Отмена (${c}с)`;
+        }
+        if (elTopRecordBtn) {
+          elTopRecordBtn.classList.add("active");
+          elTopRecordBtn.textContent = `⏹ Отмена (${c}с)`;
         }
       };
-      rec.start(250);
-      elRecordCamBtn.classList.add("active");
-      elRecordCamBtn.textContent = `⏹ Стоп (${camRecState.leftSec}с)`;
-      if (elVpMeta) elVpMeta.textContent = "📷 Запись ролика (7 с)...";
-      camRecState.timer = setInterval(() => {
-        camRecState.leftSec -= 1;
-        if (camRecState.leftSec <= 0) { stopCameraRecording(); }
-        else if (elRecordCamBtn) { elRecordCamBtn.textContent = `⏹ Стоп (${camRecState.leftSec}с)`; }
+      updateCountdownUi();
+      const startActualRecording = () => {
+        if (!camRecState.active || camRecState.canceled) return;
+        const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8")
+          ? "video/webm;codecs=vp8"
+          : (MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "");
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        camRecState.recorder = rec;
+        rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) camRecState.chunks.push(ev.data); };
+        rec.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          camRecState.stream = null;
+          camRecState.active = false;
+          setRecBadge("");
+          resetCameraRecordButtons();
+          if (elOrigVideo) {
+            elOrigVideo.srcObject = null;
+            elOrigVideo.classList.remove("nm-mirror");
+          }
+          if (camRecState.canceled) return;
+          const blob = new Blob(camRecState.chunks, { type: rec.mimeType || "video/webm" });
+          if (blob.size > 0) {
+            const f = new File([blob], `camera_${Date.now()}.webm`, { type: blob.type || "video/webm" });
+            processVideoFile(f, { durationHintSec: 7 });
+          }
+        };
+        rec.start(250);
+        const updateRecUi = () => {
+          const s = camRecState.leftSec;
+          setRecBadge(`🔴 Запись: ${s} с — жонглируйте в кадре!`, true);
+          if (elVpMeta) elVpMeta.textContent = `🔴 Запись теста (${s} с)...`;
+          if (elRecordCamBtn) elRecordCamBtn.textContent = `⏹ Стоп (${s}с)`;
+          if (elTopRecordBtn) elTopRecordBtn.textContent = `⏹ Стоп (${s}с)`;
+        };
+        updateRecUi();
+        camRecState.timer = setInterval(() => {
+          camRecState.leftSec -= 1;
+          if (camRecState.leftSec <= 0) {
+            stopCameraRecording();
+          } else {
+            updateRecUi();
+          }
+        }, 1000);
+      };
+      camRecState.countdownTimer = setInterval(() => {
+        camRecState.countdownSec -= 1;
+        if (camRecState.countdownSec <= 0) {
+          clearInterval(camRecState.countdownTimer);
+          camRecState.countdownTimer = null;
+          camRecState.countdownSec = 0;
+          startActualRecording();
+        } else {
+          updateCountdownUi();
+        }
       }, 1000);
     } catch (_) {
+      stopCameraRecording({ cancel: true });
       showStatusNotice("⚠ Нет доступа к веб-камере", 3500);
     }
   });
@@ -1517,11 +1733,14 @@ async function saveCurrentTrialToParticipant(overrides = {}) {
   const fr = world.evaluateFrame();
   const tsObj = fr.trickScore || (fr.neoState && fr.neoState.trickScore) || {};
   const ns = fr.neoState || {};
-  const targetBalls = world.cascadeMode && world.targetCascadeBalls >= 3 ? world.targetCascadeBalls : selectedBallCount();
+  const cs = (splitTwinState.active && splitTwinState.locked1to1 && splitTwinState.clipSummary) ? splitTwinState.clipSummary : null;
+  const targetBalls = cs && cs.nBalls > 0
+    ? cs.nBalls
+    : (world.cascadeMode && world.targetCascadeBalls >= 3 ? world.targetCascadeBalls : selectedBallCount());
   const sourceKind = splitTwinState.isLiveCam ? "live_cv" : ((splitTwinState.active && splitTwinState.clip) ? "video_cv" : "sim_3d");
   const curPreset = neoPresets.find((p) => p.id === (elPresetVideoSelect ? elPresetVideoSelect.value : splitTwinState.presetId));
   const trialLabel = splitTwinState.active
-    ? ((curPreset && (curPreset.title || curPreset.label)) || (elVpMeta && elVpMeta.textContent.split("•")[0].trim()) || "Видео 1:1 CV")
+    ? ((cs && cs.trickLabel) || (curPreset && (curPreset.title || curPreset.label)) || (elVpMeta && elVpMeta.textContent.split("•")[0].trim()) || "Видео 1:1 CV")
     : (world.cascadeMode ? `Каскад 3D (${targetBalls} м.)` : `Интерактив 3D (${targetBalls} м.)`);
   const payload = {
     subject_id: activeSubjectId,
@@ -1530,18 +1749,18 @@ async function saveCurrentTrialToParticipant(overrides = {}) {
     target_balls: targetBalls,
     source_kind: sourceKind,
     trial_label: String(trialLabel).replace(/^[\u{1F300}-\u{1FAFF}\s]+/u, "").trim() || String(trialLabel),
-    total_score: Number(tsObj.totalScore ?? 100),
-    in_frame_pct: Number(tsObj.inFramePct ?? 100),
-    hand_symmetry_pct: Number(tsObj.handSymmetryPct ?? 100),
-    smoothness_pct: Number(tsObj.smoothnessPct ?? 100),
+    total_score: Number((cs ? cs.score : tsObj.totalScore) ?? 100),
+    in_frame_pct: Number((cs ? cs.inFramePct : tsObj.inFramePct) ?? 100),
+    hand_symmetry_pct: Number((cs ? cs.symmetryPct : tsObj.handSymmetryPct) ?? 100),
+    smoothness_pct: Number((cs ? cs.smoothnessPct : tsObj.smoothnessPct) ?? 100),
     excursions: Number(tsObj.excursions ?? 0),
     penalty_points: Number(tsObj.penaltyPoints ?? 0),
-    ball_speed_mps: Number((ns.ballSpeedCur ?? 0).toFixed(2)),
-    throw_speed_mps: Number((ns.lastThrowSpeed ?? 0).toFixed(2)),
-    throws_per_min: Number(ns.throwsPerMin ?? 0),
+    ball_speed_mps: Number(((cs ? cs.avgBallSpeedMps : ns.ballSpeedCur) ?? 0).toFixed(2)),
+    throw_speed_mps: Number(((cs ? cs.peakThrowSpeedMps : ns.lastThrowSpeed) ?? 0).toFixed(2)),
+    throws_per_min: Number((cs ? cs.throwsPerMin : ns.throwsPerMin) ?? 0),
     reaction_ms: Number(ns.humanReactionMs ?? 15),
     dwell_ms: Number(ns.dwellMs ?? 180),
-    verdict: String(tsObj.verdict || "Ожидание бросков на оси 0"),
+    verdict: String((cs ? cs.verdictText : tsObj.verdict) || "Ожидание бросков на оси 0"),
     ...overrides,
   };
   const resp = await fetch("/api/neo_matrix/trials", {
@@ -1589,6 +1808,22 @@ if (elSaveTrialBtn) elSaveTrialBtn.addEventListener("click", () => { saveCurrent
 if (elSeedSeriesBtn) elSeedSeriesBtn.addEventListener("click", () => { seedParticipantDemoSeries().catch(() => {}); });
 
 function updateHudMetrics(frame) {
+  const cs = (splitTwinState.active && splitTwinState.locked1to1 && splitTwinState.clipSummary)
+    ? splitTwinState.clipSummary
+    : null;
+  if (cs) {
+    if (elHudTrick) elHudTrick.textContent = cs.trickLabel || "Видео 1:1";
+    if (elHudSiteswap) elHudSiteswap.textContent = `[ ${cs.siteswap || "—"} ] • ${cs.nBalls || 0} м.`;
+    if (Number.isFinite(cs.score)) lastLiveScore = cs.score;
+    if (elHudScore) elHudScore.textContent = `${cs.score}/100`;
+    if (elHudInFrame) elHudInFrame.textContent = `${cs.inFramePct ?? 100}%`;
+    if (elHudSymmetry) elHudSymmetry.textContent = `${cs.symmetryPct ?? 100}%`;
+    if (elHudVerdict) {
+      elHudVerdict.textContent = cs.verdictText || `${cs.trickLabel} • ${cs.throwsPerMin || 0} бр/мин`;
+      elHudVerdict.classList.toggle("warn", Boolean(cs.score < 72 || cs.inFramePct < 82));
+    }
+    return;
+  }
   const rec = frame.siteswapRec || null;
   if (elHudTrick) {
     elHudTrick.textContent = (rec && rec.trickLabel) ? rec.trickLabel : "Ожидание бросков";
@@ -1689,17 +1924,36 @@ function animate(ts) {
     const heldN = frame.balls.filter((b) => b.inHand).length;
     elHudBalls.textContent = `${frame.balls.length} актив. (${heldN} в руке) / ${splitTwinState.trailMap.size || nB} тр.`;
   }
-  if (elHudBallSpd) elHudBallSpd.textContent = `${(ns.ballSpeedCur || 0).toFixed(2)} м/с`;
-  if (elHudThrowSpd) elHudThrowSpd.textContent = `${(ns.lastThrowSpeed || 0).toFixed(2)} м/с (${ns.throwsPerMin || 0}/мин)`;
+  const cs = (splitTwinState.active && splitTwinState.locked1to1 && splitTwinState.clipSummary)
+    ? splitTwinState.clipSummary
+    : null;
+  if (elHudBallSpd) {
+    elHudBallSpd.textContent = cs
+      ? `${Number(cs.avgBallSpeedMps || 0).toFixed(2)} м/с (пик ${Number(cs.peakThrowSpeedMps || 0).toFixed(2)})`
+      : `${(ns.ballSpeedCur || 0).toFixed(2)} м/с`;
+  }
+  if (elHudThrowSpd) {
+    elHudThrowSpd.textContent = cs
+      ? `${Number(cs.peakThrowSpeedMps || cs.avgBallSpeedMps || 0).toFixed(2)} м/с (${cs.throwsPerMin || 0} бр/мин)`
+      : `${(ns.lastThrowSpeed || 0).toFixed(2)} м/с (${ns.throwsPerMin || 0}/мин)`;
+  }
   if (elHudReact) elHudReact.textContent = `${ns.humanReactionMs || 15} мс`;
   if (elHudDwell) elHudDwell.textContent = `${ns.dwellMs || 180} мс`;
   if (elHudElbows) {
-    const maxY = frame.balls.reduce((m, b) => Math.max(m, b.pos.y), 0);
-    elHudElbows.textContent = `${maxY > 0.2 ? maxY.toFixed(2) + " м" : "—"} • ${Math.round(frame.hands[1].elbowDeg)}°/${Math.round(frame.hands[0].elbowDeg)}°`;
+    if (cs) {
+      elHudElbows.textContent = `${cs.avgApexM > 0 ? cs.avgApexM.toFixed(2) + " м" : "—"} • ${Math.round(cs.leftElbowDeg ?? 90)}°/${Math.round(cs.rightElbowDeg ?? 90)}°`;
+    } else {
+      const maxY = frame.balls.reduce((m, b) => Math.max(m, b.pos.y), 0);
+      elHudElbows.textContent = `${maxY > 0.2 ? maxY.toFixed(2) + " м" : "—"} • ${Math.round(frame.hands[1].elbowDeg)}°/${Math.round(frame.hands[0].elbowDeg)}°`;
+    }
   }
   if (elHudSym) {
-    const sym = Math.max(60, Math.round(100 - Math.abs(frame.hands[0].elbowDeg - frame.hands[1].elbowDeg) * 0.65));
-    elHudSym.textContent = `Jerk ${ns.rmsJerk} • ${sym}%`;
+    if (cs) {
+      elHudSym.textContent = `Jerk ${cs.rmsJerk ?? 0} • ${cs.smoothnessPct ?? 100}%`;
+    } else {
+      const sym = Math.max(60, Math.round(100 - Math.abs(frame.hands[0].elbowDeg - frame.hands[1].elbowDeg) * 0.65));
+      elHudSym.textContent = `Jerk ${ns.rmsJerk} • ${sym}%`;
+    }
   }
   if (elHudProgFill) {
     const pct = splitTwinState.active && elVpScrub ? Math.round(Number(elVpScrub.value) / 10) : Math.min(100, Math.round((ns.stats.catches / 30) * 100));
@@ -1755,7 +2009,12 @@ if (typeof ResizeObserver !== "undefined" && hostEl) {
   }).observe(hostEl);
 }
 
-fetchPresets().then(() => {
+const autoLite = new URLSearchParams(location.search).get("autolite") === "1";
+fetchPresets().then(async () => {
+  if (autoLite) {
+    const ok = await startLiteCamera();
+    if (ok) return;
+  }
   if (neoPresets.length > 0) {
     loadPreset(neoPresets[0].id, { autoplay: true }).catch(() => {});
   }

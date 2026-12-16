@@ -104,10 +104,10 @@
       depth: 0.89,
       icon: "🎩",
       name: "Шоу Барона Мюнхгаузера",
-      statusLabel: "В работе · Афиша",
+      statusLabel: "Клик · Танец и музыка",
       color: "#ffd166",
       tip: [990, 336],
-      desc: "Памятник Барону Мюнхгаузеру! Наведите курсор — Барон пустится в зажигательный мемный танец-жигу-дрыгу!",
+      desc: "Памятник Барону Мюнхгаузеру! Нажмите на Барона — включится зажигательный танец с музыкой (повторный клик — стоп).",
       hitPath: "M916 346 L1066 346 L1066 586 L1108 778 L1116 898 L866 898 L874 778 L914 588 Z",
       path: "M914 592 Q990 568 1068 592 Q1074 606 1054 636 Q1034 668 1018 682 Q1064 730 1102 786 Q1124 832 1126 898 L856 898 Q858 832 880 786 Q918 730 962 682 Q946 668 926 636 Q906 606 914 592 Z",
     },
@@ -1095,15 +1095,70 @@
         ctx.lineWidth = 0.6;
         ctx.stroke();
       } else if (p.juggler) {
+        const beat = t * mot * 3.2 + p.ph;
+        const xIn = h * 0.16, xOut = h * 0.48;
+        const yThrow = y - h * 0.50, yCatch = y - h * 0.47, dip = h * 0.13;
+        const apex = h * 0.96 + 2.0;
+        const [lhx, lhy] = evalShannonHand(beat, -1, xIn, xOut, yThrow, yCatch, dip);
+        const [rhx, rhy] = evalShannonHand(beat, 1, xIn, xOut, yThrow, yCatch, dip);
+        ctx.strokeStyle = bodyCol;
+        ctx.lineWidth = Math.max(0.9, h * 0.11);
+        ctx.beginPath();
+        ctx.moveTo(x - torsoW * 0.45, y - h * 0.60);
+        ctx.lineTo(x + lhx, lhy);
+        ctx.moveTo(x + torsoW * 0.45, y - h * 0.60);
+        ctx.lineTo(x + rhx, rhy);
+        ctx.stroke();
+        ctx.fillStyle = rimCol;
+        ctx.fillRect(x + lhx - 0.6, lhy - 0.4, 1.2, 0.8);
+        ctx.fillRect(x + rhx - 0.6, rhy - 0.4, 1.2, 0.8);
+        const bR = Math.max(1.0, h * 0.15);
         for (let b = 0; b < 3; b++) {
-          const ph = (t * mot * 1.15 + b / 3) % 1;
-          const bx = x + (b === 1 ? -1 : 1) * (ph - 0.5) * 4.2;
-          const by = y - h - 1.2 - Math.sin(ph * Math.PI) * 5.8;
+          const [bxRel, by] = evalShannonBall(beat, b, xIn, xOut, yThrow, yCatch, apex, dip);
           ctx.fillStyle = BALLS[b];
-          ctx.beginPath(); ctx.arc(bx, by, 1.15, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x + bxRel, by, bR, 0, Math.PI * 2); ctx.fill();
         }
       }
     }
+  }
+
+  // Биомеханика каскада 3 мячами по теореме Шеннона (F = 1.72, D = 1.28: зачерпывание снаружи -> внутрь, 0 телепортов)
+  const SHANNON_F = 1.72;
+  const SHANNON_D = 3.0 - SHANNON_F;
+  const SHANNON_V = 2.0 - SHANNON_D;
+
+  function evalShannonHand(beat, side, xIn, xOut, yThrow, yCatch, scoopDip) {
+    const hb = (((beat - (side > 0 ? 1 : 0)) % 2) + 2) % 2;
+    if (hb < SHANNON_V) {
+      const u = hb / SHANNON_V;
+      const s = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      return [
+        side * (xIn + (xOut - xIn) * s),
+        yThrow + (yCatch - yThrow) * s - Math.sin(Math.PI * u) * (scoopDip * 0.35),
+      ];
+    }
+    const w = (hb - SHANNON_V) / SHANNON_D;
+    const s = 0.5 - 0.5 * Math.cos(Math.PI * w);
+    return [
+      side * (xOut + (xIn - xOut) * s),
+      yCatch + (yThrow - yCatch) * w + Math.sin(Math.PI * w) * scoopDip,
+    ];
+  }
+
+  function evalShannonBall(beat, k, xIn, xOut, yThrow, yCatch, apexH, scoopDip) {
+    const t6 = (((beat - 2 * k) % 6) + 6) % 6;
+    if (t6 < SHANNON_F) {
+      const u = t6 / SHANNON_F;
+      return [-xIn + (xOut + xIn) * u, yThrow + (yCatch - yThrow) * u - 4 * apexH * u * (1 - u)];
+    }
+    if (t6 < 3.0) {
+      return evalShannonHand(beat, 1, xIn, xOut, yThrow, yCatch, scoopDip);
+    }
+    if (t6 < 3.0 + SHANNON_F) {
+      const u = (t6 - 3.0) / SHANNON_F;
+      return [xIn - (xOut + xIn) * u, yThrow + (yCatch - yThrow) * u - 4 * apexH * u * (1 - u)];
+    }
+    return evalShannonHand(beat, -1, xIn, xOut, yThrow, yCatch, scoopDip);
   }
 
   // (#9) Теневой 8-битный жонглёр на крыше переднего плана (3-сценовый цикл: 2 соло + 1 парный с перекидкой 5с)
@@ -1145,7 +1200,7 @@
     const DARK = "#090d19";
     const RIM = "#243556";
     const RIM2 = "#334b7a";
-    const BALLS = ["#9e743b", "#3a7f9c", "#835394"];
+    const BALLS = ["#f3a83b", "#4cc9f0", "#c77dff"];
     const spd = reducedMotion ? 0.5 : 1.0;
     const cycle = 38.3;
     const elapsed = t * spd;
@@ -1155,7 +1210,11 @@
     const clock = elapsed % cycle;
     const targetX = partner ? 950 : (sceneIdx === 0 ? 815 : sceneIdx === 2 ? 890 : 760);
     const st = evalFgJugglerState(partner ? clock - 2.4 : clock, targetX);
-    const doorOpen = partner ? 0 : Math.max(st.doorOpen, duet ? evalFgJugglerState(clock - 2.4, 950).doorOpen : 0);
+    const doorOpen = partner ? 0 : Math.max(
+      st.doorOpen,
+      duet ? evalFgJugglerState(clock - 2.4, 950).doorOpen : 0,
+      evalFgSlacklinerState(t, spd).doorOpen,
+    );
     const { x, pose, dir, cyc } = st;
 
     ctx.save();
@@ -1208,56 +1267,265 @@
       px(lLeg - 1, -1, 3, 1, RIM);
       px(rLeg, -1, 3, 1, RIM);
     } else {
-      // Жонглёр лицом к городу: свой соло-каскад + краткая перекидка 5с в середине парной сцены
-      const passing = duet && clock >= 16.8 && clock <= 21.8;
-      const jt = (cyc - 7.4) * 0.65 + (partner ? 1 / 12 : 0);
-      const lDip = Math.round(Math.sin(jt * Math.PI * 2) * 1.5);
-      const rDip = Math.round(Math.sin((jt + 0.5) * Math.PI * 2) * 1.5);
-      // Капюшон/голова чуть приподняты (смотрит вверх на шары)
-      px(-2, -23, 5, 5, DARK);
-      px(-2, -23, 5, 1, RIM2);
-      px(-3, -20, 1, 2, RIM);
-      px(3, -20, 1, 2, RIM);
+      // Честный каскад 3 мячами по теореме Шеннона (∞ зачерпывание снаружи -> внутрь) + парный пассинг 6 мячами
+      const beat = Math.max(0, (cyc - 7.4) * 3.15);
+      const xIn = 3.2 * P, xOut = 8.0 * P;
+      const yThrow = oy - 13.0 * P, yCatch = oy - 12.3 * P, scoopDip = 2.3 * P;
+      const highEnv = (!duet && sceneIdx === 2 && cyc > 11.4 && cyc < 18.4)
+        ? Math.pow(Math.sin(((cyc - 11.4) / 7.0) * Math.PI), 2) : 0;
+      const apexH = (18.2 + 4.4 * highEnv) * P;
+      const [lhRelX, lhY] = evalShannonHand(beat, -1, xIn, xOut, yThrow, yCatch, scoopDip);
+      const [rhRelX, rhY] = evalShannonHand(beat, 1, xIn, xOut, yThrow, yCatch, scoopDip);
+      const lhgX = Math.round(lhRelX / P), lhgY = Math.round((lhY - oy) / P);
+      const rhgX = Math.round(rhRelX / P), rhgY = Math.round((rhY - oy) / P);
+      const bodyDip = Math.sin(beat * Math.PI) > 0.78 ? 1 : 0;
+
+      // Капюшон/голова слегка провожает ритм каскада
+      px(-2, -23 + bodyDip, 5, 5, DARK);
+      px(-2, -23 + bodyDip, 5, 1, RIM2);
+      px(-3, -20 + bodyDip, 1, 2, RIM);
+      px(3, -20 + bodyDip, 1, 2, RIM);
       // Плечи и куртка
-      px(-4, -18, 8, 9, DARK);
-      px(-4, -18, 8, 1, RIM);
-      px(-4, -17, 1, 7, RIM);
-      px(3, -17, 1, 7, RIM);
+      px(-4, -18 + bodyDip, 8, 9, DARK);
+      px(-4, -18 + bodyDip, 8, 1, RIM);
+      px(-4, -17 + bodyDip, 1, 7, RIM);
+      px(3, -17 + bodyDip, 1, 7, RIM);
       // Ноги на ширине плеч
-      px(-3, -9, 2, 9, DARK);
-      px(1, -9, 2, 9, DARK);
+      px(-3, -9 + bodyDip, 2, 9 - bodyDip, DARK);
+      px(1, -9 + bodyDip, 2, 9 - bodyDip, DARK);
       px(-4, -1, 3, 1, RIM);
       px(1, -1, 3, 1, RIM);
-      // Предплечья и кисти в фазе бросков
-      px(-7, -14 + lDip, 3, 3, DARK);
-      px(-8 - Math.round(Math.cos(jt * 2 * Math.PI) * 2), -13 + lDip, 2, 2, RIM);
-      px(4, -14 + rDip, 3, 3, DARK);
-      px(6 + Math.round(Math.cos(jt * 2 * Math.PI) * 2), -13 + rDip, 2, 2, RIM);
-      // 3 пиксельных шара: соло-каскад или перекидка на 5с между 760 и 950
-      const handX = 7 * P;
-      const handY = oy - 14 * P;
+      // Плечи -> предплечья -> открытые ладони под траекторию зачерпывания ∞
+      px(-5, -16 + bodyDip, 2, 4, DARK);
+      px(3, -16 + bodyDip, 2, 4, DARK);
+      const lArmX = Math.min(-5, lhgX);
+      px(lArmX, Math.min(-12 + bodyDip, lhgY), Math.max(2, -3 - lArmX), 2, DARK);
+      px(lhgX - 1, lhgY, 2, 1, RIM2);
+      px(lhgX - 1, lhgY + 1, 2, 1, DARK);
+      const rArmEnd = Math.max(5, rhgX + 1);
+      px(3, Math.min(-12 + bodyDip, rhgY), Math.max(2, rArmEnd - 3), 2, DARK);
+      px(rhgX - 1, rhgY, 2, 1, RIM2);
+      px(rhgX - 1, rhgY + 1, 2, 1, DARK);
+
+      // 3 пиксельных шара (dwell в ладони + парабола изнутри наружу + 6-мячевой пассинг в дуэте)
+      const otherOx = partner ? 760 : 950;
       for (let i = 0; i < 3; i++) {
-        const bCyc = (jt + i / 3) % 1;
-        const toR = bCyc < 0.5;
-        const u = toR ? bCyc * 2 : (bCyc - 0.5) * 2;
-        let bx;
-        if (passing) {
-          const fromX = partner ? (950 - handX) : (760 + handX);
-          const toX = partner ? (760 + handX) : (950 - handX);
-          const xpos = toR ? (fromX + (toX - fromX) * u) : (toX + (fromX - toX) * u);
-          bx = Math.round(xpos / P) * P;
+        const inPass = duet && i === 0 && beat >= 18.0 && beat < 36.0;
+        const t6 = (((beat - 2 * i) % 6) + 6) % 6;
+        let wx, wy;
+        if (!inPass) {
+          const [bxRel, by] = evalShannonBall(beat, i, xIn, xOut, yThrow, yCatch, apexH, scoopDip);
+          wx = ox + bxRel;
+          wy = by;
+        } else if (t6 < SHANNON_F) {
+          const u = t6 / SHANNON_F;
+          const x0 = ox - xIn, x1 = otherOx + xOut;
+          const pApex = (partner ? 20.5 : 25.0) * P;
+          wx = x0 + (x1 - x0) * u;
+          wy = yThrow + (yCatch - yThrow) * u - 4 * pApex * u * (1 - u);
+        } else if (t6 < 3.0) {
+          const [hx, hy] = evalShannonHand(beat, 1, xIn, xOut, yThrow, yCatch, scoopDip);
+          wx = otherOx + hx;
+          wy = hy;
+        } else if (t6 < 3.0 + SHANNON_F) {
+          const u = (t6 - 3.0) / SHANNON_F;
+          const x0 = otherOx + xIn, x1 = ox - xOut;
+          const pApex = (partner ? 25.0 : 20.5) * P;
+          wx = x0 + (x1 - x0) * u;
+          wy = yThrow + (yCatch - yThrow) * u - 4 * pApex * u * (1 - u);
         } else {
-          const s = toR ? -1 + 2 * u : 1 - 2 * u;
-          bx = ox + Math.round((s * handX) / P) * P;
+          const [hx, hy] = evalShannonHand(beat, -1, xIn, xOut, yThrow, yCatch, scoopDip);
+          wx = ox + hx;
+          wy = hy;
         }
-        const arc = 4 * u * (1 - u) * ((passing ? 21 : 17) * P);
-        const by = Math.round((handY - arc) / P) * P;
+        const bx = Math.round(wx / P) * P;
+        const by = Math.round(wy / P) * P;
         ctx.fillStyle = DARK;
         ctx.fillRect(bx - P, by - P, P * 3, P * 3);
         ctx.fillStyle = BALLS[i];
         ctx.fillRect(bx - P, by - P, P * 2, P * 2);
         ctx.fillStyle = RIM2;
         ctx.fillRect(bx - P, by - P, P, P);
+      }
+    }
+    ctx.restore();
+  }
+
+  // (#10) Пиксельный слэклайнер на левой деке крыши (выход из двери x=1319, стропа x=446..686, y0=791 над перилами)
+  function evalFgSlacklinerState(t, spd) {
+    const sc = (t * spd + 11.5) % 44.0;
+    let doorOpen = 0, x = 1328, pose = "hidden", dir = -1, jumpU = 0, load = 0;
+    if (sc < 0.9) {
+      doorOpen = sc / 0.9;
+    } else if (sc < 1.6) {
+      doorOpen = 1;
+      x = 1328 - 12 * ((sc - 0.9) / 0.7);
+      pose = "walk";
+    } else if (sc < 8.0) {
+      doorOpen = sc < 2.4 ? 1 - (sc - 1.6) / 0.8 : 0;
+      x = 1316 - (1316 - 692) * ((sc - 1.6) / 6.4);
+      pose = "walk";
+    } else if (sc < 8.8) {
+      jumpU = (sc - 8.0) / 0.8;
+      x = 692 - 20 * jumpU;
+      pose = "jump";
+      load = jumpU * jumpU;
+    } else if (sc < 17.3) {
+      x = 672 - (672 - 462) * ((sc - 8.8) / 8.5);
+      pose = "line_walk";
+      load = 1;
+    } else if (sc < 20.3) {
+      x = 462;
+      pose = "line_trick";
+      dir = sc < 19.0 ? -1 : 1;
+      load = 1;
+    } else if (sc < 28.8) {
+      dir = 1;
+      x = 462 + (672 - 462) * ((sc - 20.3) / 8.5);
+      pose = "line_walk";
+      load = 1;
+    } else if (sc < 29.6) {
+      dir = 1;
+      jumpU = (sc - 28.8) / 0.8;
+      x = 672 + 20 * jumpU;
+      pose = "dismount";
+      load = (1 - jumpU) * (1 - jumpU);
+    } else if (sc < 36.0) {
+      dir = 1;
+      doorOpen = sc > 35.2 ? (sc - 35.2) / 0.8 : 0;
+      x = 692 + (1316 - 692) * ((sc - 29.6) / 6.4);
+      pose = "walk";
+    } else if (sc < 36.7) {
+      dir = 1;
+      doorOpen = 1;
+      x = 1316 + 12 * ((sc - 36.0) / 0.7);
+      pose = "walk";
+    } else if (sc < 37.5) {
+      doorOpen = 1 - (sc - 36.7) / 0.8;
+    }
+    const twang = (sc >= 29.4 && sc < 31.4)
+      ? Math.exp(-(sc - 29.4) * 3.8) * Math.sin((sc - 29.4) * 28) * 5.2 : 0;
+    return { sc, doorOpen, x, pose, dir, jumpU, load, twang };
+  }
+
+  function drawFgSlackliner(ctx, t, reducedMotion) {
+    const P = 3, DARK = "#090d19", RIM = "#243556", RIM2 = "#3e5c96", BAND = "#f3921e", HI = "#ffd166";
+    const X1 = 446, X2 = 686, Y0 = 790, Y_POST_BASE = 833, OY = 840;
+    const spd = reducedMotion ? 0.5 : 1.0;
+    const st = evalFgSlacklinerState(t, spd);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    // 1. Две пиксельные стойки-анкеры на бетонном парапете (Y_POST_BASE = 833, строго за передней трубой перил)
+    for (const ax of [X1, X2]) {
+      ctx.fillStyle = DARK;
+      ctx.fillRect(ax - P, Y0 - 3 * P, 2 * P, Y_POST_BASE - (Y0 - 3 * P));
+      ctx.fillRect(ax - 3 * P, Y_POST_BASE - 2 * P, 6 * P, 2 * P);
+      ctx.fillStyle = RIM2;
+      ctx.fillRect(ax - P, Y0 - 3 * P, P, Y_POST_BASE - (Y0 - 3 * P) - 2 * P);
+      ctx.fillRect(ax - 3 * P, Y_POST_BASE - 2 * P, 6 * P, P);
+      ctx.fillRect(ax - P, Y0 - 3 * P, 2 * P, P);
+    }
+    ctx.fillStyle = BAND;
+    ctx.fillRect(X2 - 3 * P, Y0 - P, 2 * P, 2 * P);
+
+    // 2. Динамическая стропа с V-провисом под опорной стопой и упругой вибрацией после спрыгивания
+    const ox = Math.round(st.x);
+    const uFoot = Math.max(0.06, Math.min(0.94, (ox - X1) / (X2 - X1)));
+    const stepBounce = Math.abs(Math.sin(t * spd * 5.6)) * 2.2;
+    const footSag = 1.4 + st.load * (4 * uFoot * (1 - uFoot) * 8.2 + stepBounce);
+    const footX = X1 + uFoot * (X2 - X1);
+    for (let sx = X1; sx < X2; sx += P) {
+      let sag;
+      if (st.load > 0.02) {
+        sag = sx <= footX
+          ? footSag * ((sx - X1) / Math.max(1, footX - X1))
+          : footSag * ((X2 - sx) / Math.max(1, X2 - footX));
+      } else {
+        const u = (sx - X1) / (X2 - X1);
+        sag = 4 * u * (1 - u) * (1.4 + st.twang);
+      }
+      const sy = Math.round(Y0 + sag);
+      ctx.fillStyle = DARK;
+      ctx.fillRect(sx, sy + 2, P, 2);
+      ctx.fillStyle = BAND;
+      ctx.fillRect(sx, sy, P, 2);
+      ctx.fillStyle = HI;
+      ctx.fillRect(sx, sy, P, 1);
+    }
+
+    if (st.pose === "hidden") { ctx.restore(); return; }
+
+    // 3. Персонаж: проход по крыше, запрыгивание, баланс на стропе с руками-коромыслом и трюк на одной ноге
+    const ropeY = Math.round(Y0 + footSag);
+    let baseY = OY;
+    if (st.pose === "line_walk" || st.pose === "line_trick") {
+      baseY = ropeY;
+    } else if (st.pose === "jump") {
+      baseY = Math.round(OY + (ropeY - OY) * st.jumpU - 4 * 22 * st.jumpU * (1 - st.jumpU));
+    } else if (st.pose === "dismount") {
+      baseY = Math.round(ropeY + (OY - ropeY) * st.jumpU - 4 * 18 * st.jumpU * (1 - st.jumpU));
+    }
+    const px = (gx, gy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(ox + gx * P, baseY + gy * P, w * P, h * P); };
+
+    if (st.pose === "walk") {
+      const f = Math.floor(t * spd * 8.6 + 2) % 6;
+      const bob = (f === 1 || f === 4) ? -1 : 0;
+      const [lLeg, rLeg] = [[-3, 2], [-2, 1], [0, 0], [3, -2], [2, -1], [0, 0]][f];
+      const armSw = [-2, -1, 0, 2, 1, 0][f];
+      px(-2, -22 + bob, 5, 5, DARK);
+      px(-2, -21 + bob, 5, 1, BAND);
+      px(-3, -17 + bob, 6, 8, DARK);
+      px(st.dir < 0 ? 2 : -3, -17 + bob, 1, 7, RIM2);
+      px(armSw * st.dir - 1, -15 + bob, 2, 5, DARK);
+      px(-armSw * st.dir, -15 + bob, 2, 5, DARK);
+      px(lLeg - 1, -9 + bob, 2, 9 - bob, DARK);
+      px(rLeg, -9 + bob, 2, 9 - bob, DARK);
+      px(lLeg - 1, -1, 3, 1, RIM2);
+      px(rLeg, -1, 3, 1, RIM2);
+    } else {
+      const sway = Math.sin(t * spd * 4.4);
+      const lean = Math.round(sway * 1);
+      const armTilt = Math.round(Math.sin(t * spd * 5.2 + 0.7) * (st.pose === "line_trick" ? 3 : 2));
+      const stepPh = Math.floor(t * spd * 4.8) % 4;
+      // Голова с яркой повязкой (взгляд вниз на стропу)
+      px(-2 + lean, -22, 5, 5, DARK);
+      px(-2 + lean, -21, 5, 1, BAND);
+      px(st.dir < 0 ? -2 + lean : 2 + lean, -20, 1, 2, RIM2);
+      // Торс в полуприседе баланса
+      px(-3 + lean, -17, 6, 8, DARK);
+      px(-3 + lean, -17, 6, 1, RIM2);
+      px(-3 + lean, -16, 1, 6, RIM);
+      px(2 + lean, -16, 1, 6, RIM);
+      // Широко раскинутые руки-балансиры с поднятыми вверх кистями (классическая техника слэклайна)
+      px(-8 + lean, -16 + armTilt, 5, 2, DARK);
+      px(-10 + lean, -19 + armTilt, 2, 4, DARK);
+      px(-10 + lean, -19 + armTilt, 2, 1, RIM2);
+      px(3 + lean, -16 - armTilt, 5, 2, DARK);
+      px(8 + lean, -19 - armTilt, 2, 4, DARK);
+      px(8 + lean, -19 - armTilt, 2, 1, RIM2);
+      // Опорная нога на стропе + чёткий шаг «пятка-носок» двумя ногами или стойка на одной ноге с выносом колена
+      if (st.pose === "line_trick") {
+        // Опорная нога на стропе
+        px(-1, -9, 2, 9, DARK);
+        px(-1, -1, 3, 1, HI);
+        // Свободная нога отведена в сторону для баланса (бедро -> колено -> стопа, чётко отделена от торса)
+        const sd = -st.dir;
+        px(sd > 0 ? 1 : -3, -8, 2, 2, DARK);
+        px(sd > 0 ? 3 : -5, -7, 2, 2, DARK);
+        px(sd > 0 ? 5 : -7, -6, 2, 2, RIM2);
+        px(sd > 0 ? 6 : -7, -5, 1, 1, HI);
+      } else {
+        // Две раздельные ноги при балансирующем шаге по стропе
+        const backX = st.dir > 0 ? -3 : 1;
+        const stride = [1, 3, 2, 0][stepPh];
+        const frontX = st.dir > 0 ? (0 + stride) : (-2 - stride);
+        const lift = (stepPh === 1 || stepPh === 2) ? -1 : 0;
+        px(backX, -9, 2, 9, DARK);
+        px(backX, -8, 1, 6, RIM);
+        px(backX, -1, 3, 1, RIM2);
+        px(frontX, -9 + lift, 2, 9 - lift, DARK);
+        px(frontX, -1 + lift, 3, 1, HI);
       }
     }
     ctx.restore();
@@ -1365,6 +1633,7 @@
 
     const newsMeta = BUILDINGS.find((b) => b.id === "news_tower");
     let hoveredId = null;
+    let baronDancing = false;
     let active = true;
     let winterMode = localStorage.getItem("juggle_city_winter") !== "0";
     let pointerX = 0;
@@ -1446,10 +1715,11 @@
         hoveredId = b.id;
         g.classList.add("is-hover");
         const isBaron = b.id === "baron_monument";
-        stage.classList.toggle("baron-dance", isBaron);
+        if (isBaron) {
+          b.statusLabel = baronDancing ? "Танцует · Клик — стоп" : "Клик · Танец и музыка";
+        }
         if (hoverTip) hoverTip.classList.remove("show");
-        window.JuggleCityAudio?.setBaronHover(isBaron);
-        window.JuggleCityAudio?.setBuildingFogHover?.(!isBaron);
+        window.JuggleCityAudio?.setBuildingFogHover?.(!isBaron && !baronDancing);
         window.JuggleCityAudio?.playBuildingFx(b.id, "hover");
         onHover?.(b);
       };
@@ -1457,9 +1727,7 @@
         g.classList.remove("is-hover");
         if (hoveredId === b.id) {
           hoveredId = null;
-          stage.classList.remove("baron-dance");
           hoverTip.classList.remove("show");
-          window.JuggleCityAudio?.setBaronHover(false);
           window.JuggleCityAudio?.setBuildingFogHover?.(false);
           onHover?.(null);
         }
@@ -1469,7 +1737,16 @@
         const cx = ev && ev.clientX ? ((ev.clientX - r.left) / r.width) * W : b.tip[0];
         const cy = ev && ev.clientY ? ((ev.clientY - r.top) / r.height) * H : b.tip[1] + 80;
         ripples.push({ x: cx, y: cy, color: b.color, age: 0 });
-        window.JuggleCityAudio?.playBuildingFx(b.id, "click");
+        if (b.id === "baron_monument") {
+          baronDancing = !baronDancing;
+          b.statusLabel = baronDancing ? "Танцует · Клик — стоп" : "Клик · Танец и музыка";
+          stage.classList.toggle("baron-dance", baronDancing);
+          window.JuggleCityAudio?.setBuildingFogHover?.(false);
+          window.JuggleCityAudio?.setBaronHover(baronDancing);
+          if (hoveredId === "baron_monument") onHover?.(b);
+        } else {
+          window.JuggleCityAudio?.playBuildingFx(b.id, "click");
+        }
         g.classList.add("is-clicked");
         setTimeout(() => { g.classList.remove("is-clicked"); onSelect?.(b); }, 210);
       };
@@ -1862,18 +2139,19 @@
         ctx.beginPath(); ctx.arc(lx + ox, ly + oy, 36, 0, Math.PI * 2); ctx.fill();
       });
 
-      // 8. Барон: аддитивный золото-маджентовый пульс на вывеске «ШОУ» / «Барона Мюнхгаузера» + лампочки и танец
-      const baronHover = hoveredId === "baron_monument" ? 1 : 0;
+      // 8. Барон: пульс вывески «ШОУ» + прожекторы/ноты и танец СТРОГО по клику (baronDancing)
+      const baronActive = baronDancing ? 1 : 0;
+      const baronGlow = baronDancing ? 1 : (hoveredId === "baron_monument" ? 0.2 : 0);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      const showPulse = (0.16 + baronHover * 0.26) * (0.65 + 0.35 * Math.sin(t * (3.4 + baronHover * 5.2)));
+      const showPulse = (0.16 + baronGlow * 0.26) * (0.65 + 0.35 * Math.sin(t * (3.4 + baronGlow * 5.2)));
       const sg = ctx.createRadialGradient(975 + bdx, 597 + bdy, 4, 975 + bdx, 597 + bdy, 58);
       sg.addColorStop(0, `rgba(255, 212, 102, ${showPulse.toFixed(3)})`);
       sg.addColorStop(0.55, `rgba(255, 110, 210, ${(showPulse * 0.45).toFixed(3)})`);
       sg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sg;
       ctx.fillRect(920 + bdx, 570 + bdy, 112, 56);
-      const subPulse = (0.12 + baronHover * 0.24) * (0.62 + 0.38 * Math.sin(t * (2.9 + baronHover * 4.6) + 1.4));
+      const subPulse = (0.12 + baronGlow * 0.24) * (0.62 + 0.38 * Math.sin(t * (2.9 + baronGlow * 4.6) + 1.4));
       const bg2 = ctx.createRadialGradient(987 + bdx, 637 + bdy, 4, 987 + bdx, 637 + bdy, 50);
       bg2.addColorStop(0, `rgba(255, 96, 224, ${subPulse.toFixed(3)})`);
       bg2.addColorStop(0.55, `rgba(255, 196, 92, ${(subPulse * 0.5).toFixed(3)})`);
@@ -1882,14 +2160,14 @@
       ctx.fillRect(940 + bdx, 616 + bdy, 96, 44);
       ctx.restore();
       SHOW_BULBS.forEach(([bx, by], i) => {
-        const on = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (4.2 + baronHover * 7) + i * 0.85));
-        const lg = ctx.createRadialGradient(bx + bdx, by + bdy, 1, bx + bdx, by + bdy, 8 + baronHover * 4);
+        const on = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (4.2 + baronGlow * 7) + i * 0.85));
+        const lg = ctx.createRadialGradient(bx + bdx, by + bdy, 1, bx + bdx, by + bdy, 8 + baronGlow * 4);
         lg.addColorStop(0, `rgba(255, 250, 210, ${on.toFixed(2)})`);
         lg.addColorStop(1, "rgba(255, 185, 60, 0)");
         ctx.fillStyle = lg;
-        ctx.beginPath(); ctx.arc(bx + bdx, by + bdy, 8 + baronHover * 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx + bdx, by + bdy, 8 + baronGlow * 4, 0, Math.PI * 2); ctx.fill();
       });
-      if (baronHover) {
+      if (baronActive) {
         const sw1 = Math.sin(t * 3.8) * 65;
         drawBeam(ctx, 990 + bdx, 585 + bdy, 990 + bdx + sw1, 225 + bdy, "rgba(255, 209, 102, A)", 0.19);
         drawBeam(ctx, 990 + bdx, 585 + bdy, 990 + bdx - sw1, 235 + bdy, "rgba(255, 92, 240, A)", 0.17);
@@ -1935,6 +2213,7 @@
       }
       drawFgPixelJuggler(fgCtx, t, reducedMotion, roofImage);
       drawFgPixelJuggler(fgCtx, t, reducedMotion, roofImage, true);
+      drawFgSlackliner(fgCtx, t, reducedMotion);
       if (roofImage.naturalWidth) {
         fgCtx.drawImage(roofImage, 1210, 835, 170, 8, 1210, 835, 170, 8);
         fgCtx.drawImage(roofImage, 1210, 866, 170, 7, 1210, 866, 170, 7);
@@ -2049,6 +2328,7 @@
         active = Boolean(flag);
         if (!active) {
           hoveredId = null;
+          baronDancing = false;
           stage.classList.remove("baron-dance");
           hoverTip.classList.remove("show");
           window.JuggleCityAudio?.setBaronHover(false);

@@ -11,17 +11,19 @@ import threading
 import webbrowser
 from pathlib import Path
 from typing import Optional
-from urllib.request import urlopen
+from urllib.request import ProxyHandler, build_opener
 
 from .config import DEFAULT_PORT, HubConfig
 from .http_server import bind_http_server_with_fallback
 from .service import JuggleHubService
 
+_DIRECT_OPENER = build_opener(ProxyHandler({}))
+
 
 def _is_already_running(url: str) -> bool:
     try:
         health_url = url.rstrip("/") + "/api/hub/health"
-        with urlopen(health_url, timeout=1.5) as r:
+        with _DIRECT_OPENER.open(health_url, timeout=1.5) as r:
             if r.status != 200:
                 return False
             data = json.loads(r.read().decode("utf-8"))

@@ -119,20 +119,20 @@ const SCHOOL_MODULES = [
 const LAB_MODULES = [
   {
     id: "neo_matrix",
-    title: "🕶 Нео-Матрица 3D (ДЕМО)",
-    sub: "Готовые видео + 2D скелет + физика Нео",
+    title: "🕶 Нео-Матрица 3D (ДЕМО + LITE)",
+    sub: "Готовые видео + 2D скелет + живая камера LITE",
     headerTitle: "Нео-Матрица 3D · Видео и скелет",
-    headerSub: "Ознакомительное ДЕМО · видео-пресеты, 3D-физика и сайтсвопы без GPU",
-    badge: "ДЕМО",
-    url: "./lab/neo_matrix.html?demo=1",
+    headerSub: "ДЕМО + LITE · видео-пресеты, живая веб-камера LITE в браузере, 3D-физика и сайтсвопы",
+    badge: "ДЕМО + LITE",
+    url: "./lab/neo_matrix.html?demo=1&v=t87",
   },
   {
     id: "neuroku_lab",
-    title: "🧬 Нейроку Лаб (ДЕМО)",
+    title: "🧬 Нейроку Лаб (ДЕМО + LITE)",
     sub: "9 ступеней, 3D-инструктор, когнитивные тесты",
     headerTitle: "Нейроку Лаб · Программы и тесты",
-    headerSub: "Ознакомительное ДЕМО · 9 ступеней L1–L9, 3D-тренер и тесты без тяжёлого CV",
-    badge: "ДЕМО",
+    headerSub: "ДЕМО + LITE · 9 ступеней L1–L9, живая камера LITE, 3D-тренер и тесты",
+    badge: "ДЕМО + LITE",
     url: "./lab/index.html?demo=1&nosplash=1",
   },
   {
@@ -2216,7 +2216,57 @@ function bindSupportAndUpdates() {
   setInterval(() => checkUpdates(true), 5 * 60 * 1000);
 }
 
-// Заставка с 3 белыми шариками внутри фирменного логотипа, скорость привязана к % загрузки!
+// Крупная копия верхнего круга juggle-island (кольцо + ∞ + 3 равных белых шара на константной скорости 1.95 рад/с)
+function renderTrademarkCrest(g, size, phase, pct, showRing) {
+  const cx = size / 2, cy = size / 2;
+  const S = (size * 0.38) / 19;
+  g.clearRect(0, 0, size, size);
+  g.save();
+
+  // 1. Тёмный медальон-подложка (#090b17) без лишних внешних колец — 1:1 с juggle-island
+  g.beginPath(); g.arc(cx, cy, 20.6 * S, 0, Math.PI * 2);
+  g.fillStyle = "#090b17"; g.fill();
+
+  // 2. Смещённое тонкое светлое кольцо (.island-ring-sub)
+  g.beginPath(); g.arc(cx, cy - 0.8 * S, 19.5 * S, 0, Math.PI * 2);
+  g.strokeStyle = "rgba(255, 245, 232, 0.35)"; g.lineWidth = 0.9 * S; g.stroke();
+
+  // 3. Основное градиентное кольцо (.island-ring: #5b189a -> #d95b26 -> #f3921e)
+  const ringGrad = g.createLinearGradient(cx, cy - 19 * S, cx, cy + 19 * S);
+  ringGrad.addColorStop(0, "#5b189a");
+  ringGrad.addColorStop(0.52, "#d95b26");
+  ringGrad.addColorStop(1, "#f3921e");
+  g.beginPath(); g.arc(cx, cy, 19.0 * S, 0, Math.PI * 2);
+  g.strokeStyle = ringGrad; g.lineWidth = 2.1 * S; g.stroke();
+
+  // 4. Траектория бесконечности ∞ (.island-inf-track: 14.4 × 30.8)
+  const pt = (t) => {
+    const s = Math.sin(t), cs = Math.cos(t), d = 1 + s * s;
+    return [cx + (14.4 * S * cs) / d, cy + (30.8 * S * s * cs) / d];
+  };
+  const infGrad = g.createLinearGradient(cx, cy - 12 * S, cx, cy + 12 * S);
+  infGrad.addColorStop(0, "#5b189a");
+  infGrad.addColorStop(0.52, "#d95b26");
+  infGrad.addColorStop(1, "#f3921e");
+  g.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const [x, y] = pt((i / 120) * Math.PI * 2);
+    if (!i) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.closePath();
+  g.strokeStyle = infGrad; g.lineWidth = 2.75 * S;
+  g.lineCap = "round"; g.lineJoin = "round"; g.stroke();
+
+  // 5. Три равных чётких белых шара (.island-ball, r = 3.2 * S)
+  for (let k = 0; k < 3; k++) {
+    const [bx, by] = pt(phase + (k * Math.PI * 2) / 3);
+    g.beginPath(); g.arc(bx, by, 3.2 * S, 0, Math.PI * 2);
+    g.fillStyle = "#ffffff"; g.fill();
+    g.strokeStyle = "rgba(24, 18, 38, 0.45)"; g.lineWidth = 1.0 * S; g.stroke();
+  }
+  g.restore();
+}
+
 function createBrandSplash() {
   const cv = $("splashLogoCanvas");
   const g = cv ? cv.getContext("2d") : null;
@@ -2225,27 +2275,8 @@ function createBrandSplash() {
     if (!running || !g) return;
     const dt = Math.min((ts - lastTs) / 1000, 0.05);
     lastTs = ts;
-    phase += dt * (1.4 + (pct / 100) * 5.2);
-    const cx = 110, cy = 110;
-    g.clearRect(0, 0, 220, 220);
-    for (const [r, col] of [[106, "#470b7c"], [90, "#eb412b"], [72, "#f3921e"]]) {
-      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = col; g.fill();
-    }
-    g.beginPath(); g.arc(cx, cy, 102, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * pct / 100));
-    g.strokeStyle = "#fff4cf"; g.lineWidth = 5; g.lineCap = "round"; g.stroke();
-    g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI * 2); g.strokeStyle = "#2b0c4d"; g.lineWidth = 6; g.stroke();
-    g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI * 2); g.strokeStyle = "#fff4cf"; g.lineWidth = 2; g.stroke();
-    const pt = (t) => { const s = Math.sin(t), cs = Math.cos(t), d = 1 + s * s; return [cx + 47 * cs / d, cy + 47 * s * cs / d]; };
-    g.beginPath();
-    for (let i = 0; i <= 72; i++) { const [x, y] = pt(i / 72 * Math.PI * 2); if (!i) g.moveTo(x, y); else g.lineTo(x, y); }
-    g.closePath(); g.strokeStyle = "#36115c"; g.lineWidth = 7; g.stroke();
-    for (let k = 0; k < 3; k++) {
-      const [bx, by] = pt(phase + k * Math.PI * 2 / 3);
-      const rad = g.createRadialGradient(bx, by, 1, bx, by, 14);
-      rad.addColorStop(0, "#fff"); rad.addColorStop(0.5, "rgba(255,248,215,0.9)"); rad.addColorStop(1, "rgba(255,210,120,0)");
-      g.fillStyle = rad; g.beginPath(); g.arc(bx, by, 14, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#fff"; g.beginPath(); g.arc(bx, by, 6.5, 0, Math.PI * 2); g.fill();
-    }
+    phase += dt * 1.95;
+    renderTrademarkCrest(g, cv.width || 640, phase, pct, true);
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -2491,7 +2522,7 @@ function initCityScreen() {
   };
   const defaultHud = {
     iconName: "city", name: "Добро пожаловать в Джагл-Сити!", pill: "Выберите здание",
-    desc: "Двигайте мышкой для 3D-параллакса. Клик по Башне-Булаве — Чат, по NEWS — Доки. Наведите на Барона Мюнхгаузера!",
+    desc: "Двигайте мышкой для 3D-параллакса. Клик по Башне-Булаве — Чат, по NEWS — Доки, клик по Барону — танец с музыкой!",
   };
   const setHud = (b) => {
     $("cityHud").hidden = !b;

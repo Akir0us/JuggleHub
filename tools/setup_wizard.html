@@ -15,7 +15,7 @@
     .wizard { width:min(500px,100%); background:rgba(21,23,46,0.94); border:1px solid var(--border);
       border-radius:20px; padding:22px 24px 20px; box-shadow:0 22px 54px rgba(0,0,0,0.58); }
     .hero { display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; margin-bottom:16px; }
-    .logo-canvas { width:132px; height:132px; filter:drop-shadow(0 0 22px rgba(243,146,30,0.38)); }
+    .logo-canvas { width:168px; height:168px; filter:drop-shadow(0 0 28px rgba(235,65,43,0.38)) drop-shadow(0 0 48px rgba(71,11,124,0.55)); }
     h1 { margin:2px 0 0; font-size:21px; font-weight:800; letter-spacing:0.02em; }
     .sub { font-size:12.5px; color:var(--muted); }
     .pill { display:inline-block; margin-top:4px; padding:3px 10px; border-radius:999px; font-size:11.5px;
@@ -49,7 +49,7 @@
 <body>
   <div class="wizard">
     <div class="hero">
-      <canvas id="brandCanvas" width="240" height="240" class="logo-canvas"></canvas>
+      <canvas id="brandCanvas" width="640" height="640" class="logo-canvas"></canvas>
       <h1>Установка JUGGLINK</h1>
       <div class="sub">3D Джагл-Сити · Мессенджер, Документы и ИИ-мост поверх Яндекс.Диска</div>
       <span class="pill" id="relPill">JUGGLINK · проверка релиза...</span>
@@ -81,37 +81,38 @@
   </div>
   <script>
     const $ = (id) => document.getElementById(id);
-    // Анимация 3 белых шариков строго внутри фирменного герба «Джагл», скорость привязана к % полоски загрузки!
+    // Анимация 3 белых шариков в медальоне бесконечности ∞ (единый со знаком в шапке), скорость привязана к % полоски загрузки!
     let installPct = 0, isInstalling = false, phase = 0, lastTs = performance.now();
     const g = $("brandCanvas").getContext("2d");
     function drawBrandLogo(ts) {
       const dt = Math.min((ts - lastTs) / 1000, 0.05);
       lastTs = ts;
-      const speed = isInstalling ? (1.4 + (installPct / 100) * 5.2) : 1.05;
-      phase += dt * speed;
-      const cx = 120, cy = 120;
-      g.clearRect(0, 0, 240, 240);
-      for (const [r, col] of [[116,"#470b7c"],[98,"#eb412b"],[79,"#f3921e"]]) {
-        g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = col; g.fill();
-      }
-      // Внешнее кольцо прогресса на ободе логотипа
-      if (installPct > 0) {
-        g.beginPath(); g.arc(cx, cy, 112, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * installPct / 100));
-        g.strokeStyle = "#fff4cf"; g.lineWidth = 5; g.lineCap = "round"; g.stroke();
-      }
-      g.beginPath(); g.arc(cx, cy, 62, 0, Math.PI * 2); g.strokeStyle = "#2b0c4d"; g.lineWidth = 7; g.stroke();
-      g.beginPath(); g.arc(cx, cy, 62, 0, Math.PI * 2); g.strokeStyle = "#fff4cf"; g.lineWidth = 2; g.stroke();
-      const pt = (t) => { const s = Math.sin(t), cs = Math.cos(t), d = 1 + s * s; return [cx + 52 * cs / d, cy + 52 * s * cs / d]; };
+      phase += dt * 1.95;
+      const size = $("brandCanvas").width || 640, cx = size / 2, cy = size / 2;
+      const S = (size * 0.38) / 19;
+      g.clearRect(0, 0, size, size);
+      g.save();
+      g.beginPath(); g.arc(cx, cy, 20.6 * S, 0, Math.PI * 2);
+      g.fillStyle = "#090b17"; g.fill();
+      g.beginPath(); g.arc(cx, cy - 0.8 * S, 19.5 * S, 0, Math.PI * 2);
+      g.strokeStyle = "rgba(255,245,232,0.35)"; g.lineWidth = 0.9 * S; g.stroke();
+      const ringGrad = g.createLinearGradient(cx, cy - 19 * S, cx, cy + 19 * S);
+      ringGrad.addColorStop(0, "#5b189a"); ringGrad.addColorStop(0.52, "#d95b26"); ringGrad.addColorStop(1, "#f3921e");
+      g.beginPath(); g.arc(cx, cy, 19.0 * S, 0, Math.PI * 2); g.strokeStyle = ringGrad; g.lineWidth = 2.1 * S; g.stroke();
+      const pt = (t) => { const s = Math.sin(t), cs = Math.cos(t), d = 1 + s * s; return [cx + (14.4 * S * cs) / d, cy + (30.8 * S * s * cs) / d]; };
+      const iG = g.createLinearGradient(cx, cy - 12 * S, cx, cy + 12 * S);
+      iG.addColorStop(0, "#5b189a"); iG.addColorStop(0.52, "#d95b26"); iG.addColorStop(1, "#f3921e");
       g.beginPath();
-      for (let i = 0; i <= 80; i++) { const [x, y] = pt(i / 80 * Math.PI * 2); if (!i) g.moveTo(x, y); else g.lineTo(x, y); }
-      g.closePath(); g.strokeStyle = "#36115c"; g.lineWidth = 8; g.stroke();
+      for (let i = 0; i <= 120; i++) { const [x, y] = pt((i / 120) * Math.PI * 2); if (!i) g.moveTo(x, y); else g.lineTo(x, y); }
+      g.closePath();
+      g.strokeStyle = iG; g.lineWidth = 2.75 * S; g.lineCap = "round"; g.lineJoin = "round"; g.stroke();
       for (let k = 0; k < 3; k++) {
-        const [bx, by] = pt(phase + k * Math.PI * 2 / 3);
-        const rad = g.createRadialGradient(bx, by, 1, bx, by, 15);
-        rad.addColorStop(0, "#fff"); rad.addColorStop(0.5, "rgba(255,248,215,0.9)"); rad.addColorStop(1, "rgba(255,210,120,0)");
-        g.fillStyle = rad; g.beginPath(); g.arc(bx, by, 15, 0, Math.PI * 2); g.fill();
-        g.fillStyle = "#fff"; g.beginPath(); g.arc(bx, by, 7, 0, Math.PI * 2); g.fill();
+        const [bx, by] = pt(phase + (k * Math.PI * 2) / 3);
+        g.beginPath(); g.arc(bx, by, 3.2 * S, 0, Math.PI * 2);
+        g.fillStyle = "#ffffff"; g.fill();
+        g.strokeStyle = "rgba(24,18,38,0.45)"; g.lineWidth = 1.0 * S; g.stroke();
       }
+      g.restore();
       requestAnimationFrame(drawBrandLogo);
     }
     requestAnimationFrame(drawBrandLogo);

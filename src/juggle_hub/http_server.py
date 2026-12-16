@@ -144,6 +144,10 @@ def make_handler(service: JuggleHubService):
                 ctype = "text/css"
             elif suf == ".json":
                 ctype = "application/json"
+            elif suf == ".wasm":
+                ctype = "application/wasm"
+            elif suf in (".task", ".onnx"):
+                ctype = "application/octet-stream"
             elif suf == ".mp4":
                 ctype = "video/mp4"
             else:
@@ -152,7 +156,7 @@ def make_handler(service: JuggleHubService):
                 ctype = "application/octet-stream"
             if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
                 ctype = f"{ctype}; charset=utf-8"
-            if suf in (".mp4", ".webm", ".wav") or self.headers.get("Range"):
+            if suf in (".mp4", ".webm", ".wav", ".wasm", ".task", ".onnx") or self.headers.get("Range"):
                 self._send_file(target, ctype)
                 return
             data = target.read_bytes()

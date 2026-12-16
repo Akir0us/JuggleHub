@@ -909,6 +909,7 @@
     },
     setBaronHover(flag) {
       const next = Boolean(flag);
+      if (next && enabled && !unlocked) unlockFromGesture();
       if (next === baronHover) return;
       baronHover = next;
       syncAudioState();

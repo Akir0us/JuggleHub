@@ -1505,6 +1505,10 @@ export class NeoMatrixWorld {
       leftUpStreak: 0,
       rightUpStreak: 0,
       lastThrowTs: -10,
+      lastLiveSimTime: -10,
+      shSpanSmooth: 0.24,
+      shCxSmooth: 0.50,
+      shCySmooth: 0.34,
       ballTracks: new Map(),
       lastLivePacket: null,
     };
@@ -1763,6 +1767,19 @@ export class NeoMatrixWorld {
   ingestLiveCameraTelemetry(packet) {
     if (!packet || packet.source !== "cv") return null;
     this._camTracker.lastLivePacket = packet;
+    this._camTracker.lastLiveSimTime = this.simTime;
+    if (Number.isFinite(packet.shoulderSpanNorm) && packet.shoulderSpanNorm >= 0.08 && packet.shoulderSpanNorm <= 0.75) {
+      const prevSpan = Number(this._camTracker.shSpanSmooth) || packet.shoulderSpanNorm;
+      this._camTracker.shSpanSmooth = prevSpan + (packet.shoulderSpanNorm - prevSpan) * 0.25;
+    }
+    if (Number.isFinite(packet.shoulderCenterX) && packet.shoulderCenterX >= 0.05 && packet.shoulderCenterX <= 0.95) {
+      const prevCx = Number.isFinite(this._camTracker.shCxSmooth) ? this._camTracker.shCxSmooth : packet.shoulderCenterX;
+      this._camTracker.shCxSmooth = prevCx + (packet.shoulderCenterX - prevCx) * 0.28;
+    }
+    if (Number.isFinite(packet.shoulderCenterY) && packet.shoulderCenterY >= 0.05 && packet.shoulderCenterY <= 0.88) {
+      const prevCy = Number.isFinite(this._camTracker.shCySmooth) ? this._camTracker.shCySmooth : packet.shoulderCenterY;
+      this._camTracker.shCySmooth = prevCy + (packet.shoulderCenterY - prevCy) * 0.28;
+    }
     const tsSec = Number.isFinite(packet.ts_ms) ? packet.ts_ms * 0.001 : this.simTime;
     const confMin = this.handConfThreshold ?? 0.38;
     const hands = packet.hands || {};
@@ -1771,6 +1788,7 @@ export class NeoMatrixWorld {
     if (tsSec - this._camTracker.lastThrowTs < 0.36) return null;
 
     let triggered = null;
+    const isMirrored = Boolean(packet.mirrored);
     for (const side of ["left", "right"]) {
       const curSm = accepted[side];
       const prev = prevSnap[side];
@@ -1784,11 +1802,12 @@ export class NeoMatrixWorld {
           if (vy < -0.95 && spd < 5.8 && Math.abs(vx) < 4.2) {
             this._camTracker[streakKey] = (this._camTracker[streakKey] || 0) + 1;
             if (this._camTracker[streakKey] >= 1 && spd < 4.6) {
-              const mirrorX = clamp(1 - curSm.x, 0.1, 0.9);
-              const targetX = clamp(mirrorX + clamp(-vx * 0.18, -0.32, 0.32), 0.22, 0.78);
+              const screenX = isMirrored ? clamp(curSm.x, 0.1, 0.9) : clamp(1 - curSm.x, 0.1, 0.9);
+              const screenVx = isMirrored ? vx : -vx;
+              const targetX = clamp(screenX + clamp(screenVx * 0.18, -0.32, 0.32), 0.22, 0.78);
               const targetY = clamp(0.52 - clamp((-vy - 0.95) * 0.08, 0, 0.22), 0.26, 0.62);
               triggered = this.throwFromScreenSlingshot({
-                startXNorm: mirrorX,
+                startXNorm: screenX,
                 startYNorm: clamp(curSm.y, 0.25, 0.88),
                 endXNorm: targetX,
                 endYNorm: targetY,
@@ -1808,6 +1827,53 @@ export class NeoMatrixWorld {
       }
     }
     return triggered;
+  }
+
+  _getLiveCamHandTargets3D(rig) {
+    const ct = this._camTracker;
+    if (!ct || !ct.lastLivePacket) return null;
+    const ageSim = this.simTime - (ct.lastLiveSimTime ?? -10);
+    if (!(ageSim >= 0 && ageSim < 0.45)) return null;
+    const pkt = ct.lastLivePacket;
+    const pktTs = Number.isFinite(pkt.ts_ms) ? pkt.ts_ms * 0.001 : null;
+    const fw = Math.max(64, Number(pkt.frame_w) || 640);
+    const fh = Math.max(64, Number(pkt.frame_h) || 480);
+    const shNorm = clamp(Number(ct.shSpanSmooth || pkt.shoulderSpanNorm) || 0.24, 0.10, 0.65);
+    const mPerPx = 0.345 / Math.max(12, shNorm * fw);
+    const cx = Number.isFinite(ct.shCxSmooth) ? ct.shCxSmooth : 0.50;
+    const sy = Number.isFinite(ct.shCySmooth) ? ct.shCySmooth : 0.34;
+    const dy = this.sitting ? BODY.seatDeltaY : 0;
+    const xSign = pkt.mirrored ? 1 : -1;
+    const centerShiftX = rig.shoulderCenter.x * 0.45;
+    const to3D = (nx, ny) => v3(
+      clamp(xSign * (nx - cx) * fw * mPerPx + centerShiftX, -0.62, 0.62),
+      clamp(BODY.shoulderY + dy - (ny - sy) * fh * mPerPx, 0.42 + dy, 2.25 + dy),
+      BODY.juggleZ
+    );
+    const active = [];
+    for (const side of ["left", "right"]) {
+      const prev = ct[side === "left" ? "leftPrev" : "rightPrev"];
+      const miss = ct[side === "left" ? "leftMissing" : "rightMissing"] || 0;
+      if (!prev || miss > 8) continue;
+      if (pktTs !== null && pktTs - prev.t > 0.35) continue;
+      const palm = to3D(prev.x, prev.y);
+      const vel = v3(
+        clamp(xSign * (prev.vx || 0) * fw * mPerPx, -2.5, 2.5),
+        clamp(-(prev.vy || 0) * fh * mPerPx, -2.5, 2.5),
+        0
+      );
+      active.push({ palm, vel, screenDeltaX: palm.x - centerShiftX });
+    }
+    const targets = [null, null];
+    if (active.length === 2) {
+      active.sort((a, b) => a.palm.x - b.palm.x);
+      targets[0] = active[0];
+      targets[1] = active[1];
+    } else if (active.length === 1) {
+      const hIdx = active[0].screenDeltaX < 0 ? 0 : 1;
+      targets[hIdx] = active[0];
+    }
+    return targets;
   }
 
   _updateCamHands(hands, tsSec, confMin = 0.38, packet = null) {
@@ -1998,7 +2064,8 @@ export class NeoMatrixWorld {
     let flightT;
     let zRel = BODY.juggleZ - 0.015;
     let isPassBack = false;
-    if (this.passBackMode && !this.cascadeMode && pp.n < 3) {
+    const liveCamActive = Boolean(this._camTracker && this._camTracker.lastLivePacket && (this.simTime - (this._camTracker.lastLiveSimTime ?? -10) < 0.45));
+    if ((this.passBackMode || liveCamActive) && !this.cascadeMode && pp.n < 3) {
       pTarget = v3(sideSign * 0.12, 1.22 + dy, 1.52);
       flightT = 0.56;
       isPassBack = true;
@@ -2186,9 +2253,11 @@ export class NeoMatrixWorld {
 
       const pp = this._patternParams();
       const autoSustain = !this._ssState && (this.cascadeMode || (!this.passBackMode && pp.n >= 3));
+      const liveCamTargets = (!this.cascadeMode && !this._ssState) ? this._getLiveCamHandTargets3D(rig) : null;
       for (let hIdx = 0; hIdx < 2; hIdx++) {
         const h = this.hands[hIdx];
         const plan = plans[hIdx];
+        const liveTarget = liveCamTargets ? liveCamTargets[hIdx] : null;
         h.assignment = plan;
         if (h.pendingRelease) continue;
         if (this.simTime < h.complianceUntil && !(plan && (plan.needAutoThrow || plan.eta <= 0.18) && plan.eta <= 0.28)) continue;
@@ -2204,7 +2273,7 @@ export class NeoMatrixWorld {
           }
         } else if (h.heldBalls.length > 0) {
           const dwellAge = this.simTime - h.dwellSince;
-          if ((autoSustain && dwellAge >= pp.dwellMax) || (!this._ssState && this.passBackMode && dwellAge >= 0.30)) {
+          if ((autoSustain && dwellAge >= pp.dwellMax) || (!this._ssState && (this.passBackMode || liveCamTargets !== null) && dwellAge >= 0.30)) {
             this._startAutoThrow(h, rig);
           } else if (!h.seg || h.phase !== "dwell") {
             // Настоящий черпак жонглёра (Scoop): в нижней фазе рука не замирает, а ведёт мяч по дуге снаружи-вниз-внутрь к точке выброса
@@ -2214,7 +2283,10 @@ export class NeoMatrixWorld {
             const basis = computeHandBasis(h.sideSign, { wristPitch: 0.08, roll: 0.04 });
             this._planHandMove(h, scoopPalm, scoopVel, Math.max(0.06, pp.dwellMax * 0.85), basis, "dwell", "ЧЕРПАК");
           }
-        } else if (!h.seg) {
+        } else if (liveTarget) {
+          const basis = computeHandBasis(h.sideSign, { wristPitch: 0.05, roll: 0.05 });
+          this._planHandMove(h, liveTarget.palm, liveTarget.vel, 0.075, basis, "live", "КАМЕРА 1:1");
+        } else if (!h.seg || h.phase === "live") {
           const home = vAdd(this._homePalm(hIdx), v3(rig.shoulderCenter.x * 0.45, 0, 0));
           const basis = computeHandBasis(h.sideSign, { wristPitch: 0.05, roll: 0.06 });
           this._planHandMove(h, home, v3(0, 0, 0), 0.26, basis, "rest", "ГОТОВ");

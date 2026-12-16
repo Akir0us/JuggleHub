@@ -116,6 +116,7 @@
       background: radial-gradient(circle at 50% 45%, rgba(6, 78, 59, 0.24), #020a07 75%);
     }
     #nmOrigVideo, #nmLiveCamImg { width: 100%; height: 100%; object-fit: contain; display: block; background: #020604; }
+    #nmOrigVideo.nm-mirror { transform: scaleX(-1); }
     #nmOrigVideo.hidden, #nmLiveCamImg.hidden, .nm-vp-badge.hidden, .nm-empty-hint.hidden { display: none !important; }
     #nmCvOverlayCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
     .nm-empty-hint {
@@ -127,6 +128,10 @@
       position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 4; pointer-events: none;
       padding: 6px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; color: #ecfdf5;
       background: rgba(6, 78, 59, 0.92); border: 1px solid rgba(52, 211, 153, 0.85); white-space: nowrap;
+    }
+    .nm-vp-badge.rec {
+      background: rgba(153, 27, 27, 0.94); border-color: rgba(248, 113, 113, 0.95); color: #fef2f2;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.45);
     }
     #nmVpScrub { flex: 1 1 90px; accent-color: #10b981; cursor: pointer; }
     .nm-neo-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
@@ -191,6 +196,8 @@
       border: 1px solid rgba(52, 211, 153, 0.30); background: rgba(10, 28, 20, 0.85); color: #a7f3d0;
     }
     .nm-pill.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.65); background: rgba(120, 53, 15, 0.45); }
+    .nm-pill.lite-live { color: #ecfdf5; border-color: rgba(52, 211, 153, 0.88); background: rgba(6, 95, 70, 0.85); }
+    .nm-pill.clickable { cursor: pointer; }
     @media (max-width: 1120px) {
       .nm-deck { grid-template-columns: 1fr; max-height: 34vh; overflow-y: auto; }
       .nm-stats-panel { flex: 0 0 205px; width: 205px; }
@@ -255,7 +262,10 @@
     <header class="nm-topbar">
       <div class="nm-top-left">
         <span class="nm-brand" id="nmBrandSplash" style="cursor:pointer" title="Показать заставку НЕЙРОКУ"><span id="nmWsDot" class="nm-dot"></span>МАТРИЦА НЕО 3D</span>
-        <span class="nm-pill warn" title="Ознакомительный режим: без GPU, YOLO и серверного CV">ДЕМО · БЕЗ ТЯЖЁЛЫХ ВЫЧИСЛЕНИЙ</span>
+        <button type="button" id="nmModeLevelPill" class="nm-pill warn clickable" title="Клик — переключить между готовыми видео (ДЕМО) и живой веб-камерой LITE в браузере">ДЕМО · ГОТОВЫЕ ВИДЕО</button>
+        <button type="button" id="nmTopUploadBtn" class="nm-btn nm-btn-primary" title="Закинуть своё видео (.mp4/.webm/.mov) для разбора в браузере LITE CV">📁 Закинуть видео</button>
+        <button type="button" id="nmTopRecordBtn" class="nm-btn" title="Отснять 7-секундный тест с веб-камеры и разобрать трюк и скорость">🎬 Снять тест (7 с)</button>
+        <button type="button" id="nmLiteCamBtn" class="nm-btn" title="Живая веб-камера LITE в браузере (MediaPipe Pose + Hands, без сервера)">📷 Live</button>
         <a href="index.html?demo=1&nosplash=1" class="nm-btn" title="Вернуться в Нейроку Лаб">🧬 Лаборатория (ДЕМО)</a>
         <a href="partner3d.html" class="nm-btn" title="Открыть 3D-тренера">🧍 3D-тренер</a>
       </div>
@@ -313,7 +323,7 @@
           <button type="button" id="nmUploadVideoBtn" class="nm-btn nm-btn-primary">📁 Загрузить своё видео</button>
           <input id="nmVideoFileInput" type="file" accept="video/*,.mp4,.webm,.mov,.avi,.mkv" hidden />
           <button type="button" id="nmRecordCamBtn" class="nm-btn" title="Записать 7 с ролик с веб-камеры и сразу построить скелет">📷 Отснять ролик</button>
-          <button type="button" id="nmCamWsBtn" class="nm-btn" title="Живой поток с камеры (/ws/telemetry)">📡 Камера Live</button>
+          <button type="button" id="nmCamWsBtn" class="nm-btn" title="Живая веб-камера LITE прямо в браузере (MediaPipe Pose + Hands, без сервера)">📷 Камера LITE (браузер)</button>
           <select id="nmPresetVideoSelect" class="nm-select" aria-label="Выбор видео / примера"><option value="default_combo">🎞 Эталон: Комбо 1:1</option></select>
           <button type="button" id="nmLoadClipBtn" class="nm-btn" title="Загрузить JSON-клип">📂 JSON</button>
           <input id="nmClipFileInput" type="file" accept=".json,application/json" hidden />
@@ -372,6 +382,7 @@
         <div id="nmVpStage" class="nm-vp-stage">
           <video id="nmOrigVideo" playsinline muted loop preload="auto"></video>
           <img id="nmLiveCamImg" class="hidden" alt="Поток камеры CV" />
+          <div id="nmRecBadge" class="nm-vp-badge hidden"></div>
           <div id="nmVideoEmptyHint" class="nm-empty-hint">📁 Загрузите своё видео, отснимите с камеры или нажмите «▶ Видео 1:1»</div>
         </div>
         <div class="nm-vp-controls">
@@ -455,6 +466,6 @@
       </div>
     </footer>
   </div>
-  <script type="module" src="neo_matrix.js?v=t85"></script>
+  <script type="module" src="neo_matrix.js?v=t87"></script>
 </body>
 </html>

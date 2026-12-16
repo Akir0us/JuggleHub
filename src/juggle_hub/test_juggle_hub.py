@@ -14,7 +14,15 @@ from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
 from urllib.parse import quote
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
+
+os.environ["NO_PROXY"] = "127.0.0.1,localhost"
+os.environ["no_proxy"] = "127.0.0.1,localhost"
+_DIRECT_OPENER = build_opener(ProxyHandler({}))
+
+
+def urlopen(url, data=None, timeout=5):  # type: ignore[no-untyped-def]
+    return _DIRECT_OPENER.open(url, data=data, timeout=timeout)
 
 from src.juggle_hub.__main__ import _is_already_running, _load_active_server_url, _save_active_server
 from src.juggle_hub.config import DEFAULT_PORT, RESERVED_PORTS, HubConfig
@@ -22,7 +30,7 @@ from src.juggle_hub.diagnostics import sanitize_log_text
 from src.juggle_hub.http_server import bind_http_server_with_fallback, create_http_server
 from src.juggle_hub.sentinel import FolderSentinel
 from src.juggle_hub.service import JuggleHubService
-from src.juggle_hub.updater import apply_update, check_local_update, check_updates, parse_semver
+from src.juggle_hub.updater import MAX_RELEASE_ZIP_BYTES, apply_update, check_local_update, check_updates, parse_semver
 from src.juggle_hub.version import APP_VERSION
 
 
@@ -1278,6 +1286,62 @@ class TestJuggleHub(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
             svc.stop()
+
+    def test_lab_lite_cv_assets_and_permissions(self) -> None:
+        self.assertGreaterEqual(MAX_RELEASE_ZIP_BYTES, 60 * 1024 * 1024)
+        svc = JuggleHubService(self.cfg, auto_start_sentinel=False)
+        srv, base = create_http_server(svc)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urlopen(base + "index.html", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                idx_html = resp.read().decode("utf-8")
+                self.assertIn('allow="camera', idx_html)
+                self.assertIn("ДЕМО + LITE", idx_html)
+            with urlopen(base + "lab/index.html", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("autolite=1", resp.read().decode("utf-8"))
+            with urlopen(base + "lab/neo_matrix.html", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                nm_html = resp.read().decode("utf-8")
+                self.assertIn("nmLiteCamBtn", nm_html)
+                self.assertIn("nmModeLevelPill", nm_html)
+                self.assertIn("nmTopUploadBtn", nm_html)
+                self.assertIn("nmTopRecordBtn", nm_html)
+                self.assertIn("nmRecBadge", nm_html)
+            with urlopen(base + "lab/lite_browser_cv.js", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                lite_js = resp.read().decode("utf-8")
+                self.assertIn("LiteBrowserCvController", lite_js)
+                self.assertIn("analyzeVideoBlobInBrowser", lite_js)
+                self.assertIn("computeClipTrickAndSpeedSummary", lite_js)
+            with urlopen(base + "lab/vendor/mediapipe/wasm/vision_wasm_internal.wasm", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                ctype = resp.headers.get("Content-Type", "")
+                self.assertIn("application/wasm", ctype.lower())
+                self.assertGreater(len(resp.read(64)), 0)
+            with urlopen(base + "lab/models/pose_landmarker.task", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertGreater(len(resp.read(64)), 0)
+            with urlopen(base + "lab/models/hand_landmarker.task", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertGreater(len(resp.read(64)), 0)
+            with urlopen(base + "lab/models/juggling_yolo.onnx", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertGreater(len(resp.read(64)), 0)
+            with urlopen(base + "lab/vendor/ort/ort.wasm.min.mjs", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertGreater(len(resp.read(64)), 0)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            svc.stop()
+
+    def test_app_version_matches_version_json(self) -> None:
+        root_ver_file = Path(__file__).resolve().parents[2] / "VERSION.json"
+        meta = json.loads(root_ver_file.read_text(encoding="utf-8"))
+        self.assertEqual(APP_VERSION, meta.get("version"), "APP_VERSION in version.py must match VERSION.json")
 
 
 if __name__ == "__main__":
